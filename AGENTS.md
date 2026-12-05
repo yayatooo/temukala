@@ -113,3 +113,31 @@ Code, comments, docs, commits, and PRs in English. Talk with Yato in Indonesian 
 | `optimistic-ui` | Building a mutation, upload, or editor autosave; deciding when not to be optimistic |
 | `ui-audit` | Auditing or polishing a screen, component, diff, or screenshot |
 | `motion` | Adding or reviewing transitions (dashboard) or invitation theme animations |
+
+## 10. Code rules
+
+### Module workflow
+- Work one vertical module at a time: table + migration → Zod schema → service → server fn → UI → tests → review → merge. Do not start the next module in the same lane before the current one is merged.
+- Module Definition of Done: see docs/phase-plan.md §1.
+
+### Readability over cleverness
+- Code must be readable by a mid-level developer without explanation. Prefer explicit, boring code over clever abstractions.
+- No metaprogramming, no generic "factory" helpers, no deep generic types unless an existing ADR justifies them.
+- Name things after the business concept (e.g. `publishInvitation`, not `processEntity`).
+- One function = one job. If you need a comment to explain *what* code does, rewrite it; comments explain *why*.
+
+### Types
+- No `any` (Biome `noExplicitAny` = error, enforced). Use `unknown` + Zod parsing at boundaries.
+- No `as` casts to silence errors, no `@ts-ignore`/`@ts-expect-error` without a linked reason.
+- Infer types from Zod schemas and Drizzle tables (`z.infer`, `$inferSelect`) instead of redeclaring them.
+
+### React data & effects
+- Server state lives in TanStack Query (or route loaders). Never fetch inside `useEffect`.
+- Forms use TanStack Form. Derived values are computed during render, not synced with `useEffect` + `useState`.
+- `useEffect` is the last resort, allowed only to sync with something outside React (audio element, IntersectionObserver, timers for countdown, browser APIs). Every `useEffect` needs a one-line comment saying which external system it syncs with.
+
+### No duplication
+- Before writing a new component, hook, util, or service function, search `src/shared/` and the related feature. Reuse or extend it.
+- UI primitives come from `src/shared/ui` (shadcn). Never re-implement Button/Card/Input/Dialog.
+- Shared composites live in `src/shared/components` (see `/` for the P1 review page while it exists). A feature component moves there when a second feature needs it (rule of two), not earlier.
+- One business rule = one function in one service. Other features call it; they never reimplement it.

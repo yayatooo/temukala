@@ -60,6 +60,14 @@ Any unchecked box is `Critical:` (or required, if only the test is missing).
 - Schema/migration, `package.json`, `bun.lock`, `wrangler.jsonc` changes appear only in tasks dedicated to them; merged migrations are never edited; `src/server/schema.ts` and `src/themes/registry.ts` are only appended to.
 - No new dependency or infrastructure without Yato's approval (and an ADR if it is a real trade-off).
 
+## Code Rules Checks (AGENTS.md §10; not all enforceable by Biome)
+
+- No `any` (Biome enforces), no `as` casts used to silence errors, no `@ts-ignore`; `@ts-expect-error` only with a linked reason.
+- Types inferred from Zod/Drizzle (`z.infer`, `$inferSelect`), not redeclared.
+- No data fetching in `useEffect`; server state via TanStack Query or route loaders. Every `useEffect` syncs with an external system and has a one-line comment naming it. Derived values computed during render, not mirrored into state.
+- No duplicated components, hooks, utils, or service functions: check `src/shared/` and the related feature first. Primitives only from `src/shared/ui`; a feature component moves to `src/shared/components` only when a second feature needs it.
+- Readable, boring code named after business concepts; no metaprogramming or generic factories without an ADR.
+
 ## Red Flags
 
 - Approving your own code, or approving without reading the diff

@@ -21,6 +21,7 @@ Use this reference during independent code reviews (the reviewer is never the au
 
 ### 3. Architecture
 
+- **React effects:** no fetching inside `useEffect`; each `useEffect` syncs with an external system and says which in a one-line comment.
 - Does the change follow established project conventions and preserve module boundaries?
 - Do dependencies flow in one direction without introducing cycles?
 - Does a refactor reduce cognitive load (fewer concepts to track) rather than merely moving code around?
