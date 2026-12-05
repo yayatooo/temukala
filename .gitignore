@@ -39,3 +39,6 @@ pnpm-lock.yaml
 *.log
 coverage
 .idea
+
+# Brand guideline PDF stays out of the public repo (Markdown version is in docs/brand/)
+docs/brand/**/*.pdf
