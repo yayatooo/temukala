@@ -42,13 +42,14 @@
    * Not in the brand kit; mapped from the palette as an implementation proposal
    * (shadcn sidebar + chart tokens). Revisit when the dashboard is designed.
    */
-  --sidebar: #ffffff;
+  /* Sidebar frame: off-white deepened with ink (palette-derived); content sits on the inset panel. */
+  --sidebar: color-mix(in oklab, var(--brand-off-white), var(--brand-ink) 5%);
   --sidebar-foreground: var(--brand-ink);
   --sidebar-primary: var(--brand-slate-blue);
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: var(--brand-pale-blue-gray);
   --sidebar-accent-foreground: var(--brand-slate-blue);
-  --sidebar-border: var(--border);
+  --sidebar-border: color-mix(in oklab, var(--border), var(--brand-ink) 6%);
   --sidebar-ring: var(--brand-slate-blue);
   --chart-1: var(--brand-slate-blue);
   --chart-2: var(--brand-warm-neutral);

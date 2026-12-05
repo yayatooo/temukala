@@ -5,7 +5,7 @@ Search here before building a new one. Primitives come from `src/shared/ui` (sha
 
 | Component | Use for |
 |---|---|
-| `AppShell` | Admin and customer dashboard layout: sidebar (desktop), top bar + sheet (mobile) |
+| `AppShell` | Admin and customer dashboard layout (shadcn `sidebar-08`, inset): nav, breadcrumbs, user menu; sheet on mobile. Nav items use `linkOptions()` |
 | `BrandLogo` | The official horizontal logo (never retype the wordmark) |
 | `PageHeader` | Page title (h1), description, and page actions (one primary) |
 | `StatCard` | One metric with label and short context (numbers use `tabular-nums`) |
@@ -15,4 +15,4 @@ Search here before building a new one. Primitives come from `src/shared/ui` (sha
 | `ConfirmDialog` | Confirm an action; stays open and pending until the action resolves |
 
 A feature-only component lives in `src/features/<x>/components/` and moves here only when a second feature needs it.
-While it exists, `/` renders a review page with every component (`src/routes/-review/p1-review.tsx`).
+While it exists, `/` renders a review page with every component (`src/routes/-review/p1-review.tsx`); AppShell is previewed full-page at `/review/app-shell/ringkasan`.

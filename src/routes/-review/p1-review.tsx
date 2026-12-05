@@ -1,23 +1,22 @@
 // TEMPORARY P1 review page (shown at `/`). Lets Yato review shared components before they
 // are used in modules. Replace with the real landing in M12 (docs/phase-plan.md).
 import { useForm } from '@tanstack/react-form'
+import { Link } from '@tanstack/react-router'
 import {
   Archive,
   CalendarCheck,
-  LayoutDashboard,
   Link2,
   MailQuestion,
-  Shield,
+  PanelsTopLeft,
   UserPlus,
   Users,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import { AppShell, type AppShellNavItem } from '@/shared/components/app-shell'
 import { BrandLogo } from '@/shared/components/brand-logo'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
-import { DataTable, type DataTableColumn } from '@/shared/components/data-table'
+import { DataTable } from '@/shared/components/data-table'
 import { EmptyState } from '@/shared/components/empty-state'
 import { FormField } from '@/shared/components/form-field'
 import { PageHeader } from '@/shared/components/page-header'
@@ -25,6 +24,7 @@ import { StatCard } from '@/shared/components/stat-card'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
+import { GUEST_COLUMNS, SAMPLE_GUESTS, wait } from './fixtures'
 
 export function P1Review() {
   return (
@@ -223,18 +223,15 @@ export function P1Review() {
 
       <ReviewSection
         title="AppShell"
-        note="Sidebar di desktop. Perkecil jendela (< 768px) untuk top bar + menu sheet."
+        note="Berbasis shadcn sidebar-08 (inset). Dibuka di halaman penuh karena sidebar memakai posisi fixed."
       >
-        <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
-          <AppShell sectionLabel="Dashboard" navItems={SAMPLE_NAV} className="min-h-[560px]">
-            <div className="space-y-6">
-              <PageHeader title="Ringkasan" description="Contoh isi halaman di dalam AppShell." />
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <StatCard label="Tamu terdaftar" value="120" icon={Users} />
-                <StatCard label="Hadir" value="58" description="97 orang" icon={CalendarCheck} />
-              </div>
-            </div>
-          </AppShell>
+        <div className="flex flex-wrap gap-3">
+          <Button asChild>
+            <Link to="/review/app-shell/$section" params={{ section: 'ringkasan' }}>
+              <PanelsTopLeft data-icon="inline-start" />
+              Buka preview AppShell
+            </Link>
+          </Button>
         </div>
       </ReviewSection>
     </div>
@@ -328,61 +325,10 @@ function GuestFormExample() {
   )
 }
 
-function wait(ms: number) {
-  return new Promise<void>((resolve) => setTimeout(resolve, ms))
-}
-
 const BRAND_COLORS = [
   { name: 'Slate Blue', hex: '#30496A' },
   { name: 'Off-White', hex: '#F4F3EF' },
   { name: 'Pale Blue-Gray', hex: '#DCE3EA' },
   { name: 'Warm Neutral', hex: '#C8BDAA' },
   { name: 'Ink', hex: '#232830' },
-]
-
-type SampleGuest = {
-  id: string
-  name: string
-  group: string
-  status: 'attending' | 'declined' | 'pending'
-  people: number
-}
-
-const STATUS_LABEL: Record<SampleGuest['status'], string> = {
-  attending: 'Hadir',
-  declined: 'Tidak hadir',
-  pending: 'Belum menjawab',
-}
-
-const GUEST_COLUMNS: DataTableColumn<SampleGuest>[] = [
-  {
-    id: 'name',
-    header: 'Nama',
-    cell: (guest) => <span className="font-medium">{guest.name}</span>,
-  },
-  { id: 'group', header: 'Grup', cell: (guest) => <Badge variant="muted">{guest.group}</Badge> },
-  {
-    id: 'status',
-    header: 'Status',
-    cell: (guest) => (
-      <Badge variant={guest.status === 'attending' ? 'secondary' : 'muted'}>
-        {STATUS_LABEL[guest.status]}
-      </Badge>
-    ),
-  },
-  { id: 'people', header: 'Jumlah orang', align: 'right', cell: (guest) => guest.people },
-]
-
-const SAMPLE_GUESTS: SampleGuest[] = [
-  { id: 'g1', name: 'Budi dan Keluarga', group: 'Keluarga', status: 'attending', people: 4 },
-  { id: 'g2', name: 'Siti Rahmawati', group: 'Kantor', status: 'pending', people: 0 },
-  { id: 'g3', name: 'Made Wirawan', group: 'Teman kuliah', status: 'attending', people: 2 },
-  { id: 'g4', name: 'Yohanes Christian Saputra', group: 'Kantor', status: 'declined', people: 0 },
-  { id: 'g5', name: 'Nur Aisyah', group: 'Keluarga', status: 'pending', people: 0 },
-]
-
-const SAMPLE_NAV: AppShellNavItem[] = [
-  { label: 'Ringkasan', to: '/', icon: LayoutDashboard, exact: true },
-  { label: 'Dashboard', to: '/dashboard', icon: Users },
-  { label: 'Admin', to: '/admin', icon: Shield },
 ]

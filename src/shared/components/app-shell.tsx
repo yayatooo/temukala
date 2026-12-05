@@ -1,104 +1,269 @@
-import { Link, type LinkProps } from '@tanstack/react-router'
-import { cn } from 'cn'
-import { type LucideIcon, Menu } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+// Layout for the admin platform and customer dashboard, based on the shadcn `sidebar-08`
+// block (inset sidebar): sidebar + inset content panel on desktop, sheet on mobile.
+import { Link, type LinkOptions } from '@tanstack/react-router'
+import { ChevronsUpDown, LogOut, type LucideIcon } from 'lucide-react'
+import { Fragment, type ReactNode } from 'react'
 import { BrandLogo } from '@/shared/components/brand-logo'
-import { Button } from '@/shared/ui/button'
-import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/shared/ui/sheet'
+import { Avatar, AvatarFallback } from '@/shared/ui/avatar'
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/shared/ui/breadcrumb'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/shared/ui/dropdown-menu'
+import { Separator } from '@/shared/ui/separator'
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+  useSidebar,
+} from '@/shared/ui/sidebar'
 
 export type AppShellNavItem = {
   label: string
-  to: LinkProps['to']
   icon: LucideIcon
-  /** Only mark active on an exact path match (use for the section's home link). */
+  /** Build with `linkOptions({ to, params })` from @tanstack/react-router. */
+  link: LinkOptions
+  /** Only mark active on an exact path match (use for a section's home link). */
   exact?: boolean
+}
+
+export type AppShellBreadcrumb = {
+  label: string
+  /** Omit for the current page (last item). */
+  link?: LinkOptions
+}
+
+export type AppShellUser = {
+  name: string
+  email: string
 }
 
 type AppShellProps = {
   /** Shown under the logo, e.g. "Admin" or "Dashboard". */
   sectionLabel: string
+  homeLink: LinkOptions
   navItems: AppShellNavItem[]
-  /** Bottom of the sidebar, e.g. the signed-in user and a logout button. */
-  footer?: ReactNode
+  /** Low-emphasis links pinned to the bottom of the sidebar (e.g. help). */
+  secondaryNavItems?: AppShellNavItem[]
+  breadcrumbs?: AppShellBreadcrumb[]
+  user?: AppShellUser
+  onSignOut?: () => void
   children: ReactNode
-  className?: string
 }
 
-/** Layout for the admin platform and customer dashboard: sidebar on desktop, top bar + sheet on mobile. */
-export function AppShell({ sectionLabel, navItems, footer, children, className }: AppShellProps) {
-  const [mobileNavOpen, setMobileNavOpen] = useState(false)
-
+export function AppShell({
+  sectionLabel,
+  homeLink,
+  navItems,
+  secondaryNavItems,
+  breadcrumbs,
+  user,
+  onSignOut,
+  children,
+}: AppShellProps) {
   return (
-    <div className={cn('flex min-h-svh bg-background', className)}>
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
-        <SidebarBrand sectionLabel={sectionLabel} />
-        <NavList items={navItems} label={sectionLabel} />
-        {footer ? <div className="mt-auto border-t border-sidebar-border p-3">{footer}</div> : null}
-      </aside>
+    <SidebarProvider>
+      <Sidebar variant="inset">
+        <SidebarHeader>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton size="lg" asChild className="h-auto py-2">
+                <Link {...homeLink}>
+                  <span className="grid gap-1.5">
+                    <BrandLogo className="h-5" />
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {sectionLabel}
+                    </span>
+                  </span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupLabel>Menu</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <NavLinks items={navItems} />
+            </SidebarGroupContent>
+          </SidebarGroup>
+          {secondaryNavItems?.length ? (
+            <SidebarGroup className="mt-auto">
+              <SidebarGroupContent>
+                <NavLinks items={secondaryNavItems} size="sm" />
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ) : null}
+        </SidebarContent>
+        {user ? (
+          <SidebarFooter>
+            <NavUser user={user} onSignOut={onSignOut} />
+          </SidebarFooter>
+        ) : null}
+      </Sidebar>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-sidebar-border bg-sidebar px-2 md:hidden">
-          <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Buka menu">
-                <Menu />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-72 gap-0 bg-sidebar p-0">
-              <SheetTitle className="sr-only">Menu {sectionLabel}</SheetTitle>
-              <SheetDescription className="sr-only">Navigasi utama</SheetDescription>
-              <SidebarBrand sectionLabel={sectionLabel} />
-              <NavList
-                items={navItems}
-                label={sectionLabel}
-                onNavigate={() => setMobileNavOpen(false)}
+      <SidebarInset>
+        <header className="flex h-14 shrink-0 items-center gap-2 px-4 md:h-16">
+          <SidebarTrigger className="-ml-1 pointer-coarse:size-11" />
+          {breadcrumbs?.length ? (
+            <>
+              <Separator
+                orientation="vertical"
+                className="mr-2 data-vertical:h-4 data-vertical:self-auto"
               />
-              {footer ? (
-                <div className="mt-auto border-t border-sidebar-border p-3">{footer}</div>
-              ) : null}
-            </SheetContent>
-          </Sheet>
-          <BrandLogo className="h-5" />
+              <ShellBreadcrumbs items={breadcrumbs} />
+            </>
+          ) : null}
         </header>
-
-        <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
+        <div className="flex-1 px-4 pb-10 md:px-8">
           <div className="mx-auto w-full max-w-6xl">{children}</div>
-        </main>
-      </div>
-    </div>
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
   )
 }
 
-function SidebarBrand({ sectionLabel }: { sectionLabel: string }) {
-  return (
-    <div className="flex h-16 flex-col justify-center gap-1 px-5">
-      <BrandLogo className="h-5" />
-      <span className="text-xs font-medium text-muted-foreground">{sectionLabel}</span>
-    </div>
-  )
-}
+function NavLinks({ items, size }: { items: AppShellNavItem[]; size?: 'sm' }) {
+  const { setOpenMobile } = useSidebar()
 
-type NavListProps = {
-  items: AppShellNavItem[]
-  label: string
-  onNavigate?: () => void
-}
-
-function NavList({ items, label, onNavigate }: NavListProps) {
   return (
-    <nav aria-label={label} className="flex flex-col gap-1 px-3 py-3">
+    <SidebarMenu>
       {items.map((item) => (
-        <Link
-          key={item.label}
-          to={item.to}
-          activeOptions={{ exact: item.exact ?? false }}
-          onClick={onNavigate}
-          className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11 data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
-        >
-          <item.icon className="size-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">{item.label}</span>
-        </Link>
+        <SidebarMenuItem key={item.label}>
+          <SidebarMenuButton
+            asChild
+            size={size === 'sm' ? 'sm' : 'default'}
+            className="h-9 pointer-coarse:h-11 data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
+          >
+            <Link
+              {...item.link}
+              activeOptions={{ exact: item.exact ?? false, includeSearch: false }}
+              onClick={() => setOpenMobile(false)}
+            >
+              <item.icon aria-hidden="true" />
+              <span>{item.label}</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
       ))}
-    </nav>
+    </SidebarMenu>
   )
+}
+
+function NavUser({ user, onSignOut }: { user: AppShellUser; onSignOut?: () => void }) {
+  const { isMobile } = useSidebar()
+  const initials = getInitials(user.name)
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton
+              size="lg"
+              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+            >
+              <UserIdentity name={user.name} email={user.email} initials={initials} />
+              <ChevronsUpDown className="ml-auto size-4" aria-hidden="true" />
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+            side={isMobile ? 'bottom' : 'right'}
+            align="end"
+            sideOffset={4}
+          >
+            <DropdownMenuLabel className="p-0 font-normal">
+              <div className="flex items-center gap-2 px-1 py-1.5">
+                <UserIdentity name={user.name} email={user.email} initials={initials} />
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onSignOut} disabled={!onSignOut}>
+              <LogOut aria-hidden="true" />
+              Keluar
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  )
+}
+
+function UserIdentity({
+  name,
+  email,
+  initials,
+}: {
+  name: string
+  email: string
+  initials: string
+}) {
+  return (
+    <>
+      <Avatar className="size-8 rounded-lg">
+        <AvatarFallback className="rounded-lg bg-secondary text-xs font-semibold text-secondary-foreground">
+          {initials}
+        </AvatarFallback>
+      </Avatar>
+      <span className="grid min-w-0 flex-1 text-left text-sm leading-tight">
+        <span className="truncate font-medium">{name}</span>
+        <span className="truncate text-xs text-muted-foreground">{email}</span>
+      </span>
+    </>
+  )
+}
+
+function ShellBreadcrumbs({ items }: { items: AppShellBreadcrumb[] }) {
+  return (
+    <Breadcrumb>
+      <BreadcrumbList>
+        {items.map((item, index) => {
+          const isLast = index === items.length - 1
+          return (
+            <Fragment key={item.label}>
+              <BreadcrumbItem className={isLast ? undefined : 'hidden md:block'}>
+                {item.link && !isLast ? (
+                  <BreadcrumbLink asChild>
+                    <Link {...item.link}>{item.label}</Link>
+                  </BreadcrumbLink>
+                ) : (
+                  <BreadcrumbPage>{item.label}</BreadcrumbPage>
+                )}
+              </BreadcrumbItem>
+              {isLast ? null : <BreadcrumbSeparator className="hidden md:block" />}
+            </Fragment>
+          )
+        })}
+      </BreadcrumbList>
+    </Breadcrumb>
+  )
+}
+
+function getInitials(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  const first = words[0]?.[0] ?? ''
+  const last = words.length > 1 ? (words[words.length - 1]?.[0] ?? '') : ''
+  return (first + last).toUpperCase()
 }
