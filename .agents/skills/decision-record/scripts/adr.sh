@@ -69,6 +69,13 @@ list_adr_files() {
 next_number() {
   local dir="$1"
   local max_num=0
+  # Numbers up to the value in .reserved-until are kept for ADRs that exist
+  # elsewhere and will be imported later with their original numbers.
+  if [[ -f "$dir/.reserved-until" ]]; then
+    local reserved
+    reserved="$(tr -dc '0-9' < "$dir/.reserved-until")"
+    [[ -n "$reserved" ]] && max_num=$((10#$reserved))
+  fi
   local base code num
   while IFS= read -r base; do
     [[ -n "$base" ]] || continue

@@ -34,6 +34,43 @@ After editing `wrangler.jsonc`, regenerate binding types:
 bun run cf-typegen
 ```
 
+## 3b. Secrets (auth)
+
+Local development: `cp .dev.vars.example .dev.vars` and fill in random values
+(`openssl rand -base64 48`). `.dev.vars` is git-ignored.
+
+Production (once per environment):
+
+```sh
+bunx wrangler secret put BETTER_AUTH_SECRET   # random, >= 32 chars
+bunx wrangler secret put BETTER_AUTH_URL      # https://temukala.craftbygrace.com
+bunx wrangler secret put PASSWORD_PEPPER      # random, >= 32 chars; back it up safely
+bunx wrangler secret put ADMIN_SETUP_TOKEN    # random, >= 32 chars; only for the first admin
+```
+
+`PASSWORD_PEPPER` is part of every stored password hash: losing or changing it means every
+user needs a new reset link. Store a copy in a password manager.
+
+## 3c. First admin (once)
+
+After deploying with `ADMIN_SETUP_TOKEN` set:
+
+```sh
+curl -X POST https://temukala.craftbygrace.com/api/setup/admin \
+  -H "authorization: Bearer <ADMIN_SETUP_TOKEN>" \
+  -H "content-type: application/json" \
+  -d '{"email":"you@example.com","name":"Your Name"}'
+```
+
+The response contains `inviteUrl` (valid 72 h, single use). Open it, set your password, then
+sign in at `/login`. The endpoint refuses once an admin exists. Remove the secret afterwards:
+
+```sh
+bunx wrangler secret delete ADMIN_SETUP_TOKEN
+```
+
+Locally, use `http://localhost:3000` and the token from `.dev.vars`.
+
 ## 4. Migrations
 
 Generate SQL from the Drizzle schema (writes to `migrations/`):

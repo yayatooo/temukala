@@ -1,10 +1,39 @@
-import { createFileRoute, Outlet } from '@tanstack/react-router'
+import { createFileRoute, linkOptions, Outlet, redirect } from '@tanstack/react-router'
+import { LayoutDashboard } from 'lucide-react'
+import { getCurrentUser } from '@/features/auth/auth.fn'
+import { ROLES } from '@/features/auth/roles'
+import { useSignOut } from '@/features/auth/use-sign-out'
+import { AppShell, type AppShellNavItem } from '@/shared/components/app-shell'
 
-// Layout for the admin platform.
-// TODO(auth): add server-side role guard (beforeLoad) once the auth library is decided.
-// A route guard alone is never enough: every admin server function must still check role itself.
-export const Route = createFileRoute('/admin')({ component: AdminLayout })
+// Admin platform layout. This guard only routes the browser; every admin server function
+// still calls requireAdmin itself (AGENTS.md §4).
+export const Route = createFileRoute('/admin')({
+  beforeLoad: async () => {
+    const user = await getCurrentUser()
+    if (!user) throw redirect({ to: '/login' })
+    if (user.role !== ROLES.admin) throw redirect({ to: '/dashboard' })
+    return { user }
+  },
+  head: () => ({ meta: [{ name: 'robots', content: 'noindex' }] }),
+  component: AdminLayout,
+})
+
+const NAV_ITEMS: AppShellNavItem[] = [
+  { label: 'Ringkasan', icon: LayoutDashboard, link: linkOptions({ to: '/admin' }), exact: true },
+]
 
 function AdminLayout() {
-  return <Outlet />
+  const { user } = Route.useRouteContext()
+  const signOut = useSignOut()
+
+  return (
+    <AppShell
+      homeLink={linkOptions({ to: '/admin' })}
+      navItems={NAV_ITEMS}
+      user={user}
+      onSignOut={signOut}
+    >
+      <Outlet />
+    </AppShell>
+  )
 }
