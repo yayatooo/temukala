@@ -9,7 +9,7 @@
 - [x] `requireAdmin` / `requireCustomer` / `requireOwnership` in `src/server/auth-guard.ts`; first admin via `POST /api/setup/admin` (token-gated, refuses once an admin exists) instead of a seed script
 - [x] UI: `/login`, `/invite/$token`, logout; guards on `admin/` and `dashboard/` layouts; `AppShell` wired into both
 - [x] Tests: token single-use + expiry, link revocation, raw-password rejection, role guards, cross-customer ownership, banned users, password key never logged, setup token, bootstrap (22 tests, mutation-checked)
-- [ ] Runtime check over HTTP (bootstrap → set password → sign in → guards → rate limit → sign out) — blocked: another dev server (omp) holds the project's Vite lock
+- [x] Runtime check over HTTP on `bun run dev`: setup 404 without token / 201 with token / 409 second time; invite page shows email, bogus token shows expired state; set password 200, link reuse 400; sign-in 200 (HttpOnly, SameSite=Lax); /admin 200 for admin, /dashboard → /admin, anonymous → /login; raw password 401; 6th wrong sign-in from one IP → 429; sign-out invalidates the session. Local test data removed afterwards
 - [ ] Measure real CPU time of sign-in on Cloudflare after first deploy (Workers Logs `cpuTime`)
 - [ ] PR → Codex review → Yato UAT (phone + desktop) → merge; number the two ADRs at merge
 
@@ -22,3 +22,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent (Codex) · Yato
 | 2026-12-06 | Spike: Better Auth default scrypt = 31 ms hash / 29 ms verify in workerd (Free plan limit 10 ms CPU). Google deferred, passkey rejected (UX); chose browser-side scrypt (N=2^15, r=8) + server HMAC pepper | — |
 | 2026-12-06 | ADR drafts: Better Auth; browser-side password hashing. `better-auth@1.7.29` added | `e74f8bb` |
 | 2026-12-06 | Server core (`ee4f953`); routes, forms, guards, AppShell wiring, runbook | `d1735f5` |
+| 2026-12-06 | Runtime HTTP check passed after omp's dev server was stopped (omp had been running in the same folder) | — |
