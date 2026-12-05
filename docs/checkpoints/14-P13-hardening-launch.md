@@ -6,6 +6,7 @@
 
 ## Tasks
 - [ ] Security pass (tenant isolation on every fn), verified D1 backup/restore, error monitoring
+- [ ] Re-run `bun audit`. Accepted on 2026-12-06: moderate esbuild advisory (GHSA-67mh-4wv8-2f99) in esbuild 0.18.20, pulled in only by `drizzle-kit` → `@esbuild-kit/*` (dev CLI, not deployed, dev-server API unused). Re-check whenever drizzle-kit is updated.
 - [ ] LCP on mid-range Android, WCAG 2.2 AA on core flows, real-device WhatsApp preview
 - [ ] Missing brand assets in place (symbol, white logo, favicon set, apple-touch-icon, og-brand) — carried over from P1
 - [ ] Runbook deploy + rollback, custom domain, manual UAT AC-01..AC-12, pilot launch
@@ -16,3 +17,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent (Codex) · Yato
 ## Log
 | Date | Note | Commit |
 |---|---|---|
+| 2026-12-06 | esbuild advisory via drizzle-kit accepted for now (Yato); re-check on drizzle-kit update | — |
