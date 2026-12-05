@@ -27,3 +27,15 @@ pnpm-lock.yaml
 
 # Verification receipt (verify-and-pr skill)
 .verification-receipt.json
+
+# Secrets and local-only files (repo is public)
+.env.*
+!.env.example
+.claude/settings.local.json
+*.pem
+*.key
+
+# Logs, coverage, editors
+*.log
+coverage
+.idea
