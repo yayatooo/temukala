@@ -18,7 +18,7 @@ Use **Better Auth** (`better-auth@1.7.x`) with:
 
 - **Email + password only**, `disableSignUp: true`. Accounts are created by the admin.
 - **Admin plugin** with roles `admin` and `customer` (custom role without admin permissions); `ban` is how an account is suspended.
-- **Invite and reset links** use Better Auth's reset-password token (single-use, expiring). The link is shown to the admin, who sends it manually (e.g. WhatsApp); no email is sent. Proposed expiry: invite 72 h, reset 1 h.
+- **Invite and reset links** use Better Auth's reset-password token (single-use, expiring). The link is shown to the admin, who sends it manually (e.g. WhatsApp); no email is sent. Expiry: invite 72 h, reset 1 h (Yato, 2026-12-06). These account links are unrelated to the wedding invitation links guests receive (M4).
 - **Sessions:** 7-day expiry, refreshed daily (`updateAge` 1 day). Cookie cache **off**, so suspension and sign-out take effect immediately.
 - **Rate limiting** on auth endpoints with `storage: 'database'` (D1), client IP from `cf-connecting-ip`; sign-in limited to ~5 attempts per minute per IP. Revisit with the M9 rate-limit decision.
 - **Telemetry** explicitly disabled. `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` set explicitly (secret via `.dev.vars` locally and `wrangler secret` in production).
