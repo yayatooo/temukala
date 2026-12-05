@@ -7,7 +7,7 @@
 ## Tasks
 - [ ] Security pass (tenant isolation on every fn), verified D1 backup/restore, error monitoring
 - [ ] LCP on mid-range Android, WCAG 2.2 AA on core flows, real-device WhatsApp preview
-- [ ] Missing brand assets in place (symbol, white logo, favicon set, apple-touch-icon, og-brand)
+- [ ] Missing brand assets in place (symbol, white logo, favicon set, apple-touch-icon, og-brand) — carried over from P1
 - [ ] Runbook deploy + rollback, custom domain, manual UAT AC-01..AC-12, pilot launch
 
 ## Done when

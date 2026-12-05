@@ -1,6 +1,6 @@
 # 01 · P1 — Design system (brand)
 
-- **Status:** 🟡 In review
+- **Status:** ✅ Done (2026-12-06)
 - **Lane:** — · **Depends on:** P0
 - **Decided:** fonts self-hosted via `@fontsource-variable` (Yato, 2026-12-05)
 
@@ -16,9 +16,9 @@
 - [x] Language rule: user-facing text Indonesian only, code English only (AGENTS.md §8)
 - [x] UI audit + motion pass (`ui-audit`, `motion` skills; fresh-context subagent) — findings fixed
 - [x] Pre-review self-check (`code-review` skill via fresh-context subagent) — required finding fixed
-- [ ] Independent review by Codex (`code-review`), commits `15ef950..HEAD` (self-check does not count)
-- [ ] Yato UAT on phone (`/`, AppShell sheet menu, 44px controls, guest table)
-- [ ] Remaining brand assets (symbol, white logo, favicon set, apple-touch-icon, og-brand) — not blocking P1, required before P13
+- [x] Independent review by Codex (`code-review`), commits `15ef950..HEAD` — confirmed done by Yato
+- [x] Yato UAT on phone (`/`, AppShell sheet menu, "Aksi tamu" menu, guest table) — confirmed done by Yato
+- [ ] ~~Remaining brand assets~~ → deferred to P13 (symbol, white logo, favicon set, apple-touch-icon, og-brand); not blocking P1
 
 ## Done when
 Gate green on HEAD (verify.sh) · reviewed by a non-author agent (Codex) · Yato UAT on phone + desktop · merged to `main`. See `docs/phase-plan.md` §1.
@@ -32,3 +32,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent (Codex) · Yato
 | 2026-12-05 | AppShell rebuilt on sidebar-08 after Yato review | `a901539` |
 | 2026-12-05 | verify.sh passed on `a901539` (lint, typecheck, test, build) | — |
 | 2026-12-06 | Skills pass on P1 (all 8); fixed Batch 1 + 2: FormField useId, AppShell min-w-0 + breadcrumb truncate, invalid focus ring, reduced motion, 44px menu items, non-destructive archive, Indonesian labels, Slate focus outline, ConfirmDialog focus + controlled mode, Cmd+B in inputs, overlay token, table scroll region, toast 250ms, enter/exit easing, fixed skeleton width; removed label under logo | `dec81a7` |
+| 2026-12-06 | Codex review and phone UAT confirmed done by Yato (reports not attached in repo). Brand assets deferred to P13. P1 closed | — |

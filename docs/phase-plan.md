@@ -51,7 +51,7 @@ P0 Foundation (setup prompt)
 ### P0 — Foundation ✅ (via 02-setup-prompt.md)
 Scaffold, tooling, Bun, folder skeleton, AGENTS.md, skills, `/api/health`. Tambahan: patch AGENTS.md dari §5 dokumen ini.
 
-### P1 — Design system (brand)
+### P1 — Design system (brand) ✅
 - `temukala.tokens.css` → `src/styles/temukala.tokens.css`, di-import di `styles.css`. Light mode saja (dark mode **tidak disetujui** di brand guideline).
 - Font: Plus Jakarta Sans (`font-sans`, UI) + Outfit (`font-display`, heading marketing). **Self-host** (perlu persetujuan dependency, mis. `@fontsource-variable/*`, atau file woff2 manual di `public/fonts`) agar tidak ada request ke Google Fonts dan LCP aman.
 - Aset brand → `public/brand/`, `public/favicon.*`. **Status aset (2026-12-05):** sudah ada `temukala-horizontal-brand.svg`. **Belum ada:** `temukala-symbol-brand.svg`, `temukala-horizontal-white.svg`, favicon (svg/ico/16/32), `apple-touch-icon.png`, `og-brand.png` (daftar dari BRAND_GUIDELINES §08). P1 bisa dimulai dengan logo horizontal; sisanya wajib ada sebelum P13.

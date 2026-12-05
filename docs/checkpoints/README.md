@@ -7,7 +7,7 @@ Status: ⬜ Not started · 🔵 In progress · 🟡 In review · ✅ Done
 | # | Phase / module | Status |
 |---|---|---|
 | 00 | [P0 Foundation](00-P0-foundation.md) | ✅ |
-| 01 | [P1 Design system](01-P1-design-system.md) | 🟡 |
+| 01 | [P1 Design system](01-P1-design-system.md) | ✅ |
 | 02 | [M1 Auth & Access](02-M1-auth-access.md) | ⬜ |
 | 03 | [M2 Audit](03-M2-audit.md) | ⬜ |
 | 04 | [M3 Content contract + Theme #1](04-M3-content-contract-theme-1.md) | ⬜ |
