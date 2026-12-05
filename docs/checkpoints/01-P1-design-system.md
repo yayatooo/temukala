@@ -33,3 +33,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent (Codex) · Yato
 | 2026-12-05 | verify.sh passed on `a901539` (lint, typecheck, test, build) | — |
 | 2026-12-06 | Skills pass on P1 (all 8); fixed Batch 1 + 2: FormField useId, AppShell min-w-0 + breadcrumb truncate, invalid focus ring, reduced motion, 44px menu items, non-destructive archive, Indonesian labels, Slate focus outline, ConfirmDialog focus + controlled mode, Cmd+B in inputs, overlay token, table scroll region, toast 250ms, enter/exit easing, fixed skeleton width; removed label under logo | `dec81a7` |
 | 2026-12-06 | Codex review and phone UAT confirmed done by Yato (reports not attached in repo). Brand assets deferred to P13. P1 closed | — |
+| 2026-12-06 | Design handoff summary for Figma (figcraft via Codex): `docs/design/01-P1-design-system.md` | see commit |
