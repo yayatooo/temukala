@@ -1,5 +1,5 @@
 import type { AnyFieldApi } from '@tanstack/react-form'
-import type { ReactNode } from 'react'
+import { type ReactNode, useId } from 'react'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field'
 
 /** Props to spread on the control (Input, Textarea, …) so label, description and error are linked. */
@@ -22,7 +22,8 @@ type FormFieldProps = {
  * Errors show after the field is touched (blur or submit).
  */
 export function FormField({ field, label, description, children }: FormFieldProps) {
-  const id = field.name
+  // Unique per form instance: two forms with the same field names can share a page.
+  const id = `${useId()}-${field.name}`
   const descriptionId = description ? `${id}-description` : undefined
   const errorId = `${id}-error`
   const errors = field.state.meta.isTouched ? toFieldErrors(field.state.meta.errors) : []

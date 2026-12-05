@@ -102,6 +102,10 @@ Multi-agent via herdr, one git worktree per agent per task.
 
 Code, comments, docs, commits, and PRs in English. Talk with Yato in Indonesian (~70%), keeping technical terms in English.
 
+- **User-facing text is Indonesian only** (strict): UI copy, labels, `aria-label`, `sr-only` text, toasts, errors, metadata, including text inside vendored shadcn components. Follow the voice in `docs/brand/BRAND_GUIDELINES.md` §07.
+- **Code is English only** (strict): identifiers, comments, file names.
+- A language switch may come later. Do not add an i18n library until that is decided; keep strings simple and colocated so they can be extracted then.
+
 ## 9. Skills (`.agents/skills/`, also at `.claude/skills`)
 
 | Skill | Use when |

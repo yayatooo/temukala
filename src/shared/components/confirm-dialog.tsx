@@ -15,8 +15,11 @@ import {
 const DEFAULT_ERROR_MESSAGE = 'Perubahan belum tersimpan. Periksa koneksi, lalu coba lagi.'
 
 type ConfirmDialogProps = {
-  /** The element that opens the dialog, usually a Button. */
-  trigger: ReactNode
+  /** The element that opens the dialog. Omit it when the dialog is controlled (e.g. opened from a menu item). */
+  trigger?: ReactNode
+  /** Controlled mode: pass both `open` and `onOpenChange`. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
   title: string
   description: ReactNode
   confirmLabel: string
@@ -33,6 +36,8 @@ type ConfirmDialogProps = {
 
 export function ConfirmDialog({
   trigger,
+  open: openProp,
+  onOpenChange,
   title,
   description,
   confirmLabel,
@@ -41,9 +46,15 @@ export function ConfirmDialog({
   onConfirm,
   errorMessage = DEFAULT_ERROR_MESSAGE,
 }: ConfirmDialogProps) {
-  const [open, setOpen] = useState(false)
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
+  const open = openProp ?? uncontrolledOpen
+
+  function setOpen(nextOpen: boolean) {
+    if (openProp === undefined) setUncontrolledOpen(nextOpen)
+    onOpenChange?.(nextOpen)
+  }
 
   function handleOpenChange(nextOpen: boolean) {
     if (pending) return
@@ -52,6 +63,7 @@ export function ConfirmDialog({
   }
 
   async function handleConfirm() {
+    if (pending) return
     setPending(true)
     setFailed(false)
     try {
@@ -66,7 +78,7 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -83,11 +95,11 @@ export function ConfirmDialog({
               {cancelLabel}
             </Button>
           </DialogClose>
+          {/* aria-disabled (not disabled) keeps keyboard focus on the button while pending. */}
           <Button
             variant={tone === 'destructive' ? 'destructive' : 'default'}
             onClick={handleConfirm}
-            disabled={pending}
-            aria-busy={pending}
+            aria-disabled={pending}
           >
             {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
             {confirmLabel}

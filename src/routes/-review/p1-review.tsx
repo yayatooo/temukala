@@ -7,11 +7,13 @@ import {
   CalendarCheck,
   Link2,
   MailQuestion,
+  MoreHorizontal,
   PanelsTopLeft,
+  Pencil,
   UserPlus,
   Users,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { BrandLogo } from '@/shared/components/brand-logo'
@@ -23,6 +25,12 @@ import { PageHeader } from '@/shared/components/page-header'
 import { StatCard } from '@/shared/components/stat-card'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/ui/dropdown-menu'
 import { Input } from '@/shared/ui/input'
 import { GUEST_COLUMNS, SAMPLE_GUESTS, wait } from './fixtures'
 
@@ -184,7 +192,7 @@ export function P1Review() {
 
       <ReviewSection
         title="ConfirmDialog"
-        note="Dialog tetap terbuka sampai aksi selesai. Sukses hanya setelah konfirmasi server."
+        note="Dialog tetap terbuka sampai aksi selesai. Sukses hanya setelah konfirmasi server. Bisa dibuka dari tombol atau dari menu (mode terkontrol)."
       >
         <div className="flex flex-wrap gap-3">
           <ConfirmDialog
@@ -197,17 +205,7 @@ export function P1Review() {
               toast.success('Undangan telah diterbitkan.')
             }}
           />
-          <ConfirmDialog
-            trigger={<Button variant="outline">Arsipkan tamu</Button>}
-            title="Arsipkan tamu ini?"
-            description="Data tamu tidak lagi tampil dalam daftar aktif."
-            confirmLabel="Arsipkan"
-            tone="destructive"
-            onConfirm={async () => {
-              await wait(700)
-              toast.success('Tamu diarsipkan.')
-            }}
-          />
+          <ArchiveFromMenuExample />
           <ConfirmDialog
             trigger={<Button variant="ghost">Simulasi gagal</Button>}
             title="Terbitkan undangan?"
@@ -264,6 +262,45 @@ function TypeSample({ label, children }: { label: string; children: ReactNode })
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
       <div className="min-w-0 space-y-1">{children}</div>
     </div>
+  )
+}
+
+// Controlled ConfirmDialog opened from a dropdown item (pattern for row actions in M8).
+function ArchiveFromMenuExample() {
+  const [archiveOpen, setArchiveOpen] = useState(false)
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline">
+            <MoreHorizontal data-icon="inline-start" />
+            Aksi tamu
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-48">
+          <DropdownMenuItem onSelect={() => toast.message('Contoh: ubah tamu.')}>
+            <Pencil aria-hidden="true" />
+            Ubah
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setArchiveOpen(true)}>
+            <Archive aria-hidden="true" />
+            Arsipkan
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <ConfirmDialog
+        open={archiveOpen}
+        onOpenChange={setArchiveOpen}
+        title="Arsipkan tamu ini?"
+        description="Data tamu tidak lagi tampil dalam daftar aktif."
+        confirmLabel="Arsipkan"
+        onConfirm={async () => {
+          await wait(700)
+          toast.success('Tamu diarsipkan.')
+        }}
+      />
+    </>
   )
 }
 

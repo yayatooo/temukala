@@ -45,7 +45,6 @@ export function AppShellPreview({ section }: { section: string }) {
 
   return (
     <AppShell
-      sectionLabel="Dashboard"
       homeLink={linkOptions({ to: '/review/app-shell/$section', params: { section: 'ringkasan' } })}
       navItems={NAV_ITEMS}
       secondaryNavItems={SECONDARY_NAV_ITEMS}

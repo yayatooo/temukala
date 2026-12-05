@@ -13,8 +13,10 @@
 - [x] AGENTS.md §10 code rules + `noExplicitAny` as error
 - [x] Review page at `/` and `/review/app-shell/*` (temporary, removed in M12)
 - [x] Yato desktop review: approved; AppShell to be tuned later
-- [ ] UI audit pass (`ui-audit` skill)
-- [ ] Independent review by Codex (`code-review`), commits `15ef950..a901539`
+- [x] Language rule: user-facing text Indonesian only, code English only (AGENTS.md §8)
+- [x] UI audit + motion pass (`ui-audit`, `motion` skills; fresh-context subagent) — findings fixed
+- [x] Pre-review self-check (`code-review` skill via fresh-context subagent) — required finding fixed
+- [ ] Independent review by Codex (`code-review`), commits `15ef950..HEAD` (self-check does not count)
 - [ ] Yato UAT on phone (`/`, AppShell sheet menu, 44px controls, guest table)
 - [ ] Remaining brand assets (symbol, white logo, favicon set, apple-touch-icon, og-brand) — not blocking P1, required before P13
 
@@ -29,3 +31,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent (Codex) · Yato
 | 2026-12-05 | Shared components + review page | `799d2ff` |
 | 2026-12-05 | AppShell rebuilt on sidebar-08 after Yato review | `a901539` |
 | 2026-12-05 | verify.sh passed on `a901539` (lint, typecheck, test, build) | — |
+| 2026-12-06 | Skills pass on P1 (all 8); fixed Batch 1 + 2: FormField useId, AppShell min-w-0 + breadcrumb truncate, invalid focus ring, reduced motion, 44px menu items, non-destructive archive, Indonesian labels, Slate focus outline, ConfirmDialog focus + controlled mode, Cmd+B in inputs, overlay token, table scroll region, toast 250ms, enter/exit easing, fixed skeleton width; removed label under logo | see next commit |

@@ -35,7 +35,7 @@ export function DataTable<Row>({ columns, rows, getRowId, caption, empty }: Data
 
   return (
     <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
-      <Table>
+      <Table scrollLabel={caption}>
         <TableCaption className="sr-only">{caption}</TableCaption>
         <TableHeader>
           <TableRow className="hover:bg-transparent">

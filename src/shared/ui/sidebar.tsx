@@ -39,6 +39,12 @@ function useSidebar() {
   return context
 }
 
+// Leave Ctrl/Cmd+B to inputs and rich-text editors (bold, browser shortcuts).
+function isEditableTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+}
+
 function SidebarProvider({
   defaultOpen = true,
   open: openProp,
@@ -82,6 +88,7 @@ function SidebarProvider({
   // Syncs with the browser keyboard (global Ctrl/Cmd+B shortcut to toggle the sidebar).
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (isEditableTarget(event.target)) return
       if (event.key === SIDEBAR_KEYBOARD_SHORTCUT && (event.metaKey || event.ctrlKey)) {
         event.preventDefault()
         toggleSidebar()
@@ -555,10 +562,8 @@ function SidebarMenuSkeleton({
 }: React.ComponentProps<'div'> & {
   showIcon?: boolean
 }) {
-  // Random width between 50 to 90%.
-  const [width] = React.useState(() => {
-    return `${Math.floor(Math.random() * 40) + 50}%`
-  })
+  // Temukala: fixed width (a random width differs between SSR and client and breaks hydration).
+  const width = '70%'
 
   return (
     <div

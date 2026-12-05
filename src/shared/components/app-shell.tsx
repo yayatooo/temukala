@@ -60,8 +60,6 @@ export type AppShellUser = {
 }
 
 type AppShellProps = {
-  /** Shown under the logo, e.g. "Admin" or "Dashboard". */
-  sectionLabel: string
   homeLink: LinkOptions
   navItems: AppShellNavItem[]
   /** Low-emphasis links pinned to the bottom of the sidebar (e.g. help). */
@@ -73,7 +71,6 @@ type AppShellProps = {
 }
 
 export function AppShell({
-  sectionLabel,
   homeLink,
   navItems,
   secondaryNavItems,
@@ -88,14 +85,9 @@ export function AppShell({
         <SidebarHeader>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton size="lg" asChild className="h-auto py-2">
-                <Link {...homeLink}>
-                  <span className="grid gap-1.5">
-                    <BrandLogo className="h-5" />
-                    <span className="text-xs font-medium text-muted-foreground">
-                      {sectionLabel}
-                    </span>
-                  </span>
+              <SidebarMenuButton size="lg" asChild>
+                <Link {...homeLink} aria-label="Temukala, ke beranda">
+                  <BrandLogo className="h-5" />
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -123,8 +115,8 @@ export function AppShell({
         ) : null}
       </Sidebar>
 
-      <SidebarInset>
-        <header className="flex h-14 shrink-0 items-center gap-2 px-4 md:h-16">
+      <SidebarInset className="min-w-0">
+        <header className="flex h-14 min-w-0 shrink-0 items-center gap-2 px-4 md:h-16">
           <SidebarTrigger className="-ml-1 pointer-coarse:size-11" />
           {breadcrumbs?.length ? (
             <>
@@ -237,19 +229,19 @@ function UserIdentity({
 
 function ShellBreadcrumbs({ items }: { items: AppShellBreadcrumb[] }) {
   return (
-    <Breadcrumb>
-      <BreadcrumbList>
+    <Breadcrumb className="min-w-0">
+      <BreadcrumbList className="flex-nowrap">
         {items.map((item, index) => {
           const isLast = index === items.length - 1
           return (
             <Fragment key={item.label}>
-              <BreadcrumbItem className={isLast ? undefined : 'hidden md:block'}>
+              <BreadcrumbItem className={isLast ? 'min-w-0' : 'hidden shrink-0 md:inline-flex'}>
                 {item.link && !isLast ? (
                   <BreadcrumbLink asChild>
                     <Link {...item.link}>{item.label}</Link>
                   </BreadcrumbLink>
                 ) : (
-                  <BreadcrumbPage>{item.label}</BreadcrumbPage>
+                  <BreadcrumbPage className="block truncate">{item.label}</BreadcrumbPage>
                 )}
               </BreadcrumbItem>
               {isLast ? null : <BreadcrumbSeparator className="hidden md:block" />}
