@@ -1,0 +1,59 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": ["**", "!src/routeTree.gen.ts", "!worker-configuration.d.ts", "!docs"]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": { "quoteStyle": "single", "semicolons": "asNeeded" }
+  },
+  "css": {
+    "parser": { "tailwindDirectives": true }
+  },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "linter": {
+    "enabled": true,
+    "rules": { "preset": "recommended" }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "src/routes/**",
+        "!src/routes/api/**",
+        "src/features/**/components/**",
+        "src/themes/**",
+        "src/shared/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "cloudflare:workers": "UI code must not access Cloudflare bindings. Call a *.fn.ts server function instead."
+                },
+                "patterns": [
+                  {
+                    "group": ["@/server", "@/server/**", "**/server/**"],
+                    "message": "UI code must not import src/server/**. Call a *.fn.ts server function instead."
+                  },
+                  {
+                    "group": ["**/*.service", "**/*.service.ts"],
+                    "message": "UI code must not import *.service.ts. Call a *.fn.ts server function instead."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

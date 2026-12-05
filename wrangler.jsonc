@@ -1,0 +1,30 @@
+/**
+ * Wrangler config for Temukala.
+ * IDs below are placeholders. See docs/runbook.md for the commands that create
+ * the real D1 database and R2 bucket and where to paste their IDs.
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "temukala",
+  "main": "@tanstack/react-start/server-entry",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "upload_source_maps": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "temukala",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "temukala-media"
+    }
+  ]
+}
