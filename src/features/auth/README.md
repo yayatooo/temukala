@@ -1,6 +1,18 @@
 # auth
 
-Sessions, login/logout, and the server-side helpers that resolve the current user and role (admin, customer). Library not decided yet (Better Auth is proposed only): do not implement until that decision is recorded.
+Sign-in, sessions, roles (admin, customer) and account links, built on Better Auth
+(ADRs in `docs/decision/`: Better Auth; browser-side password hashing).
+
+- **Passwords:** the browser derives a key with scrypt (`password-key.ts`); the server only
+  stores `HMAC(PASSWORD_PEPPER, salt || key)` (`password-hash.ts`). Never send or store a raw
+  password; the email is the salt, so it must match exactly.
+- **Account links:** `createPasswordLink` makes single-use invite (72 h) or reset (1 h) links;
+  a new link revokes older ones. The admin sends them manually. Not related to wedding
+  invitation links.
+- **Guards:** `src/server/auth-guard.ts` (`requireAdmin`, `requireCustomer`,
+  `requireOwnership`). Every server function checks on its own; layout guards only redirect.
+- **First admin:** `POST /api/setup/admin` with `ADMIN_SETUP_TOKEN` (see `docs/runbook.md`).
+- Better Auth instance: `src/server/auth.ts`. Endpoints: `/api/auth/*`.
 
 ## File anatomy
 

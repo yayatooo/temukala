@@ -5,12 +5,12 @@ import { admin } from 'better-auth/plugins'
 import { defaultAc } from 'better-auth/plugins/admin/access'
 import { hashPasswordKey, verifyPasswordKey } from '@/features/auth/password-hash'
 import { PASSWORD_KEY_LENGTH } from '@/features/auth/password-key'
+import { ROLES, type Role } from '@/features/auth/roles'
 import { getDb } from './db'
 import { env } from './env'
 import * as schema from './schema'
 
-export const ROLES = { admin: 'admin', customer: 'customer' } as const
-export type Role = (typeof ROLES)[keyof typeof ROLES]
+export { ROLES, type Role }
 
 // Least privilege: admins manage users and sessions but cannot impersonate; customers get
 // no admin permissions. Any other role is rejected by the admin plugin.

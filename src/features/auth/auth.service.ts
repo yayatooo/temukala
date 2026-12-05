@@ -1,4 +1,5 @@
 // Account access rules: invite/reset links and first-admin bootstrap. Server-only.
+import { timingSafeEqual } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { auth, ROLES } from '@/server/auth'
 import { getDb } from '@/server/db'
@@ -39,6 +40,36 @@ export async function createPasswordLink(input: {
   })
 
   return { url: `${env.BETTER_AUTH_URL}/invite/${token}`, expiresAt }
+}
+
+/**
+ * Returns the email of the account a still-valid password link belongs to, or null.
+ * The set-password page shows it (read-only) because the email is the salt of the
+ * browser-side key: a mistyped email would make the password unusable.
+ */
+export async function findPasswordLinkEmail(
+  token: string,
+  now = new Date(),
+): Promise<string | null> {
+  const ctx = await auth.$context
+  const link = await ctx.internalAdapter.findVerificationValue(`reset-password:${token}`)
+  if (!link || link.expiresAt < now) return null
+  const owner = await ctx.internalAdapter.findUserById(link.value)
+  return owner?.email ?? null
+}
+
+const MIN_SETUP_TOKEN_LENGTH = 32
+
+/**
+ * Checks `Authorization: Bearer <ADMIN_SETUP_TOKEN>` for the first-admin endpoint.
+ * Disabled (always false) when the secret is missing or too short.
+ */
+export function isAuthorizedSetupRequest(headers: Headers, setupToken: string | undefined) {
+  if (!setupToken || setupToken.length < MIN_SETUP_TOKEN_LENGTH) return false
+  const provided = headers.get('authorization')?.replace(/^Bearer\s+/i, '') ?? ''
+  const a = new TextEncoder().encode(provided)
+  const b = new TextEncoder().encode(setupToken)
+  return a.byteLength === b.byteLength && timingSafeEqual(a, b)
 }
 
 export class FirstAdminExistsError extends Error {}

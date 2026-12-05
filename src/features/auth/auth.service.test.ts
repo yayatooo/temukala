@@ -7,7 +7,7 @@ import {
   requireOwnership,
   requireSession,
 } from '@/server/auth-guard'
-import { createPasswordLink } from './auth.service'
+import { createPasswordLink, findPasswordLinkEmail, isAuthorizedSetupRequest } from './auth.service'
 import {
   authError,
   createUser,
@@ -126,5 +126,35 @@ describe('server-side guards', () => {
     expect(() => requireOwnership(userA, b.user.id)).toThrow(
       expect.objectContaining({ status: 403 }),
     )
+  })
+})
+
+describe('findPasswordLinkEmail', () => {
+  it('returns the account email only for a valid, unexpired link', async () => {
+    const user = await createUser('wulan@example.com')
+    const { url } = await createPasswordLink({ userId: user.id, purpose: 'invite' })
+    const token = tokenFrom(url)
+
+    expect(await findPasswordLinkEmail(token)).toBe('wulan@example.com')
+    expect(await findPasswordLinkEmail('not-a-real-token')).toBeNull()
+    const fourDaysLater = new Date(Date.now() + 4 * 24 * 60 * 60 * 1000)
+    expect(await findPasswordLinkEmail(token, fourDaysLater)).toBeNull()
+  })
+})
+
+describe('isAuthorizedSetupRequest', () => {
+  const secret = 'test-setup-token-test-setup-token-1234'
+  const bearer = (token: string) => new Headers({ authorization: `Bearer ${token}` })
+
+  it('accepts only the exact setup token', () => {
+    expect(isAuthorizedSetupRequest(bearer(secret), secret)).toBe(true)
+    expect(isAuthorizedSetupRequest(bearer(`${secret}x`), secret)).toBe(false)
+    expect(isAuthorizedSetupRequest(new Headers(), secret)).toBe(false)
+  })
+
+  it('stays disabled when the secret is missing or too short', () => {
+    expect(isAuthorizedSetupRequest(bearer(''), '')).toBe(false)
+    expect(isAuthorizedSetupRequest(bearer('short'), 'short')).toBe(false)
+    expect(isAuthorizedSetupRequest(bearer(secret), undefined)).toBe(false)
   })
 })
