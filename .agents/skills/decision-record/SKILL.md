@@ -30,6 +30,8 @@ bash .agents/skills/decision-record/scripts/adr.sh new "Use Better Auth for sess
 bash .agents/skills/decision-record/scripts/adr.sh number docs/decision/draft-use-better-auth-for-sessions.md
 ```
 
+Numbers up to the value in `docs/decision/.reserved-until` are reserved for existing ADRs that are not imported yet (currently 0001–0010); `adr.sh` skips them. Import those files with their original numbers.
+
 Use 4-digit zero-padded numbers and descriptive kebab-case slugs. Never reuse a number, including numbers of `Superseded`, `Deprecated`, or `Canceled` records.
 
 ## Status Values (strict)

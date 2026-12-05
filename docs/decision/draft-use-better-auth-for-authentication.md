@@ -1,7 +1,7 @@
 # NNNN: Use Better Auth for authentication
 
 - **Date:** 2026-12-06
-- **Status:** Proposed
+- **Status:** Accepted (Yato, 2026-12-06)
 - **Supersedes:** None
 - **Superseded by:** None
 - **Related:** [Hash passwords in the browser with a server-side pepper](./draft-hash-passwords-in-the-browser-with-a-server-side-pepper.md), ADR 0001 and 0003 (onboarding; not yet in the repo)

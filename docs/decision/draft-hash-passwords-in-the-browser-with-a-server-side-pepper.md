@@ -1,7 +1,7 @@
 # NNNN: Hash passwords in the browser with a server-side pepper
 
 - **Date:** 2026-12-06
-- **Status:** Proposed
+- **Status:** Accepted (Yato, 2026-12-06)
 - **Supersedes:** None
 - **Superseded by:** None
 - **Related:** [Use Better Auth for authentication](./draft-use-better-auth-for-authentication.md)
