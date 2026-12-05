@@ -21,7 +21,8 @@ Split password hashing into an expensive client step and a cheap, keyed server s
 2. **Worker (cheap, keyed):** Better Auth `emailAndPassword.password.{hash,verify}` is replaced:
    - Accept only `^[0-9a-f]{64}$`; anything else is rejected (a raw password can never be stored). `minPasswordLength` and `maxPasswordLength` are both set to 64 as a second guard.
    - `hash`: random 16-byte salt, `tag = HMAC-SHA256(PASSWORD_PEPPER, salt || key)` via WebCrypto; store `tk1$<saltHex>$<tagHex>`.
-   - `verify`: parse, recompute, compare with `crypto.subtle.timingSafeEqual`; unknown formats return `false`.
+   - `verify`: parse, recompute, compare with `timingSafeEqual` from `node:crypto` (available in Workers via `nodejs_compat`); unknown formats return `false`.
+   - A Better Auth `before` hook rejects non-key values on every password endpoint before any user lookup; sign-in answers exactly like a wrong password, so responses never reveal whether an email has an account.
 3. **Secret:** `PASSWORD_PEPPER` (≥ 32 random bytes), separate from `BETTER_AUTH_SECRET`; `.dev.vars` locally, `wrangler secret` in production; never logged or committed.
 4. **Password policy is enforced in the client** (the server only sees the derived key): minimum 8 characters, maximum 128, normalised with NFKC.
 5. Server-side scripts that set passwords (e.g. seeding the first admin) use the same derivation.

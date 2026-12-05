@@ -32,6 +32,9 @@ export async function createPasswordLink(input: {
 
   const ctx = await auth.$context
   // Reset tokens store the user id as their value; remove older links for this user.
+  // Assumes no other verification type stores a user id as its value (true today: only
+  // reset-password is enabled). Re-check before enabling plugins such as delete-account or
+  // change-email; the identifiers are hashed, so rows cannot be filtered by prefix.
   await getDb().delete(verification).where(eq(verification.value, input.userId))
   await ctx.internalAdapter.createVerificationValue({
     identifier: `reset-password:${token}`,

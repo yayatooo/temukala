@@ -9,7 +9,9 @@ export const Route = createFileRoute('/login')({
     const user = await getCurrentUser()
     if (user) throw redirect({ to: user.role === ROLES.admin ? '/admin' : '/dashboard' })
   },
-  head: () => ({ meta: [{ title: 'Masuk · Temukala' }] }),
+  head: () => ({
+    meta: [{ title: 'Masuk · Temukala' }, { name: 'robots', content: 'noindex' }],
+  }),
   component: LoginPage,
 })
 

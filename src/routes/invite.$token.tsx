@@ -21,9 +21,9 @@ function SetPasswordPage() {
     return (
       <AuthLayout
         title="Tautan tidak berlaku"
-        description="Tautan ini sudah dipakai atau kedaluwarsa. Minta tautan baru ke admin Temukala."
+        description="Tautan ini sudah dipakai atau sudah tidak berlaku. Minta tautan baru ke admin Temukala."
       >
-        <Button variant="outline" className="w-full" asChild>
+        <Button className="w-full" asChild>
           <Link to="/login">Ke halaman masuk</Link>
         </Button>
       </AuthLayout>

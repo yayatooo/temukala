@@ -13,6 +13,19 @@ export async function createUser(email: string, role: 'admin' | 'customer' = 'cu
   return user
 }
 
+// scrypt is slow by design; derive each (email, password) once per test file so parallel
+// runs do not hit the test timeout. Production parameters are unchanged.
+const keyCache = new Map<string, Promise<string>>()
+export function passwordKey(email: string, password = PASSWORD) {
+  const cacheKey = `${email}\u0000${password}`
+  let key = keyCache.get(cacheKey)
+  if (!key) {
+    key = derivePasswordKey(email, password)
+    keyCache.set(cacheKey, key)
+  }
+  return key
+}
+
 export function tokenFrom(url: string) {
   const token = url.split('/invite/')[1]
   if (!token) throw new Error(`No token in ${url}`)
@@ -20,15 +33,14 @@ export function tokenFrom(url: string) {
 }
 
 export async function setPassword(token: string, email: string, password = PASSWORD) {
-  const newPassword = await derivePasswordKey(email, password)
+  const newPassword = await passwordKey(email, password)
   return auth.api.resetPassword({ body: { newPassword, token } })
 }
 
 /** Signs in and returns request headers carrying the session cookie. */
 export async function signIn(email: string, password = PASSWORD) {
-  const passwordKey = await derivePasswordKey(email, password)
   const { headers } = await auth.api.signInEmail({
-    body: { email, password: passwordKey },
+    body: { email, password: await passwordKey(email, password) },
     returnHeaders: true,
   })
   const cookie = headers

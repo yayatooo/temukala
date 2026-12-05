@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { APIError } from 'better-auth/api'
 import { adminSetupSchema } from '@/features/auth/auth.schema'
 import {
   bootstrapFirstAdmin,
@@ -26,7 +27,8 @@ export const Route = createFileRoute('/api/setup/admin')({
             { status: 201 },
           )
         } catch (error) {
-          if (error instanceof FirstAdminExistsError) {
+          // APIError: a concurrent setup request or an existing user with this email.
+          if (error instanceof FirstAdminExistsError || error instanceof APIError) {
             return Response.json({ error: 'admin_exists' }, { status: 409 })
           }
           throw error

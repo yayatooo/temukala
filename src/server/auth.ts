@@ -1,10 +1,11 @@
 // Better Auth instance (ADR: "Use Better Auth for authentication"). Server-only.
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
+import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { admin } from 'better-auth/plugins'
 import { defaultAc } from 'better-auth/plugins/admin/access'
 import { hashPasswordKey, verifyPasswordKey } from '@/features/auth/password-hash'
-import { PASSWORD_KEY_LENGTH } from '@/features/auth/password-key'
+import { isPasswordKey, PASSWORD_KEY_LENGTH } from '@/features/auth/password-key'
 import { ROLES, type Role } from '@/features/auth/roles'
 import { getDb } from './db'
 import { env } from './env'
@@ -16,20 +17,49 @@ export { ROLES, type Role }
 // no admin permissions. Any other role is rejected by the admin plugin.
 const accessRoles = {
   [ROLES.admin]: defaultAc.newRole({
-    user: [
-      'create',
-      'list',
-      'set-role',
-      'ban',
-      'delete',
-      'set-password',
-      'set-email',
-      'get',
-      'update',
-    ],
+    // No 'set-email': the email salts the browser-side key, so changing it silently breaks the
+    // password. Add it back with a "change email + issue reset link" flow.
+    user: ['create', 'list', 'set-role', 'ban', 'delete', 'set-password', 'get', 'update'],
     session: ['list', 'revoke', 'delete'],
   }),
   [ROLES.customer]: defaultAc.newRole({ user: [], session: [] }),
+}
+
+// Body fields that must carry a browser-derived key (see the hashing ADR), per endpoint.
+const PASSWORD_KEY_FIELDS: Record<string, string[]> = {
+  '/sign-in/email': ['password'],
+  '/reset-password': ['newPassword'],
+  '/change-password': ['currentPassword', 'newPassword'],
+  '/admin/set-user-password': ['newPassword'],
+  '/admin/create-user': ['password'],
+}
+
+/**
+ * Rejects anything that is not a derived key before Better Auth looks up the user.
+ * Sign-in answers exactly like a wrong password, so the response never reveals whether an
+ * email has an account (a non-key input used to throw in the hasher for unknown users only).
+ */
+const rejectNonKeyPasswords = createAuthMiddleware(async (ctx) => {
+  const fields = PASSWORD_KEY_FIELDS[ctx.path]
+  if (!fields) return
+  for (const field of fields) {
+    const value = readField(ctx.body, field)
+    if (value === undefined) continue // missing fields are handled by Better Auth's own validation
+    if (typeof value === 'string' && isPasswordKey(value)) continue
+    if (ctx.path === '/sign-in/email') {
+      // Same body (and key order) as Better Auth's own wrong-password error.
+      throw new APIError('UNAUTHORIZED', {
+        message: 'Invalid email or password',
+        code: 'INVALID_EMAIL_OR_PASSWORD',
+      })
+    }
+    throw new APIError('BAD_REQUEST', { message: 'Invalid password', code: 'INVALID_PASSWORD' })
+  }
+})
+
+function readField(body: unknown, field: string): unknown {
+  if (typeof body !== 'object' || body === null) return undefined
+  return Reflect.get(body, field)
 }
 
 const ONE_HOUR = 60 * 60
@@ -56,6 +86,7 @@ export const auth = betterAuth({
   },
   // Invite/reset tokens are stored as SHA-256 hashes, never in plain text.
   verification: { storeIdentifier: 'hashed' },
+  hooks: { before: rejectNonKeyPasswords },
   session: {
     expiresIn: 7 * ONE_DAY,
     updateAge: ONE_DAY,

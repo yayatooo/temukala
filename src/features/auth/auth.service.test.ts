@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { auth, ROLES } from '@/server/auth'
 import {
@@ -7,7 +8,9 @@ import {
   requireOwnership,
   requireSession,
 } from '@/server/auth-guard'
+import { getDb } from '@/server/db'
 import { createPasswordLink, findPasswordLinkEmail, isAuthorizedSetupRequest } from './auth.service'
+import { account } from './auth.table'
 import {
   authError,
   createUser,
@@ -63,16 +66,58 @@ describe('password links', () => {
     await expect(setPassword(tokenFrom(second.url), 'made@example.com')).resolves.toBeDefined()
   })
 
-  it('refuses a raw password instead of a derived key', async () => {
+  it('refuses anything that is not a derived key and stores no credential', async () => {
     const user = await createUser('nur@example.com')
     const { url } = await createPasswordLink({ userId: user.id, purpose: 'invite' })
-    await expect(
-      auth.api.resetPassword({ body: { newPassword: PASSWORD, token: tokenFrom(url) } }),
-    ).rejects.toMatchObject(authError('PASSWORD_TOO_SHORT'))
+    const token = tokenFrom(url)
+
+    // A short raw password and a 64-char passphrase (right length, wrong format).
+    for (const newPassword of [PASSWORD, 'z'.repeat(64)]) {
+      await expect(auth.api.resetPassword({ body: { newPassword, token } })).rejects.toMatchObject(
+        authError('INVALID_PASSWORD'),
+      )
+    }
+    const credentials = await getDb().select().from(account).where(eq(account.userId, user.id))
+    expect(credentials).toHaveLength(0)
+    // The link was not spent by the rejected attempts.
+    await expect(setPassword(token, 'nur@example.com')).resolves.toBeDefined()
+  })
+
+  it("does not revoke other users' links", async () => {
+    const a = await createUser('lina@example.com')
+    const b = await createUser('joko@example.com')
+    const linkA = await createPasswordLink({ userId: a.id, purpose: 'invite' })
+    await createPasswordLink({ userId: b.id, purpose: 'invite' })
+
+    await expect(setPassword(tokenFrom(linkA.url), 'lina@example.com')).resolves.toBeDefined()
   })
 })
 
 describe('sign-in', () => {
+  it('answers the same for known and unknown emails, whatever the password input', async () => {
+    await onboard('terdaftar@example.com')
+    const errorFor = async (email: string, password: string) => {
+      try {
+        await auth.api.signInEmail({ body: { email, password } })
+        return 'signed-in'
+      } catch (error) {
+        const { statusCode, body } = error as { statusCode?: number; body?: unknown }
+        return JSON.stringify({ statusCode, body })
+      }
+    }
+    const wrongKey = '0'.repeat(64)
+    const answers = [
+      await errorFor('terdaftar@example.com', 'x'),
+      await errorFor('tidak-ada@example.com', 'x'),
+      await errorFor('terdaftar@example.com', 'z'.repeat(64)),
+      await errorFor('tidak-ada@example.com', 'z'.repeat(64)),
+      await errorFor('terdaftar@example.com', wrongKey),
+      await errorFor('tidak-ada@example.com', wrongKey),
+    ]
+    expect(new Set(answers).size).toBe(1)
+    expect(answers[0]).toContain('INVALID_EMAIL_OR_PASSWORD')
+  })
+
   it('fails with a wrong password and never logs the derived key', async () => {
     const { user } = await onboard('yohanes@example.com')
     const logged: unknown[] = []

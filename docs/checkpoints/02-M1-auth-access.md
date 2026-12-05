@@ -8,7 +8,7 @@
 - [x] Tables via Better Auth (user with role/banned, session, account, verification with hashed tokens, rate_limit); migration `0000_init_auth`
 - [x] `requireAdmin` / `requireCustomer` / `requireOwnership` in `src/server/auth-guard.ts`; first admin via `POST /api/setup/admin` (token-gated, refuses once an admin exists) instead of a seed script
 - [x] UI: `/login`, `/invite/$token`, logout; guards on `admin/` and `dashboard/` layouts; `AppShell` wired into both
-- [x] Tests: token single-use + expiry, link revocation, raw-password rejection, role guards, cross-customer ownership, banned users, password key never logged, setup token, bootstrap (22 tests, mutation-checked)
+- [x] Tests: token single-use + expiry, link revocation, raw-password rejection, role guards, cross-customer ownership, banned users, password key never logged, setup token, bootstrap (24 tests, mutation-checked)
 - [x] Runtime check over HTTP on `bun run dev`: setup 404 without token / 201 with token / 409 second time; invite page shows email, bogus token shows expired state; set password 200, link reuse 400; sign-in 200 (HttpOnly, SameSite=Lax); /admin 200 for admin, /dashboard → /admin, anonymous → /login; raw password 401; 6th wrong sign-in from one IP → 429; sign-out invalidates the session. Local test data removed afterwards
 - [ ] Measure real CPU time of sign-in on Cloudflare after first deploy (Workers Logs `cpuTime`)
 - [ ] PR → Codex review → Yato UAT (phone + desktop) → merge; number the two ADRs at merge
@@ -23,3 +23,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent (Codex) · Yato
 | 2026-12-06 | ADR drafts: Better Auth; browser-side password hashing. `better-auth@1.7.29` added | `e74f8bb` |
 | 2026-12-06 | Server core (`ee4f953`); routes, forms, guards, AppShell wiring, runbook | `d1735f5` |
 | 2026-12-06 | Runtime HTTP check passed after omp's dev server was stopped (omp had been running in the same folder) | — |
+| 2026-12-06 | Pre-push skills pass (code-review, ui-audit, test-rules). Fixed: account enumeration via sign-in (non-key input threw 500 for unknown emails only) with a before-hook giving byte-identical 401s; format-check test; link revocation scope pinned; setup conflicts → 409; admin `set-email` removed; precise form errors, expired-link state on submit, read-only labelled email, focus on first invalid field, sign-out guard, login noindex; memoized test key derivation (parallel stress 8/8) | see next commit |

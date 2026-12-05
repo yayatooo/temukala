@@ -1,16 +1,19 @@
 import { useForm } from '@tanstack/react-form'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouter } from '@tanstack/react-router'
 import { Loader2 } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { FormField } from '@/shared/components/form-field'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
+import { Label } from '@/shared/ui/label'
 import { setPasswordSchema } from '../auth.schema'
 import { authClient } from '../auth-client'
 import { derivePasswordKey, PASSWORD_MIN_LENGTH } from '../password-key'
+import { focusFirstInvalidField } from './focus-first-invalid-field'
 
-const EXPIRED_LINK = 'Tautan ini sudah tidak berlaku. Minta tautan baru ke admin Temukala.'
+const TOO_MANY_ATTEMPTS = 'Terlalu banyak percobaan. Coba lagi dalam satu menit.'
+const SERVER_ERROR = 'Kata sandi belum tersimpan. Coba lagi beberapa saat lagi.'
 const NETWORK_ERROR = 'Kata sandi belum tersimpan. Periksa koneksi, lalu coba lagi.'
 
 type SetPasswordFormProps = {
@@ -21,6 +24,8 @@ type SetPasswordFormProps = {
 
 export function SetPasswordForm({ email, token }: SetPasswordFormProps) {
   const navigate = useNavigate()
+  const router = useRouter()
+  const emailId = useId()
   const [formError, setFormError] = useState<string | null>(null)
 
   const form = useForm({
@@ -31,15 +36,21 @@ export function SetPasswordForm({ email, token }: SetPasswordFormProps) {
       try {
         const newPassword = await derivePasswordKey(email, value.password)
         const { error } = await authClient.resetPassword({ newPassword, token })
-        if (error) {
-          setFormError(error.status === 400 ? EXPIRED_LINK : NETWORK_ERROR)
+        if (error?.code === 'INVALID_TOKEN') {
+          // Re-run the route loader: it now finds no valid link and shows the expired state.
+          await router.invalidate()
           return
         }
-        toast.success('Kata sandi berhasil disimpan. Silakan masuk.')
-        await navigate({ to: '/login' })
+        if (error) {
+          setFormError(error.status === 429 ? TOO_MANY_ATTEMPTS : SERVER_ERROR)
+          return
+        }
       } catch {
         setFormError(NETWORK_ERROR)
+        return
       }
+      toast.success('Kata sandi berhasil disimpan. Silakan masuk.')
+      await navigate({ to: '/login' })
     },
   })
 
@@ -47,19 +58,28 @@ export function SetPasswordForm({ email, token }: SetPasswordFormProps) {
     <form
       noValidate
       className="space-y-5"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault()
         // Ignore repeat submits (e.g. Enter) while the key is being derived.
         if (form.state.isSubmitting) return
-        form.handleSubmit()
+        const formElement = event.currentTarget
+        await form.handleSubmit()
+        if (!form.state.isValid) focusFirstInvalidField(formElement)
       }}
     >
-      <div className="space-y-1">
-        <p className="text-sm font-medium text-foreground">Email</p>
-        <p className="text-sm break-all text-muted-foreground">{email}</p>
+      <div className="space-y-2">
+        <Label htmlFor={emailId}>Email</Label>
+        {/* Read-only: the password is tied to this email. Also lets password managers save it under the right account. */}
+        <Input
+          id={emailId}
+          type="email"
+          name="username"
+          autoComplete="username"
+          value={email}
+          readOnly
+          className="bg-muted text-muted-foreground"
+        />
       </div>
-      {/* Lets password managers save the new password under the right account. */}
-      <input type="hidden" name="username" autoComplete="username" value={email} />
       <form.Field name="password">
         {(field) => (
           <FormField

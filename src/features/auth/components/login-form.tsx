@@ -10,12 +10,14 @@ import { signInSchema } from '../auth.schema'
 import { authClient } from '../auth-client'
 import { derivePasswordKey } from '../password-key'
 import { ROLES } from '../roles'
+import { focusFirstInvalidField } from './focus-first-invalid-field'
 
 const SIGN_IN_ERRORS: Record<number, string> = {
   401: 'Email atau kata sandi salah.',
   403: 'Akun Anda sedang dinonaktifkan. Hubungi admin Temukala.',
   429: 'Terlalu banyak percobaan. Coba lagi dalam satu menit.',
 }
+const SERVER_ERROR = 'Gagal masuk. Coba lagi beberapa saat lagi.'
 const NETWORK_ERROR = 'Gagal masuk. Periksa koneksi, lalu coba lagi.'
 
 export function LoginForm() {
@@ -23,11 +25,23 @@ export function LoginForm() {
   const router = useRouter()
   const [formError, setFormError] = useState<string | null>(null)
 
+  async function goToHome() {
+    try {
+      const user = await getCurrentUser()
+      await router.invalidate()
+      await navigate({ to: user?.role === ROLES.admin ? '/admin' : '/dashboard' })
+    } catch {
+      // Signed in already; let the layout guards route the user.
+      window.location.assign('/dashboard')
+    }
+  }
+
   const form = useForm({
     defaultValues: { email: '', password: '' },
     validators: { onBlur: signInSchema, onSubmit: signInSchema },
     onSubmit: async ({ value }) => {
       setFormError(null)
+      let signedIn = false
       try {
         // The raw password never leaves the device (see the hashing ADR).
         const passwordKey = await derivePasswordKey(value.email, value.password)
@@ -35,16 +49,12 @@ export function LoginForm() {
           email: value.email.trim(),
           password: passwordKey,
         })
-        if (error) {
-          setFormError(SIGN_IN_ERRORS[error.status] ?? NETWORK_ERROR)
-          return
-        }
-        const user = await getCurrentUser()
-        await router.invalidate()
-        await navigate({ to: user?.role === ROLES.admin ? '/admin' : '/dashboard' })
+        if (error) setFormError(SIGN_IN_ERRORS[error.status] ?? SERVER_ERROR)
+        else signedIn = true
       } catch {
         setFormError(NETWORK_ERROR)
       }
+      if (signedIn) await goToHome()
     },
   })
 
@@ -52,11 +62,13 @@ export function LoginForm() {
     <form
       noValidate
       className="space-y-5"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault()
         // Ignore repeat submits (e.g. Enter) while the key is being derived.
         if (form.state.isSubmitting) return
-        form.handleSubmit()
+        const formElement = event.currentTarget
+        await form.handleSubmit()
+        if (!form.state.isValid) focusFirstInvalidField(formElement)
       }}
     >
       <form.Field name="email">
