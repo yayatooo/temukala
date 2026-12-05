@@ -21,4 +21,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent (Codex) · Yato
 |---|---|---|
 | 2026-12-06 | Spike: Better Auth default scrypt = 31 ms hash / 29 ms verify in workerd (Free plan limit 10 ms CPU). Google deferred, passkey rejected (UX); chose browser-side scrypt (N=2^15, r=8) + server HMAC pepper | — |
 | 2026-12-06 | ADR drafts: Better Auth; browser-side password hashing. `better-auth@1.7.29` added | `e74f8bb` |
-| 2026-12-06 | Server core (`ee4f953`); routes, forms, guards, AppShell wiring, runbook | see next commit |
+| 2026-12-06 | Server core (`ee4f953`); routes, forms, guards, AppShell wiring, runbook | `d1735f5` |
