@@ -192,7 +192,7 @@ Catatan enforce:
 
 | Kapan | Keputusan |
 |---|---|
-| Sebelum P1 | Cara self-host font (dependency `@fontsource` vs file manual) |
+| ~~Sebelum P1~~ | ✅ Diputuskan 2026-12-05 (Yato): self-host font via `@fontsource-variable/outfit` + `@fontsource-variable/plus-jakarta-sans`, konsisten dengan pola fontsource yang sudah ada. |
 | Sebelum P13 | Aset brand yang belum ada: symbol, logo putih, favicon set, apple-touch-icon, og-brand.png |
 | Sebelum M1 | Library auth (spike + ADR) |
 | Sebelum M9 | Mekanisme rate limit (ADR) |

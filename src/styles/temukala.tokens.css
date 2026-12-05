@@ -1,0 +1,58 @@
+/*
+ * Temukala brand tokens v1.0 (light mode only; dark mode is not approved).
+ * Source: docs/brand/temukala.tokens.css + docs/brand/BRAND_GUIDELINES.md §03, §08.
+ *
+ * Only values live here. The Tailwind mapping (@theme inline) stays in src/styles.css
+ * so there is a single @theme block.
+ *
+ * Platform tokens only. Invitation themes scope their own variables inside the theme
+ * container and must never override :root.
+ */
+:root {
+  /* Brand palette (locked) */
+  --brand-slate-blue: #30496a;
+  --brand-off-white: #f4f3ef;
+  --brand-pale-blue-gray: #dce3ea;
+  --brand-warm-neutral: #c8bdaa; /* decorative only: never text or essential controls on off-white */
+  --brand-ink: #232830;
+
+  /* shadcn/ui semantic tokens (brand kit baseline) */
+  --background: var(--brand-off-white);
+  --foreground: var(--brand-ink);
+  --card: #ffffff;
+  --card-foreground: var(--brand-ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--brand-ink);
+  --primary: var(--brand-slate-blue);
+  --primary-foreground: #ffffff;
+  --secondary: var(--brand-pale-blue-gray);
+  --secondary-foreground: var(--brand-slate-blue);
+  --muted: #e9e8e4;
+  --muted-foreground: #566170;
+  --accent: var(--brand-pale-blue-gray);
+  --accent-foreground: var(--brand-slate-blue);
+  --destructive: #a63c3c;
+  --destructive-foreground: #ffffff;
+  --border: #dadbd7;
+  --input: #7f8998; /* >3:1 on white for input boundaries */
+  --ring: var(--brand-slate-blue);
+  --radius: 0.625rem;
+
+  /*
+   * Not in the brand kit; mapped from the palette as an implementation proposal
+   * (shadcn sidebar + chart tokens). Revisit when the dashboard is designed.
+   */
+  --sidebar: #ffffff;
+  --sidebar-foreground: var(--brand-ink);
+  --sidebar-primary: var(--brand-slate-blue);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--brand-pale-blue-gray);
+  --sidebar-accent-foreground: var(--brand-slate-blue);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--brand-slate-blue);
+  --chart-1: var(--brand-slate-blue);
+  --chart-2: var(--brand-warm-neutral);
+  --chart-3: #566170;
+  --chart-4: #7f8998;
+  --chart-5: var(--brand-pale-blue-gray);
+}
