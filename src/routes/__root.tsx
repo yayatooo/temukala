@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
 import { useState } from 'react'
+import { Toaster } from '@/shared/ui/sonner'
 import appCss from '@/styles.css?url'
 
 export const Route = createRootRoute({
@@ -33,6 +34,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="font-sans antialiased">
         {children}
+        <Toaster />
         <Scripts />
       </body>
     </html>

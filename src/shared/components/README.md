@@ -1,0 +1,18 @@
+# shared/components
+
+Composite components used by two or more features (AGENTS.md §10, docs/phase-plan.md §4).
+Search here before building a new one. Primitives come from `src/shared/ui` (shadcn); never re-implement them.
+
+| Component | Use for |
+|---|---|
+| `AppShell` | Admin and customer dashboard layout: sidebar (desktop), top bar + sheet (mobile) |
+| `BrandLogo` | The official horizontal logo (never retype the wordmark) |
+| `PageHeader` | Page title (h1), description, and page actions (one primary) |
+| `StatCard` | One metric with label and short context (numbers use `tabular-nums`) |
+| `EmptyState` | Empty lists/tables: what belongs here + one next action |
+| `DataTable` | Small, non-virtualized tables; renders `empty` when there are no rows |
+| `FormField` | Label + control + description + error for one TanStack Form field |
+| `ConfirmDialog` | Confirm an action; stays open and pending until the action resolves |
+
+A feature-only component lives in `src/features/<x>/components/` and moves here only when a second feature needs it.
+While it exists, `/` renders a review page with every component (`src/routes/-review/p1-review.tsx`).
