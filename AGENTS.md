@@ -7,6 +7,7 @@ Temukala: a self-service digital wedding invitation platform (Free Pilot). Custo
 - Decisions (ADRs): `docs/decision/` — ADRs 0001–0010 and its `README.md` are not in the repo yet; do not invent their content.
 - Folder architecture: `docs/folder-architecture.md` — not in the repo yet; the rules below are the current summary.
 - Delivery plan (phases, modules, Definition of Done): `docs/phase-plan.md` (Proposed)
+- Progress: `docs/checkpoints/` (one file per phase/module). At each checkpoint tick tasks, add a log row (date · note · commit), and update the status in its `README.md`.
 - Brand (logo, colours, type, voice, tokens): `docs/brand/BRAND_GUIDELINES.md`, `docs/brand/temukala.tokens.css`, `docs/brand/tokens.json`, master logo in `docs/brand/logos/`. The PDF version is kept out of the repo.
 - Operations (D1/R2 setup, migrations, deploy, domain): `docs/runbook.md`
 

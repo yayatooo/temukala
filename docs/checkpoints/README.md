@@ -1,0 +1,23 @@
+# Checkpoints
+
+One file per phase/module from `docs/phase-plan.md`, in delivery order. Keep entries short: tick tasks, add a log row (date · note · commit) at each checkpoint, update the status here and in the file.
+
+Status: ⬜ Not started · 🔵 In progress · 🟡 In review · ✅ Done
+
+| # | Phase / module | Status |
+|---|---|---|
+| 00 | [P0 Foundation](00-P0-foundation.md) | ✅ |
+| 01 | [P1 Design system](01-P1-design-system.md) | 🟡 |
+| 02 | [M1 Auth & Access](02-M1-auth-access.md) | ⬜ |
+| 03 | [M2 Audit](03-M2-audit.md) | ⬜ |
+| 04 | [M3 Content contract + Theme #1](04-M3-content-contract-theme-1.md) | ⬜ |
+| 05 | [M4 Invitations core](05-M4-invitations-core.md) | ⬜ |
+| 06 | [M5 Admin onboarding](06-M5-admin-onboarding.md) | ⬜ |
+| 07 | [M6 Media](07-M6-media.md) | ⬜ |
+| 08 | [M7 Customer editor & publish](08-M7-customer-editor-publish.md) | ⬜ |
+| 09 | [M8 Guests & share](09-M8-guests-share.md) | ⬜ |
+| 10 | [M9 RSVP](10-M9-rsvp.md) | ⬜ |
+| 11 | [M10 Wishes](11-M10-wishes.md) | ⬜ |
+| 12 | [M11 Theme #2](12-M11-theme-2.md) | ⬜ |
+| 13 | [M12 Landing + theme catalog](13-M12-landing-theme-catalog.md) | ⬜ |
+| 14 | [P13 Hardening & launch](14-P13-hardening-launch.md) | ⬜ |
