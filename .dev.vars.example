@@ -1,0 +1,12 @@
+# Copy to .dev.vars for local development (git-ignored) and fill in real values.
+# Production: set each with `bunx wrangler secret put <NAME>` (see docs/runbook.md).
+# Generate secrets with: openssl rand -base64 48
+
+# Better Auth signing secret (>= 32 chars)
+BETTER_AUTH_SECRET="replace-with-a-random-secret-of-at-least-32-chars"
+# Public base URL of the app (no trailing slash)
+BETTER_AUTH_URL="http://localhost:3000"
+# Server-side pepper for password hashing (>= 32 chars). Losing or changing it invalidates every password.
+PASSWORD_PEPPER="replace-with-a-random-pepper-of-at-least-32-chars"
+# One-time token for POST /api/setup/admin (first admin). Remove it after the first admin exists.
+ADMIN_SETUP_TOKEN="replace-with-a-random-token-of-at-least-32-chars"

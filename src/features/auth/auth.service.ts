@@ -1,0 +1,67 @@
+// Account access rules: invite/reset links and first-admin bootstrap. Server-only.
+import { eq } from 'drizzle-orm'
+import { auth, ROLES } from '@/server/auth'
+import { getDb } from '@/server/db'
+import { env } from '@/server/env'
+import { user, verification } from './auth.table'
+
+const ONE_HOUR_MS = 60 * 60 * 1000
+
+/** Account links (unrelated to wedding invitation links): invite 72 h, reset 1 h. */
+export const PASSWORD_LINK_TTL_MS = {
+  invite: 72 * ONE_HOUR_MS,
+  reset: ONE_HOUR_MS,
+} as const
+
+export type PasswordLinkPurpose = keyof typeof PASSWORD_LINK_TTL_MS
+
+/**
+ * Creates a single-use link that lets the user set their password. The admin sends it
+ * manually (no email in the pilot). A new link revokes the user's previous links.
+ * Uses Better Auth's reset-password token, so `/reset-password` consumes it.
+ */
+export async function createPasswordLink(input: {
+  userId: string
+  purpose: PasswordLinkPurpose
+  now?: Date
+}): Promise<{ url: string; expiresAt: Date }> {
+  const now = input.now ?? new Date()
+  const expiresAt = new Date(now.getTime() + PASSWORD_LINK_TTL_MS[input.purpose])
+  const token = randomToken()
+
+  const ctx = await auth.$context
+  // Reset tokens store the user id as their value; remove older links for this user.
+  await getDb().delete(verification).where(eq(verification.value, input.userId))
+  await ctx.internalAdapter.createVerificationValue({
+    identifier: `reset-password:${token}`,
+    value: input.userId,
+    expiresAt,
+  })
+
+  return { url: `${env.BETTER_AUTH_URL}/invite/${token}`, expiresAt }
+}
+
+export class FirstAdminExistsError extends Error {}
+
+/** Creates the first admin (no password yet) and returns their invite link. Refuses once any admin exists. */
+export async function bootstrapFirstAdmin(input: { email: string; name: string }) {
+  const [existingAdmin] = await getDb()
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.role, ROLES.admin))
+    .limit(1)
+  if (existingAdmin) throw new FirstAdminExistsError('An admin already exists')
+
+  // Server-side call without request headers: trusted, so the caller must authorize first.
+  const created = await auth.api.createUser({
+    body: { email: input.email, name: input.name, role: ROLES.admin },
+  })
+  return createPasswordLink({ userId: created.user.id, purpose: 'invite' })
+}
+
+function randomToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32))
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}

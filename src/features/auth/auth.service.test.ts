@@ -1,0 +1,130 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { auth, ROLES } from '@/server/auth'
+import {
+  getSessionUser,
+  requireAdmin,
+  requireCustomer,
+  requireOwnership,
+  requireSession,
+} from '@/server/auth-guard'
+import { createPasswordLink } from './auth.service'
+import {
+  authError,
+  createUser,
+  onboard,
+  PASSWORD,
+  setPassword,
+  signIn,
+  tokenFrom,
+} from './auth.test-helpers'
+import { derivePasswordKey } from './password-key'
+
+afterEach(() => vi.restoreAllMocks())
+
+describe('password links', () => {
+  it('lets the user set a password once; the link cannot be reused', async () => {
+    const user = await createUser('budi@example.com')
+    const { url } = await createPasswordLink({ userId: user.id, purpose: 'invite' })
+
+    await setPassword(tokenFrom(url), 'budi@example.com')
+    await expect(signIn('budi@example.com')).resolves.toBeInstanceOf(Headers)
+    await expect(
+      setPassword(tokenFrom(url), 'budi@example.com', 'another-pass-1'),
+    ).rejects.toMatchObject(authError('INVALID_TOKEN'))
+  })
+
+  it('rejects an expired invite (72 h) and an expired reset link (1 h)', async () => {
+    const user = await createUser('siti@example.com')
+    const fourDaysAgo = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000)
+    const invite = await createPasswordLink({
+      userId: user.id,
+      purpose: 'invite',
+      now: fourDaysAgo,
+    })
+    await expect(setPassword(tokenFrom(invite.url), 'siti@example.com')).rejects.toMatchObject(
+      authError('INVALID_TOKEN'),
+    )
+
+    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000)
+    const reset = await createPasswordLink({ userId: user.id, purpose: 'reset', now: twoHoursAgo })
+    await expect(setPassword(tokenFrom(reset.url), 'siti@example.com')).rejects.toMatchObject(
+      authError('INVALID_TOKEN'),
+    )
+  })
+
+  it('revokes the previous link when a new one is created', async () => {
+    const user = await createUser('made@example.com')
+    const first = await createPasswordLink({ userId: user.id, purpose: 'invite' })
+    const second = await createPasswordLink({ userId: user.id, purpose: 'reset' })
+
+    await expect(setPassword(tokenFrom(first.url), 'made@example.com')).rejects.toMatchObject(
+      authError('INVALID_TOKEN'),
+    )
+    await expect(setPassword(tokenFrom(second.url), 'made@example.com')).resolves.toBeDefined()
+  })
+
+  it('refuses a raw password instead of a derived key', async () => {
+    const user = await createUser('nur@example.com')
+    const { url } = await createPasswordLink({ userId: user.id, purpose: 'invite' })
+    await expect(
+      auth.api.resetPassword({ body: { newPassword: PASSWORD, token: tokenFrom(url) } }),
+    ).rejects.toMatchObject(authError('PASSWORD_TOO_SHORT'))
+  })
+})
+
+describe('sign-in', () => {
+  it('fails with a wrong password and never logs the derived key', async () => {
+    const { user } = await onboard('yohanes@example.com')
+    const logged: unknown[] = []
+    for (const method of ['log', 'info', 'warn', 'error', 'debug'] as const) {
+      vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
+        logged.push(...args)
+      })
+    }
+    const wrongKey = await derivePasswordKey(user.email, 'salah-salah-123')
+
+    await expect(
+      auth.api.signInEmail({ body: { email: user.email, password: wrongKey } }),
+    ).rejects.toMatchObject(authError('INVALID_EMAIL_OR_PASSWORD'))
+    expect(JSON.stringify(logged)).not.toContain(wrongKey)
+  })
+
+  it('blocks a suspended (banned) user', async () => {
+    const admin = await onboard('admin@example.com', 'admin')
+    const customer = await onboard('dewi@example.com')
+
+    await auth.api.banUser({ body: { userId: customer.user.id }, headers: admin.headers })
+
+    expect(await getSessionUser(customer.headers)).toBeNull()
+    await expect(signIn('dewi@example.com')).rejects.toMatchObject({ statusCode: 403 })
+  })
+})
+
+describe('server-side guards', () => {
+  it('rejects requests without a session', async () => {
+    await expect(requireSession(new Headers())).rejects.toMatchObject({ status: 401 })
+  })
+
+  it('keeps admins and customers in their own areas', async () => {
+    const admin = await onboard('admin2@example.com', 'admin')
+    const customer = await onboard('rina@example.com')
+
+    await expect(requireAdmin(admin.headers)).resolves.toMatchObject({ role: ROLES.admin })
+    await expect(requireCustomer(admin.headers)).rejects.toMatchObject({ status: 403 })
+    await expect(requireCustomer(customer.headers)).resolves.toMatchObject({
+      role: ROLES.customer,
+    })
+    await expect(requireAdmin(customer.headers)).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('stops customer A from acting on customer B records', async () => {
+    const a = await onboard('a@example.com')
+    const b = await onboard('b@example.com')
+    const userA = await requireCustomer(a.headers)
+
+    expect(() => requireOwnership(userA, a.user.id)).not.toThrow()
+    expect(() => requireOwnership(userA, b.user.id)).toThrow(
+      expect.objectContaining({ status: 403 }),
+    )
+  })
+})
