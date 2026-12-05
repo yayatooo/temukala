@@ -1,0 +1,26 @@
+node_modules
+.DS_Store
+dist
+dist-ssr
+*.local
+.env
+.nitro
+.tanstack
+.wrangler
+.output
+.vinxi
+__unconfig*
+todos.json
+
+.dev.vars*
+!.dev.vars.example
+!.env.example
+
+# Generated (see "typecheck" script)
+src/routeTree.gen.ts
+worker-configuration.d.ts
+
+# Bun is the only package manager (bun.lock is committed)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
