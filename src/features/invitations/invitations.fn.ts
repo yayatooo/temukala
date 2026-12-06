@@ -39,8 +39,15 @@ export const publishInvitationFn = createServerFn({ method: 'POST' })
 /** Customer only; takes their own invitation offline. */
 export const unpublishInvitationFn = createServerFn({ method: 'POST' })
   .validator(invitationIdSchema)
-  .handler(async ({ data }) => {
+  .handler(async ({ data }): Promise<PublishResult> => {
     const customer = await requireCustomer(getRequestHeaders())
-    await unpublishInvitation({ invitationId: data.invitationId, ownerId: customer.id })
-    return { ok: true as const }
+    try {
+      await unpublishInvitation({ invitationId: data.invitationId, ownerId: customer.id })
+      return { ok: true }
+    } catch (error) {
+      if (error instanceof InvitationError) {
+        return { ok: false, code: error.code, issues: error.issues }
+      }
+      throw error
+    }
   })

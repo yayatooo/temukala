@@ -15,7 +15,8 @@ CREATE TABLE `invitation` (
 	`activation_source` text,
 	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
 	`updated_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
-	FOREIGN KEY (`owner_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE restrict
+	FOREIGN KEY (`owner_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE restrict,
+	CONSTRAINT "invitation_link_expiry_days_range" CHECK("invitation"."link_expiry_days" BETWEEN 2 AND 7)
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `invitation_slug_unique` ON `invitation` (`slug`);--> statement-breakpoint

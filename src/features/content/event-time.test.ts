@@ -57,6 +57,30 @@ describe('event time', () => {
     expect(getLinkExpiresAt([], 7)).toBeNull()
   })
 
+  it('handles month and year boundaries', () => {
+    const newYearsEve = {
+      date: '2027-12-30',
+      startTime: '10:00',
+      timeZone: 'Asia/Jakarta',
+    } as const
+    // Usable through 6 Jan 2028, ends 7 Jan 00:00 WIB.
+    expect(getLinkExpiresAt([newYearsEve], 7)?.toISOString()).toBe('2028-01-06T17:00:00.000Z')
+  })
+
+  it('takes the last event by local date, even if it starts earlier in UTC (mixed zones)', () => {
+    const laterDateInWit = {
+      date: '2027-02-15',
+      startTime: '00:30',
+      timeZone: 'Asia/Jayapura',
+    } as const
+    const lateNightInWib = {
+      date: '2027-02-14',
+      startTime: '23:00',
+      timeZone: 'Asia/Jakarta',
+    } as const
+    expect(getLastEvent([laterDateInWit, lateNightInWib])).toBe(laterDateInWit)
+  })
+
   it('counts down to the start and stops once it has passed', () => {
     const start = new Date('2027-02-14T01:00:00.000Z')
     expect(getTimeLeft(start, new Date('2027-02-12T23:58:59.000Z'))).toEqual({

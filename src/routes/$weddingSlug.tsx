@@ -26,12 +26,15 @@ export const Route = createFileRoute('/$weddingSlug')({
         { title },
         { name: 'description', content: description },
         { property: 'og:type', content: 'website' },
+        { property: 'og:locale', content: 'id_ID' },
         { property: 'og:title', content: title },
         { property: 'og:description', content: description },
       ],
     }
   },
   component: PublicInvitationPage,
+  // A server error must not show the framework's English error page to guests.
+  errorComponent: () => <InvitationStatus state="unavailable" />,
 })
 
 function PublicInvitationPage() {

@@ -15,14 +15,14 @@ const MESSAGES = {
 export function InvitationStatus({ state }: { state: keyof typeof MESSAGES }) {
   const message = MESSAGES[state]
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-8 px-6 text-center">
+    <main className="flex min-h-svh flex-col items-center justify-center-safe gap-8 px-6 py-10 text-center">
       <div className="max-w-sm space-y-2">
-        <h1 className="text-xl leading-[1.3] font-bold text-balance text-foreground">
+        <h1 className="text-2xl leading-[1.3] font-semibold tracking-tight text-balance text-foreground">
           {message.title}
         </h1>
-        <p className="text-pretty text-muted-foreground">{message.body}</p>
+        <p className="leading-relaxed text-pretty text-muted-foreground">{message.body}</p>
       </div>
-      <BrandLogo className="h-5 opacity-70" />
+      <BrandLogo className="h-5" />
     </main>
   )
 }

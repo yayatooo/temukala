@@ -7,13 +7,13 @@ import { user } from '@/features/auth/auth.table'
 import {
   createEmptyContent,
   type InvitationContent,
-  parseStoredContent,
+  invitationContentSchema,
   publishableContentSchema,
 } from '@/features/content/content.schema'
 import { getLinkExpiresAt, LINK_EXPIRY_DAYS } from '@/features/content/event-time'
 import { getDb } from '@/server/db'
 import { findTheme } from '@/themes/registry'
-import { normalizeSlug, SLUG_LENGTH, slugSchema } from './invitations.schema'
+import { linkExpiryDaysSchema, normalizeSlug, SLUG_LENGTH, slugSchema } from './invitations.schema'
 import { type Invitation, invitation } from './invitations.table'
 
 // ---------------------------------------------------------------------------------------
@@ -88,20 +88,21 @@ export async function getPublicInvitationBySlug(
   // Unknown slugs and drafts answer the same, so nobody can probe which invitations exist.
   if (!row) return { state: 'unavailable' }
 
-  const availability = getPublicAvailability({ invitation: row.invitation, owner: row.owner, now })
+  // Validate the stored snapshot first: a corrupt one is "unavailable", never a server error.
+  const snapshot = invitationContentSchema.safeParse(row.invitation.publishedContent)
+  const publishedContent = snapshot.success ? snapshot.data : null
+  const availability = getPublicAvailability({
+    invitation: { ...row.invitation, publishedContent },
+    owner: row.owner,
+    now,
+  })
   if (!availability.available) {
     return availability.reason === 'link_ended' ? { state: 'ended' } : { state: 'unavailable' }
   }
 
   const themeId = row.invitation.publishedThemeId
-  if (!themeId || !findTheme(themeId) || !row.invitation.publishedContent) {
-    return { state: 'unavailable' }
-  }
-  return {
-    state: 'available',
-    themeId,
-    content: parseStoredContent(row.invitation.publishedContent),
-  }
+  if (!themeId || !findTheme(themeId) || !publishedContent) return { state: 'unavailable' }
+  return { state: 'available', themeId, content: publishedContent }
 }
 
 // ---------------------------------------------------------------------------------------
@@ -143,6 +144,7 @@ export type InvitationErrorCode =
   | 'not_found'
   | 'slug_invalid'
   | 'slug_taken'
+  | 'link_expiry_invalid'
   | 'theme_unavailable'
   | 'suspended'
   | 'access_ended'
@@ -168,12 +170,40 @@ export async function createInvitation(input: {
   linkExpiryDays?: number
 }) {
   if (!findTheme(input.themeId)) throw new InvitationError('theme_unavailable')
-  const content = input.content ?? createEmptyContent()
-  const slug = input.slug ?? (await findAvailableSlug(suggestSlugBase(content)))
-  if (!slugSchema.safeParse(slug).success) throw new InvitationError('slug_invalid')
-
-  const id = crypto.randomUUID()
   const linkExpiryDays = input.linkExpiryDays ?? LINK_EXPIRY_DAYS.default
+  if (!linkExpiryDaysSchema.safeParse(linkExpiryDays).success) {
+    throw new InvitationError('link_expiry_invalid')
+  }
+  const content = input.content ?? createEmptyContent()
+  if (input.slug !== undefined && !slugSchema.safeParse(input.slug).success) {
+    throw new InvitationError('slug_invalid')
+  }
+
+  try {
+    return await insertInvitation({ ...input, content, linkExpiryDays })
+  } catch (error) {
+    // A suggested slug can be taken by a concurrent create; suggest once more.
+    if (
+      input.slug === undefined &&
+      error instanceof InvitationError &&
+      error.code === 'slug_taken'
+    ) {
+      return insertInvitation({ ...input, content, linkExpiryDays })
+    }
+    throw error
+  }
+}
+
+async function insertInvitation(input: {
+  ownerId: string
+  themeId: string
+  actor: AuditActor
+  content: InvitationContent
+  slug?: string
+  linkExpiryDays: number
+}) {
+  const slug = input.slug ?? (await findAvailableSlug(suggestSlugBase(input.content)))
+  const id = crypto.randomUUID()
   try {
     await getDb().batch([
       getDb().insert(invitation).values({
@@ -181,8 +211,8 @@ export async function createInvitation(input: {
         ownerId: input.ownerId,
         slug,
         themeId: input.themeId,
-        draftContent: content,
-        linkExpiryDays,
+        draftContent: input.content,
+        linkExpiryDays: input.linkExpiryDays,
       }),
       auditInsert({
         actor: input.actor,

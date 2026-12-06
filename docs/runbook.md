@@ -98,6 +98,16 @@ Re-running resets their passwords, roles and suspension. The endpoint (`POST /ap
 exists only in dev builds and needs `ADMIN_SETUP_TOKEN`; production builds answer 404 and do
 not contain the seed code. Never use these accounts or passwords outside local development.
 
+The same command recreates one sample invitation per public state (event dates relative to
+today, so they stay valid):
+
+| URL | Expected |
+|---|---|
+| `/anin-adit` | Invitation shown (owned by `customer@temukala.test`) |
+| `/contoh-draf` | "Undangan belum tersedia" (draft) |
+| `/contoh-ditangguhkan` | "Undangan belum tersedia" (suspended) |
+| `/contoh-berakhir` | "Undangan ini sudah berakhir" (link expired) |
+
 ## 4. Migrations
 
 Generate SQL from the Drizzle schema (writes to `migrations/`):

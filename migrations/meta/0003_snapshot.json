@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "77c8e200-f5f1-44fb-ae66-7d28f27a34b2",
+  "id": "523bf96c-7428-4248-babd-ae85ea70b954",
   "prevId": "a0e3018c-36a6-408c-830b-1d13852a7f2d",
   "tables": {
     "audit_log": {
@@ -646,7 +646,12 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {}
+      "checkConstraints": {
+        "invitation_link_expiry_days_range": {
+          "name": "invitation_link_expiry_days_range",
+          "value": "\"invitation\".\"link_expiry_days\" BETWEEN 2 AND 7"
+        }
+      }
     }
   },
   "views": {},

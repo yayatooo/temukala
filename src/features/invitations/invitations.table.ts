@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { check, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { user } from '@/features/auth/auth.table'
 import type { InvitationContent } from '@/features/content/content.schema'
 
@@ -38,7 +38,11 @@ export const invitation = sqliteTable(
       .$onUpdate(() => new Date())
       .notNull(),
   },
-  (table) => [index('invitation_owner_idx').on(table.ownerId)],
+  (table) => [
+    index('invitation_owner_idx').on(table.ownerId),
+    // The 2–7 day window is a business rule (Yato, 2026-12-06); the database enforces it too.
+    check('invitation_link_expiry_days_range', sql`${table.linkExpiryDays} BETWEEN 2 AND 7`),
+  ],
 )
 
 export type Invitation = typeof invitation.$inferSelect

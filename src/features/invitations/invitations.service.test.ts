@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { auditLog } from '@/features/audit/audit.table'
+import { user } from '@/features/auth/auth.table'
 import { createUser, SYSTEM } from '@/features/auth/auth.test-helpers'
 import {
   createEmptyContent,
@@ -14,7 +15,6 @@ import {
   findAvailableSlug,
   getPublicAvailability,
   getPublicInvitationBySlug,
-  InvitationError,
   publishInvitation,
   suggestSlugBase,
   unpublishInvitation,
@@ -169,9 +169,9 @@ describe('publish and public visibility', () => {
     await expect(
       publishInvitation({ invitationId: b.id, ownerId: a.owner.id, now: BEFORE_EVENT }),
     ).rejects.toMatchObject({ code: 'not_found' })
-    await expect(unpublishInvitation({ invitationId: b.id, ownerId: a.owner.id })).rejects.toThrow(
-      InvitationError,
-    )
+    await expect(
+      unpublishInvitation({ invitationId: b.id, ownerId: a.owner.id }),
+    ).rejects.toMatchObject({ code: 'not_found' })
     expect((await getPublicInvitationBySlug(b.slug, BEFORE_EVENT)).state).toBe('available')
   })
 
@@ -186,5 +186,47 @@ describe('publish and public visibility', () => {
       ['invitation.published', owner.id],
       ['invitation.unpublished', owner.id],
     ])
+  })
+})
+
+describe('guards around stored data', () => {
+  it('keeps the link expiry within 2–7 days, in the service and in the database', async () => {
+    const owner = await createUser('expiry-range@example.com')
+    for (const linkExpiryDays of [1, 8, 365]) {
+      await expect(
+        createInvitation({ ownerId: owner.id, themeId: 'classic', actor: SYSTEM, linkExpiryDays }),
+      ).rejects.toMatchObject({ code: 'link_expiry_invalid' })
+    }
+    const { id } = await createInvitation({ ownerId: owner.id, themeId: 'classic', actor: SYSTEM })
+    await expect(
+      getDb().update(invitation).set({ linkExpiryDays: 30 }).where(eq(invitation.id, id)),
+    ).rejects.toThrow()
+  })
+
+  it("hides every invitation of a suspended owner (through the owner's account)", async () => {
+    const { owner, id, slug } = await ownedInvitation('pemilik-dibanned@example.com')
+    await publishInvitation({ invitationId: id, ownerId: owner.id, now: BEFORE_EVENT })
+    await getDb().update(user).set({ banned: true }).where(eq(user.id, owner.id))
+    expect(await getPublicInvitationBySlug(slug, BEFORE_EVENT)).toEqual({ state: 'unavailable' })
+  })
+
+  it('answers "unavailable" for an unknown theme or a corrupt snapshot, never an error', async () => {
+    const { owner, id, slug } = await ownedInvitation('snapshot-rusak@example.com')
+    await publishInvitation({ invitationId: id, ownerId: owner.id, now: BEFORE_EVENT })
+
+    await getDb()
+      .update(invitation)
+      .set({ publishedThemeId: 'tema-dihapus' })
+      .where(eq(invitation.id, id))
+    expect(await getPublicInvitationBySlug(slug, BEFORE_EVENT)).toEqual({ state: 'unavailable' })
+
+    await getDb()
+      .update(invitation)
+      .set({
+        publishedThemeId: 'classic',
+        publishedContent: { schemaVersion: 1 } as unknown as InvitationContent,
+      })
+      .where(eq(invitation.id, id))
+    expect(await getPublicInvitationBySlug(slug, BEFORE_EVENT)).toEqual({ state: 'unavailable' })
   })
 })

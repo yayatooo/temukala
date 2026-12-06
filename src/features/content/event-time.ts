@@ -52,13 +52,17 @@ export function getMainEvent<T extends Pick<InvitationEvent, 'date' | 'startTime
   return main
 }
 
-/** The last event (latest start): link expiry counts from it. */
+/** The last event by calendar date (then start time): link expiry counts from its date. */
 export function getLastEvent<T extends Pick<InvitationEvent, 'date' | 'startTime' | 'timeZone'>>(
   events: readonly T[],
 ): T | undefined {
   let last: T | undefined
   for (const event of events) {
-    if (!last || getEventStart(event) > getEventStart(last)) last = event
+    const later =
+      !last ||
+      event.date > last.date ||
+      (event.date === last.date && getEventStart(event) > getEventStart(last))
+    if (later) last = event
   }
   return last
 }
