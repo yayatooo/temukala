@@ -1,0 +1,16 @@
+/*
+ * Theme "classic" (provisional, M3) — replace with the final design from Figma.
+ * Theme tokens are scoped to the theme container; never override the platform :root.
+ * Shared theme components read the same --theme-* names in every theme.
+ */
+.theme-classic {
+  --theme-bg: #f7f3ee;
+  --theme-surface: #fffdf9;
+  --theme-fg: #2e2a26;
+  --theme-muted: #6b5f55;
+  --theme-accent: #8c6d5a;
+  --theme-on-accent: #ffffff;
+  --theme-line: #e4dcd2;
+  background-color: var(--theme-bg);
+  color: var(--theme-fg);
+}

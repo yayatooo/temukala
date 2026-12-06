@@ -1,0 +1,56 @@
+// Event date/time rules. Times are entered in the event's own time zone; guests may be
+// elsewhere, so every display and the countdown use the event's zone, never the device's.
+import type { EventTimeZone, InvitationEvent } from './content.schema'
+
+// Indonesia has no daylight saving time, so each zone has a fixed UTC offset.
+const UTC_OFFSET: Record<EventTimeZone, string> = {
+  'Asia/Jakarta': '+07:00',
+  'Asia/Makassar': '+08:00',
+  'Asia/Jayapura': '+09:00',
+}
+
+export const TIME_ZONE_LABEL: Record<EventTimeZone, string> = {
+  'Asia/Jakarta': 'WIB',
+  'Asia/Makassar': 'WITA',
+  'Asia/Jayapura': 'WIT',
+}
+
+/** The moment the event starts. */
+export function getEventStart(event: Pick<InvitationEvent, 'date' | 'startTime' | 'timeZone'>) {
+  return new Date(`${event.date}T${event.startTime}:00${UTC_OFFSET[event.timeZone]}`)
+}
+
+/** e.g. "Sabtu, 14 Februari 2027". */
+export function formatEventDate(event: Pick<InvitationEvent, 'date' | 'startTime' | 'timeZone'>) {
+  return new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: event.timeZone,
+  }).format(getEventStart(event))
+}
+
+/** e.g. "08.00 – 10.00 WIB" or "19.00 WIB – selesai". */
+export function formatEventTime(
+  event: Pick<InvitationEvent, 'startTime' | 'endTime' | 'timeZone'>,
+) {
+  const zone = TIME_ZONE_LABEL[event.timeZone]
+  const start = event.startTime.replace(':', '.')
+  if (!event.endTime) return `${start} ${zone} – selesai`
+  return `${start} – ${event.endTime.replace(':', '.')} ${zone}`
+}
+
+export type TimeLeft = { days: number; hours: number; minutes: number; seconds: number }
+
+/** Time left until `target`, or null once it has passed. */
+export function getTimeLeft(target: Date, now: Date): TimeLeft | null {
+  const totalSeconds = Math.floor((target.getTime() - now.getTime()) / 1000)
+  if (totalSeconds <= 0) return null
+  return {
+    days: Math.floor(totalSeconds / 86_400),
+    hours: Math.floor((totalSeconds % 86_400) / 3_600),
+    minutes: Math.floor((totalSeconds % 3_600) / 60),
+    seconds: totalSeconds % 60,
+  }
+}

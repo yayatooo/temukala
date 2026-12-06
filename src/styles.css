@@ -4,6 +4,8 @@
 @import "@fontsource-variable/plus-jakarta-sans";
 @import "@fontsource-variable/outfit";
 @import "./styles/temukala.tokens.css";
+/* Invitation theme tokens: each file scopes its variables to its own container class. */
+@import "./themes/classic/classic.css";
 
 @custom-variant dark (&:is(.dark *));
 
