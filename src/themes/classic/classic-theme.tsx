@@ -1,7 +1,7 @@
 // Theme "classic" (provisional, M3): structure and behaviour are final for M3, the visual
 // design will be replaced by the Figma design. Reads content only; never fetches or mutates.
 import { MapPin } from 'lucide-react'
-import { type ReactNode, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { InvitationContent } from '@/features/content/content.schema'
 import {
   formatEventDate,
@@ -17,6 +17,15 @@ import type { ResolvedMedia, ThemeProps } from '../types'
 
 type CoverState = 'shown' | 'leaving' | 'gone'
 
+const subscribeToNothing = () => () => {}
+/** false on the server and during hydration, true once the page runs in the browser. */
+const useIsHydrated = () =>
+  useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  )
+
 /** Without JavaScript the cover cannot open, so show the invitation directly. */
 const NO_SCRIPT_STYLE =
   '.theme-classic{height:auto;overflow:visible}.theme-classic [data-cover]{display:none}'
@@ -25,6 +34,8 @@ export function ClassicTheme({ content, media, guest, slots }: ThemeProps) {
   const [cover, setCover] = useState<CoverState>('shown')
   const audioRef = useRef<HTMLAudioElement>(null)
   const mainRef = useRef<HTMLElement>(null)
+  const fallbackTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const hydrated = useIsHydrated()
   const [first, second] = content.couple.partners
   const coupleNames = `${first.nickname || first.fullName} & ${second.nickname || second.fullName}`
   const mainEvent = getMainEvent(content.events)
@@ -35,10 +46,18 @@ export function ClassicTheme({ content, media, guest, slots }: ThemeProps) {
         .filter((photo) => photo !== undefined)
     : []
 
+  // Syncs with DOM focus: once the cover is gone (committed, so <main> is no longer inert),
+  // move focus from the removed open button to the invitation itself.
+  useEffect(() => {
+    if (cover === 'gone') mainRef.current?.focus({ preventScroll: true })
+  }, [cover])
+
+  // Syncs with the browser timer: drop the unlock fallback if the theme unmounts.
+  useEffect(() => () => clearTimeout(fallbackTimer.current), [])
+
   function finishOpening() {
+    clearTimeout(fallbackTimer.current)
     setCover('gone')
-    // The open button disappears with the cover; move focus to the invitation itself.
-    requestAnimationFrame(() => mainRef.current?.focus({ preventScroll: true }))
   }
 
   function openInvitation() {
@@ -55,9 +74,7 @@ export function ClassicTheme({ content, media, guest, slots }: ThemeProps) {
     }
     setCover('leaving')
     // Never leave the guest locked behind the cover if `transitionend` does not fire.
-    setTimeout(() => {
-      setCover((current) => (current === 'leaving' ? 'gone' : current))
-    }, 1000)
+    fallbackTimer.current = setTimeout(finishOpening, 1000)
   }
 
   return (
@@ -80,12 +97,18 @@ export function ClassicTheme({ content, media, guest, slots }: ThemeProps) {
         />
       ) : null}
 
+      {/* Before <main> so the music control comes early in the tab order. */}
+      {music ? (
+        <MusicPlayer src={music.url} audioRef={audioRef} showControl={cover === 'gone'} />
+      ) : null}
+
       <main
         ref={mainRef}
         tabIndex={-1}
-        // Behind the cover: not focusable or readable until the guest opens it.
-        inert={cover !== 'gone'}
-        className="mx-auto flex max-w-xl flex-col gap-20 px-6 pt-16 pb-28 outline-none"
+        // Behind the cover: not focusable or readable until the guest opens it. Only set in
+        // the browser, so the <noscript> fallback (no JavaScript) keeps the content usable.
+        inert={hydrated && cover !== 'gone'}
+        className="mx-auto flex max-w-xl flex-col gap-20 px-6 pt-16 pb-28 break-words outline-none"
       >
         <h1 className="sr-only">Undangan pernikahan {coupleNames}</h1>
         <CoupleSection content={content} media={media} />
@@ -183,10 +206,6 @@ export function ClassicTheme({ content, media, guest, slots }: ThemeProps) {
 
         <footer className="text-center text-xs text-(--theme-muted)">Dibuat dengan Temukala</footer>
       </main>
-
-      {music ? (
-        <MusicPlayer src={music.url} audioRef={audioRef} showControl={cover === 'gone'} />
-      ) : null}
     </div>
   )
 }
@@ -216,10 +235,13 @@ function Cover({ content, coupleNames, photo, guestName, leaving, onOpen, onLeft
       data-cover
       aria-label="Sampul undangan"
       onTransitionEnd={(event) => {
-        if (event.target === event.currentTarget && leaving) onLeft()
+        // Two properties animate; react to one so the cover closes once.
+        if (event.target === event.currentTarget && event.propertyName === 'opacity' && leaving) {
+          onLeft()
+        }
       }}
       // Scrolls on short screens (e.g. inside WhatsApp) so the open button is never cut off.
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center-safe gap-6 overflow-y-auto bg-(--theme-bg) px-6 py-10 text-center transition-[opacity,translate] duration-800 ease-[cubic-bezier(0.4,0,1,1)] motion-reduce:transition-none ${
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center-safe gap-6 overflow-y-auto break-words bg-(--theme-bg) px-6 py-10 text-center transition-[opacity,translate] duration-800 ease-[cubic-bezier(0.4,0,1,1)] motion-reduce:transition-none ${
         leaving ? '-translate-y-full opacity-0' : ''
       }`}
     >

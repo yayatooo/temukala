@@ -25,10 +25,12 @@ const devKeys = new Map<string, Promise<string>>()
 
 /** The browser-side key for a dev account (what the login form would send). */
 export function devPasswordKey(devUser: { email: string; password: string }) {
-  let key = devKeys.get(devUser.email)
+  const cacheKey = `${devUser.email}\u0000${devUser.password}`
+  let key = devKeys.get(cacheKey)
   if (!key) {
     key = derivePasswordKey(devUser.email, devUser.password)
-    devKeys.set(devUser.email, key)
+    devKeys.set(cacheKey, key)
+    key.catch(() => devKeys.delete(cacheKey)) // never cache a failed derivation
   }
   return key
 }

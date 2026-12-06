@@ -1,12 +1,16 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { SCRYPT_TEST_TIMEOUT_MS } from './auth.test-helpers'
 import { hashPasswordKey, verifyPasswordKey } from './password-hash'
 import { derivePasswordKey, isPasswordKey } from './password-key'
+
+// Runs real scrypt (see SCRYPT_TEST_TIMEOUT_MS).
+vi.setConfig({ testTimeout: SCRYPT_TEST_TIMEOUT_MS })
 
 const PEPPER = 'test-pepper-test-pepper-test-pepper-1234'
 const OTHER_PEPPER = 'another-pepper-another-pepper-another-12'
 
 // The server step accepts any 64-hex derived key, so these tests use fixed keys instead of
-// running scrypt (slow by design); only the derivation tests above need the real thing.
+// running scrypt (slow by design); only the derivation tests below need the real thing.
 const KEY = 'a1'.repeat(32)
 const WRONG_KEY = 'b2'.repeat(32)
 

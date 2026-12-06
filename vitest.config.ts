@@ -25,11 +25,6 @@ export default defineConfig({
   ],
   test: {
     include: ['src/**/*.test.ts'],
-    // Auth tests run real scrypt with production parameters, which is ~10x slower in workerd
-    // than in Node (~0.7 s per derivation). Normal runs stay far below this budget; it covers
-    // CPU contention (parallel CI jobs, stress runs). Assertions are unchanged: this is not a
-    // retry and does not hide a failing test.
-    testTimeout: 15_000,
     setupFiles: ['./test/apply-migrations.ts'],
   },
 })

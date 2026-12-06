@@ -1,21 +1,15 @@
 // Own file: starts from an empty database (D1 is isolated per test file).
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { auth } from '@/server/auth'
 import { requireAdmin, requireCustomer } from '@/server/auth-guard'
+import { SCRYPT_TEST_TIMEOUT_MS, signInWithKey } from './auth.test-helpers'
 import { DEV_USERS, devPasswordKey, seedDevUsers } from './dev-seed'
 
-/** Signs a dev user in with the same key the seeder used (no extra scrypt runs). */
-async function signIn(devUser: (typeof DEV_USERS)[number]) {
-  const { headers } = await auth.api.signInEmail({
-    body: { email: devUser.email, password: await devPasswordKey(devUser) },
-    returnHeaders: true,
-  })
-  const cookie = headers
-    .getSetCookie()
-    .map((value) => value.split(';')[0])
-    .join('; ')
-  return new Headers({ cookie })
-}
+// Runs real scrypt (see SCRYPT_TEST_TIMEOUT_MS).
+vi.setConfig({ testTimeout: SCRYPT_TEST_TIMEOUT_MS })
+
+const signIn = async (devUser: (typeof DEV_USERS)[number]) =>
+  signInWithKey(devUser.email, await devPasswordKey(devUser))
 
 it('creates sign-in-ready dev accounts and restores them on re-seed', async () => {
   await seedDevUsers()

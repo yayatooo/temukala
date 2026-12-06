@@ -16,12 +16,16 @@ import {
   createUser,
   onboard,
   PASSWORD,
+  SCRYPT_TEST_TIMEOUT_MS,
   SYSTEM,
   setPassword,
   signIn,
   tokenFrom,
 } from './auth.test-helpers'
 import { derivePasswordKey } from './password-key'
+
+// Runs real scrypt (see SCRYPT_TEST_TIMEOUT_MS).
+vi.setConfig({ testTimeout: SCRYPT_TEST_TIMEOUT_MS })
 
 afterEach(() => vi.restoreAllMocks())
 
