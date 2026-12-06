@@ -42,3 +42,7 @@ coverage
 
 # Brand guideline PDF stays out of the public repo (Markdown version is in docs/brand/)
 docs/brand/**/*.pdf
+
+# Figma / figcraft working files stay local (not part of the repo)
+*.fig
+*.figcraft
