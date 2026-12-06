@@ -52,6 +52,38 @@ export function getMainEvent<T extends Pick<InvitationEvent, 'date' | 'startTime
   return main
 }
 
+/** The last event (latest start): link expiry counts from it. */
+export function getLastEvent<T extends Pick<InvitationEvent, 'date' | 'startTime' | 'timeZone'>>(
+  events: readonly T[],
+): T | undefined {
+  let last: T | undefined
+  for (const event of events) {
+    if (!last || getEventStart(event) > getEventStart(last)) last = event
+  }
+  return last
+}
+
+export const LINK_EXPIRY_DAYS = { min: 2, max: 7, default: 7 } as const
+
+/**
+ * When guest links stop working: the end of the day (in the last event's time zone) that is
+ * `days` after the last event's date. Null when there are no events yet.
+ */
+export function getLinkExpiresAt(
+  events: readonly Pick<InvitationEvent, 'date' | 'startTime' | 'timeZone'>[],
+  days: number,
+): Date | null {
+  const last = getLastEvent(events)
+  if (!last) return null
+  const lastDay = new Date(`${last.date}T00:00:00Z`)
+  lastDay.setUTCDate(lastDay.getUTCDate() + days)
+  const expiryDate = lastDay.toISOString().slice(0, 10)
+  // First moment of the following day, in the event's zone.
+  return new Date(
+    getEventStart({ ...last, date: expiryDate, startTime: '23:59' }).getTime() + 60_000,
+  )
+}
+
 export type TimeLeft = { days: number; hours: number; minutes: number; seconds: number }
 
 /** Time left until `target`, or null once it has passed. */

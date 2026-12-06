@@ -4,6 +4,9 @@ import { z } from 'zod'
 export const AUDIT_ACTIONS = {
   firstAdminCreated: 'auth.first_admin.created',
   passwordLinkCreated: 'auth.password_link.created',
+  invitationCreated: 'invitation.created',
+  invitationPublished: 'invitation.published',
+  invitationUnpublished: 'invitation.unpublished',
 } as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS]
@@ -11,7 +14,7 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS]
 export type AuditActor = { type: 'system' } | { type: 'user'; userId: string }
 
 /** What an audit entry is about. Add types here (append-only) when a module needs them. */
-export const AUDIT_TARGET_TYPES = ['user'] as const
+export const AUDIT_TARGET_TYPES = ['user', 'invitation'] as const
 export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number]
 
 // Secrets and personal data never go into audit metadata: no tokens, link URLs, passwords,

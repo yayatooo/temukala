@@ -1,0 +1,28 @@
+import { BrandLogo } from '@/shared/components/brand-logo'
+
+const MESSAGES = {
+  unavailable: {
+    title: 'Undangan belum tersedia',
+    body: 'Silakan hubungi pengirim undangan.',
+  },
+  ended: {
+    title: 'Undangan ini sudah berakhir',
+    body: 'Terima kasih atas doa dan kehadiran Anda.',
+  },
+} as const
+
+/** Shown instead of an invitation that guests may not see. Never shows any content. */
+export function InvitationStatus({ state }: { state: keyof typeof MESSAGES }) {
+  const message = MESSAGES[state]
+  return (
+    <main className="flex min-h-svh flex-col items-center justify-center gap-8 px-6 text-center">
+      <div className="max-w-sm space-y-2">
+        <h1 className="text-xl leading-[1.3] font-bold text-balance text-foreground">
+          {message.title}
+        </h1>
+        <p className="text-pretty text-muted-foreground">{message.body}</p>
+      </div>
+      <BrandLogo className="h-5 opacity-70" />
+    </main>
+  )
+}

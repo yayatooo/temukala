@@ -3,6 +3,7 @@
 import { MapPin } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { InvitationContent } from '@/features/content/content.schema'
+import { getCoupleNames } from '@/features/content/content-display'
 import {
   formatEventDate,
   formatEventTime,
@@ -36,8 +37,7 @@ export function ClassicTheme({ content, media, guest, slots }: ThemeProps) {
   const mainRef = useRef<HTMLElement>(null)
   const fallbackTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const hydrated = useIsHydrated()
-  const [first, second] = content.couple.partners
-  const coupleNames = `${first.nickname || first.fullName} & ${second.nickname || second.fullName}`
+  const coupleNames = getCoupleNames(content)
   const mainEvent = getMainEvent(content.events)
   const music = content.music.enabled ? mediaFor(media, content.music.track?.mediaId) : undefined
   const galleryPhotos = content.gallery.enabled

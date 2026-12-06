@@ -3,6 +3,8 @@ import {
   formatEventDate,
   formatEventTime,
   getEventStart,
+  getLastEvent,
+  getLinkExpiresAt,
   getMainEvent,
   getTimeLeft,
 } from './event-time'
@@ -39,6 +41,20 @@ describe('event time', () => {
     const ceremony = { date: '2027-02-14', startTime: '09:30', timeZone: 'Asia/Makassar' } as const
     expect(getMainEvent([reception, ceremony])).toBe(ceremony)
     expect(getMainEvent([])).toBeUndefined()
+  })
+
+  it('expires guest links at the end of the chosen day after the last event, in its zone', () => {
+    const ceremony = { date: '2027-02-14', startTime: '08:00', timeZone: 'Asia/Jakarta' } as const
+    const reception = { date: '2027-02-15', startTime: '19:00', timeZone: 'Asia/Jakarta' } as const
+    expect(getLastEvent([reception, ceremony])).toBe(reception)
+    // 2 days after 15 Feb → usable through 17 Feb, ends at 18 Feb 00:00 WIB (17 Feb 17:00 UTC).
+    expect(getLinkExpiresAt([ceremony, reception], 2)?.toISOString()).toBe(
+      '2027-02-17T17:00:00.000Z',
+    )
+    expect(getLinkExpiresAt([ceremony, reception], 7)?.toISOString()).toBe(
+      '2027-02-22T17:00:00.000Z',
+    )
+    expect(getLinkExpiresAt([], 7)).toBeNull()
   })
 
   it('counts down to the start and stops once it has passed', () => {

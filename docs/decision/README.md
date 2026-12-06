@@ -9,3 +9,5 @@ Managed with the `decision-record` skill. Drafts are `draft-<slug>.md`; the numb
 | 0001–0010 | Existing ADRs, not yet imported | Accepted (reserved) |
 | 0011 | [Use Better Auth for authentication](0011-use-better-auth-for-authentication.md) | Accepted |
 | 0012 | [Hash passwords in the browser with a server-side pepper](0012-hash-passwords-in-the-browser-with-a-server-side-pepper.md) | Accepted |
+| draft | [Public invitation availability (single eligibility function)](draft-public-invitation-availability-single-eligibility-function.md) | Accepted (provisional, reconcile with 0002) |
+| draft | [Wedding slug policy](draft-wedding-slug-policy.md) | Accepted (provisional, reconcile with 0005) |
