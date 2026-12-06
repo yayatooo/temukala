@@ -7,5 +7,5 @@ Managed with the `decision-record` skill. Drafts are `draft-<slug>.md`; the numb
 | # | Title | Status |
 |---|---|---|
 | 0001–0010 | Existing ADRs, not yet imported | Accepted (reserved) |
-| draft | [Use Better Auth for authentication](draft-use-better-auth-for-authentication.md) | Accepted |
-| draft | [Hash passwords in the browser with a server-side pepper](draft-hash-passwords-in-the-browser-with-a-server-side-pepper.md) | Accepted |
+| 0011 | [Use Better Auth for authentication](0011-use-better-auth-for-authentication.md) | Accepted |
+| 0012 | [Hash passwords in the browser with a server-side pepper](0012-hash-passwords-in-the-browser-with-a-server-side-pepper.md) | Accepted |
