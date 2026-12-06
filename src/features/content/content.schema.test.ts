@@ -4,6 +4,7 @@ import {
   createEmptyContent,
   type InvitationContent,
   invitationContentSchema,
+  parseStoredContent,
   publishableContentSchema,
 } from './content.schema'
 
@@ -84,10 +85,40 @@ describe('invitation content contract v1', () => {
     expect(invitationContentSchema.safeParse(content).success).toBe(false)
   })
 
+  it('rejects dates that do not exist (they would break rendering)', () => {
+    for (const date of ['2027-02-30', '2027-13-01', '2027-2-14']) {
+      const content = valid()
+      firstEvent(content).date = date
+      expect(invitationContentSchema.safeParse(content).success).toBe(false)
+    }
+    const leapDay = valid()
+    firstEvent(leapDay).date = '2028-02-29'
+    expect(invitationContentSchema.safeParse(leapDay).success).toBe(true)
+  })
+
+  it('requires every love story entry and a gift account number with digits', () => {
+    const content = valid()
+    content.loveStory.items.push({ title: '', story: '' })
+    content.gift.accounts = [
+      { bankName: 'Bank Contoh', accountNumber: '- -', accountHolder: 'Anin' },
+    ]
+    expect(publishIssues(content)).toEqual([
+      'loveStory.items.2.title',
+      'loveStory.items.2.story',
+      'gift.accounts.0',
+    ])
+  })
+
+  it('accepts an empty map link while the couple has not added one', () => {
+    const content = valid()
+    firstEvent(content).mapUrl = ''
+    expect(publishIssues(content)).toEqual([])
+  })
+
   it('rejects map links that are not https and unknown schema versions', () => {
     const insecure = valid()
     firstEvent(insecure).mapUrl = 'http://maps.example.com'
     expect(invitationContentSchema.safeParse(insecure).success).toBe(false)
-    expect(invitationContentSchema.safeParse({ ...valid(), schemaVersion: 2 }).success).toBe(false)
+    expect(() => parseStoredContent({ ...valid(), schemaVersion: 2 })).toThrow()
   })
 })

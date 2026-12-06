@@ -4,9 +4,10 @@ import type { ResolvedMedia } from '../types'
 export function Gallery({ photos }: { photos: ResolvedMedia[] }) {
   return (
     <div className="grid grid-cols-2 gap-3">
-      {photos.map((photo) => (
+      {photos.map((photo, index) => (
         <img
-          key={photo.url}
+          // biome-ignore lint/suspicious/noArrayIndexKey: the same photo may appear twice; display-only
+          key={index}
           src={photo.url}
           alt={photo.alt}
           width={photo.width}

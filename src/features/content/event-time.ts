@@ -41,6 +41,17 @@ export function formatEventTime(
   return `${start} – ${event.endTime.replace(':', '.')} ${zone}`
 }
 
+/** The main event is the earliest one (countdown, cover date), whatever its list position. */
+export function getMainEvent<T extends Pick<InvitationEvent, 'date' | 'startTime' | 'timeZone'>>(
+  events: readonly T[],
+): T | undefined {
+  let main: T | undefined
+  for (const event of events) {
+    if (!main || getEventStart(event) < getEventStart(main)) main = event
+  }
+  return main
+}
+
 export type TimeLeft = { days: number; hours: number; minutes: number; seconds: number }
 
 /** Time left until `target`, or null once it has passed. */

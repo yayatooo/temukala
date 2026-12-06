@@ -20,11 +20,24 @@ export const DEV_USERS: { email: string; name: string; role: Role; password: str
   },
 ]
 
+// scrypt is slow by design; derive each dev user's key once per isolate (seeding reruns).
+const devKeys = new Map<string, Promise<string>>()
+
+/** The browser-side key for a dev account (what the login form would send). */
+export function devPasswordKey(devUser: { email: string; password: string }) {
+  let key = devKeys.get(devUser.email)
+  if (!key) {
+    key = derivePasswordKey(devUser.email, devUser.password)
+    devKeys.set(devUser.email, key)
+  }
+  return key
+}
+
 /** Creates the dev accounts, or resets them (password, role, unbanned) when they exist. */
 export async function seedDevUsers() {
   const ctx = await auth.$context
   for (const devUser of DEV_USERS) {
-    const passwordKey = await derivePasswordKey(devUser.email, devUser.password)
+    const passwordKey = await devPasswordKey(devUser)
     const existing = await ctx.internalAdapter.findUserByEmail(devUser.email)
 
     if (!existing) {

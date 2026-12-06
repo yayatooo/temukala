@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import { invitationContentSchema } from '@/features/content/content.schema'
+import { parseStoredContent } from '@/features/content/content.schema'
 import sampleInvitation from '@/themes/fixtures/sample-invitation.json'
 import sampleMedia from '@/themes/fixtures/sample-media.json'
 import { findTheme } from '@/themes/registry'
@@ -16,7 +16,7 @@ export const Route = createFileRoute('/review/theme/$themeId')({
 })
 
 // Parsing the fixture also proves it still matches the content contract.
-const content = invitationContentSchema.parse(sampleInvitation)
+const content = parseStoredContent(sampleInvitation)
 
 function ThemePreview() {
   const { themeId } = Route.useParams()

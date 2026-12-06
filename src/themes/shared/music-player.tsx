@@ -5,10 +5,12 @@ type MusicPlayerProps = {
   src: string
   /** The theme starts playback from the "Buka Undangan" click (browsers block autoplay). */
   audioRef: RefObject<HTMLAudioElement | null>
+  /** Hide the button (not the audio) while the cover is shown. */
+  showControl: boolean
 }
 
 /** Floating play/pause control. Never autoplays on load. */
-export function MusicPlayer({ src, audioRef }: MusicPlayerProps) {
+export function MusicPlayer({ src, audioRef, showControl }: MusicPlayerProps) {
   const [playing, setPlaying] = useState(false)
 
   function toggle() {
@@ -33,19 +35,21 @@ export function MusicPlayer({ src, audioRef }: MusicPlayerProps) {
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
       />
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label={playing ? 'Jeda musik' : 'Putar musik'}
-        aria-pressed={playing}
-        className="fixed right-4 bottom-4 z-40 flex size-12 items-center justify-center rounded-full bg-(--theme-accent) text-(--theme-on-accent) shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-(--theme-fg) focus-visible:ring-offset-2"
-      >
-        {playing ? (
-          <Pause className="size-5" aria-hidden="true" />
-        ) : (
-          <Play className="size-5" aria-hidden="true" />
-        )}
-      </button>
+      {showControl ? (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label="Musik latar"
+          aria-pressed={playing}
+          className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex size-12 items-center justify-center rounded-full bg-(--theme-accent) text-(--theme-on-accent) shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-(--theme-fg) focus-visible:ring-offset-2"
+        >
+          {playing ? (
+            <Pause className="size-5" aria-hidden="true" />
+          ) : (
+            <Play className="size-5" aria-hidden="true" />
+          )}
+        </button>
+      ) : null}
     </>
   )
 }

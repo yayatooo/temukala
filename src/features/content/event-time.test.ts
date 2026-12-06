@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { formatEventDate, formatEventTime, getEventStart, getTimeLeft } from './event-time'
+import {
+  formatEventDate,
+  formatEventTime,
+  getEventStart,
+  getMainEvent,
+  getTimeLeft,
+} from './event-time'
 
 describe('event time', () => {
   it('reads the start time in the event zone (WIB, WITA, WIT), not the device zone', () => {
@@ -26,6 +32,13 @@ describe('event time', () => {
     expect(formatEventTime({ startTime: '19:00', timeZone: 'Asia/Makassar' })).toBe(
       '19.00 WITA – selesai',
     )
+  })
+
+  it('takes the earliest event as the main one, whatever its position or zone', () => {
+    const reception = { date: '2027-02-14', startTime: '11:00', timeZone: 'Asia/Jakarta' } as const
+    const ceremony = { date: '2027-02-14', startTime: '09:30', timeZone: 'Asia/Makassar' } as const
+    expect(getMainEvent([reception, ceremony])).toBe(ceremony)
+    expect(getMainEvent([])).toBeUndefined()
   })
 
   it('counts down to the start and stops once it has passed', () => {

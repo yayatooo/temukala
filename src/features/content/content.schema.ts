@@ -37,8 +37,12 @@ const partnerSchema = z.object({
 
 const eventSchema = z.object({
   name: text(80),
-  /** Calendar date in the event's time zone, `YYYY-MM-DD`. */
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Tanggal tidak valid.'),
+  /**
+   * Calendar date in the event's time zone, `YYYY-MM-DD`. A real date (no 30 February):
+   * an impossible date would break date formatting while the invitation renders.
+   * Date, time and zone are required even in drafts; the editor (M7) always fills them.
+   */
+  date: z.iso.date({ message: 'Tanggal tidak valid.' }),
   /** `HH:mm`, 24-hour, in the event's time zone. */
   startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Jam tidak valid.'),
   endTime: z
@@ -48,7 +52,10 @@ const eventSchema = z.object({
   timeZone: z.enum(EVENT_TIME_ZONES),
   venueName: text(120),
   address: text(300),
-  mapUrl: z.url({ protocol: /^https$/, message: 'Gunakan tautan https.' }).optional(),
+  /** Empty while the customer has not added a map link. */
+  mapUrl: z
+    .union([z.literal(''), z.url({ protocol: /^https$/, message: 'Gunakan tautan https.' })])
+    .optional(),
 })
 export type InvitationEvent = z.infer<typeof eventSchema>
 
@@ -128,6 +135,10 @@ export const publishableContentSchema = invitationContentSchema.superRefine((con
 
   if (content.loveStory.enabled) {
     required(content.loveStory.items.length > 0, ['loveStory', 'items'], 'Tambahkan cerita.')
+    content.loveStory.items.forEach((item, index) => {
+      required(item.title !== '', ['loveStory', 'items', index, 'title'], 'Isi judul cerita.')
+      required(item.story !== '', ['loveStory', 'items', index, 'story'], 'Isi cerita.')
+    })
   }
   if (content.gallery.enabled) {
     required(content.gallery.photos.length > 0, ['gallery', 'photos'], 'Tambahkan foto.')
@@ -136,9 +147,7 @@ export const publishableContentSchema = invitationContentSchema.superRefine((con
     required(content.gift.accounts.length > 0, ['gift', 'accounts'], 'Tambahkan rekening.')
     content.gift.accounts.forEach((account, index) => {
       const complete =
-        account.bankName !== '' &&
-        account.accountNumber.trim() !== '' &&
-        account.accountHolder !== ''
+        account.bankName !== '' && /\d/.test(account.accountNumber) && account.accountHolder !== ''
       required(complete, ['gift', 'accounts', index], 'Lengkapi data rekening.')
     })
   }
@@ -149,6 +158,14 @@ export const publishableContentSchema = invitationContentSchema.superRefine((con
     required(content.closing.message !== '', ['closing', 'message'], 'Isi pesan penutup.')
   }
 })
+
+/**
+ * The single entry point for content read from storage. Today only v1 exists; when v2 is
+ * introduced, upgrade older versions here so callers always get the current shape.
+ */
+export function parseStoredContent(raw: unknown): InvitationContent {
+  return invitationContentSchema.parse(raw)
+}
 
 /** Starting content for a new invitation (M4): required sections empty, optional ones off. */
 export function createEmptyContent(): InvitationContent {
