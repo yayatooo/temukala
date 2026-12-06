@@ -1,6 +1,16 @@
 # customers
 
-Customer accounts provisioned by admin for the Free Pilot: profile, account status, and free pilot access (activation/expiry). Admin-facing customer management (PRD ADM-*).
+Admin-side management of Free Pilot customers (M5, PRD ADM-01..03, ADM-07, AC-01). Every server function in `customers.fn.ts` starts with `requireAdmin`; `admin-fn-guard.test.ts` fails if one does not.
+
+- **Onboarding** (`createCustomerWithInvitation`): checks theme, access date, slug and email first, then creates the account (Better Auth, role `customer`, no password), a draft invitation with free pilot access (`activation_source = admin_free_pilot`), and a single-use activation link (72 h) the admin sends manually. If the invitation insert fails, the new account is deleted. Audited: `customer.created`, `invitation.created`, `auth.password_link.created`.
+- **One invitation per customer:** unique index on `invitation.owner_id` (migration 0004).
+- **Pilot access** lives on the invitation (`access_expires_at`, empty = no end). Admins enter the last day (inclusive, WIB); it is stored as the end of that day. Past dates are refused. The eligibility function hides the invitation once access ends.
+- **Account status:** `invited` (no password yet), `active`, `suspended`. Suspending sets Better Auth's `banned`, deletes the customer's sessions and is audited in one batch; their invitations are hidden by the eligibility function. Admin accounts are never listed or managed here.
+- **Access link** (`createAccessLink`): activation (72 h) before a password exists, reset (1 h) after; earlier links stop working; refused while suspended. The URL is shown once and never audited.
+- **Email cannot be changed:** it salts the browser-side password key (ADR 0012). Only the name is editable.
+- **Search** matches name, email or invitation slug (`%`, `_` literal); 100 newest rows, narrow with search.
+- **Admin invitation actions** (in `invitations.service.ts`): `setInvitationSuspended`, `setInvitationAccess`, both audited.
+- **UI:** `/admin` (overview), `/admin/customers` (+ `/new`, `/$customerId`), `/admin/audit`, `/admin/themes` (read-only). Data comes from route loaders; after an action the page reloads them with `router.invalidate()`.
 
 ## File anatomy
 

@@ -54,9 +54,11 @@ function ThemesPage() {
           to="/review/theme/$themeId"
           params={{ themeId: theme.id }}
           target="_blank"
+          rel="noreferrer"
           className="text-sm underline-offset-4 hover:underline"
         >
           Lihat contoh
+          <span className="sr-only"> (buka di tab baru)</span>
         </Link>
       ),
     },

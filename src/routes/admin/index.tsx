@@ -1,5 +1,14 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { Ban, CalendarCheck, FilePen, Hourglass, UserPlus, Users } from 'lucide-react'
+import {
+  Ban,
+  CalendarCheck,
+  CalendarX,
+  EyeOff,
+  FilePen,
+  Hourglass,
+  UserPlus,
+  Users,
+} from 'lucide-react'
 import { formatDateTime } from '@/features/customers/components/customer-labels'
 import { getAdminOverviewFn } from '@/features/customers/customers.fn'
 import { PageHeader } from '@/shared/components/page-header'
@@ -32,7 +41,7 @@ function AdminOverview() {
         <h2 id="customers-heading" className="text-sm font-semibold text-foreground">
           Customer
         </h2>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <StatCard label="Total customer" value={overview.customers.total} icon={Users} />
           <StatCard
             label="Belum aktivasi"
@@ -47,7 +56,7 @@ function AdminOverview() {
         <h2 id="invitations-heading" className="text-sm font-semibold text-foreground">
           Undangan
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatCard
             label="Tayang"
             value={overview.invitations.live}
@@ -64,11 +73,13 @@ function AdminOverview() {
             label="Berakhir"
             value={overview.invitations.ended}
             description="Masa link atau akses habis"
+            icon={CalendarX}
           />
           <StatCard
             label="Ditangguhkan"
             value={overview.invitations.hidden}
             description="Undangan atau akun ditangguhkan"
+            icon={EyeOff}
           />
         </div>
       </section>

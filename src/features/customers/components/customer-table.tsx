@@ -10,11 +10,11 @@ const COLUMNS: DataTableColumn<Customer>[] = [
     id: 'customer',
     header: 'Customer',
     cell: (customer) => (
-      <div className="min-w-0">
+      <div className="max-w-56 min-w-0">
         <Link
           to="/admin/customers/$customerId"
           params={{ customerId: customer.id }}
-          className="font-medium text-foreground underline-offset-4 hover:underline"
+          className="block truncate py-1 font-medium text-foreground underline-offset-4 hover:underline"
         >
           {customer.name}
         </Link>

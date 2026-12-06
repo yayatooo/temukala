@@ -69,7 +69,7 @@ const COLUMNS: DataTableColumn<AuditEntry>[] = [
   {
     id: 'action',
     header: 'Tindakan',
-    cell: (entry) => (isKnownAction(entry.action) ? ACTION_LABELS[entry.action] : entry.action),
+    cell: (entry) => (isKnownAction(entry.action) ? ACTION_LABELS[entry.action] : 'Tindakan lain'),
   },
   {
     id: 'actor',
@@ -103,7 +103,7 @@ const COLUMNS: DataTableColumn<AuditEntry>[] = [
   },
 ]
 
-export function AuditTable({ entries }: { entries: AuditEntry[] }) {
+export function AuditTable({ entries, page }: { entries: AuditEntry[]; page: number }) {
   return (
     <DataTable
       columns={COLUMNS}
@@ -111,11 +111,19 @@ export function AuditTable({ entries }: { entries: AuditEntry[] }) {
       getRowId={(entry) => entry.id}
       caption="Audit log"
       empty={
-        <EmptyState
-          icon={ScrollText}
-          title="Belum ada catatan"
-          description="Tindakan penting admin dan customer akan tercatat di sini."
-        />
+        page > 1 ? (
+          <EmptyState
+            icon={ScrollText}
+            title="Tidak ada catatan di halaman ini"
+            description="Halaman ini melewati catatan terakhir. Kembali ke halaman sebelumnya."
+          />
+        ) : (
+          <EmptyState
+            icon={ScrollText}
+            title="Belum ada catatan"
+            description="Tindakan penting admin dan customer akan tercatat di sini."
+          />
+        )
       }
     />
   )

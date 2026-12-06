@@ -24,7 +24,7 @@ export function OneTimeLink({ label, url, expiresAt }: OneTimeLinkProps) {
     try {
       await navigator.clipboard.writeText(url)
       setCopied(true)
-      toast.success('Link disalin.')
+      toast.success('Link berhasil disalin.')
     } catch {
       toast.error('Gagal menyalin. Salin link secara manual.')
     }
@@ -38,10 +38,10 @@ export function OneTimeLink({ label, url, expiresAt }: OneTimeLinkProps) {
           id={inputId}
           readOnly
           value={url}
-          className="font-mono text-xs"
+          className="font-mono"
           onFocus={(event) => event.currentTarget.select()}
         />
-        <Button type="button" variant="outline" onClick={copy}>
+        <Button type="button" className="shrink-0" onClick={copy}>
           {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
           {copied ? 'Tersalin' : 'Salin'}
         </Button>

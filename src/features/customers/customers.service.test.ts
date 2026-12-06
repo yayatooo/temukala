@@ -69,7 +69,7 @@ describe('onboarding (AC-01)', () => {
   it('creates the customer, a draft invitation with pilot access, and a working invite link', async () => {
     const created = await onboardCustomer({
       email: 'aditya@example.com',
-      slug: 'anin-adit',
+      slug: 'aditya-onboarding',
       accessEndsOn: '2027-03-31',
     })
 
@@ -77,7 +77,7 @@ describe('onboarding (AC-01)', () => {
     expect(customer).toMatchObject({
       email: 'aditya@example.com',
       status: 'invited',
-      invitation: { slug: 'anin-adit', state: 'draft', accessEndsOn: '2027-03-31' },
+      invitation: { slug: 'aditya-onboarding', state: 'draft', accessEndsOn: '2027-03-31' },
     })
     // The customer can set a password with the link.
     await setPassword(tokenFrom(created.inviteLink.url), 'aditya@example.com')

@@ -25,7 +25,7 @@ function AuditPage() {
         title="Audit log"
         description="Catatan tindakan penting, terbaru di atas. Catatan tidak dapat diubah atau dihapus."
       />
-      <AuditTable entries={entries} />
+      <AuditTable entries={entries} page={page} />
       {page > 1 || hasMore ? (
         <nav aria-label="Halaman audit log" className="flex items-center justify-between gap-3">
           {page > 1 ? (

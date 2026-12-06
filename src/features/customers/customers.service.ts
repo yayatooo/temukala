@@ -1,5 +1,7 @@
 // Admin customer management (M5): onboarding, search, suspension, access links. Server-only.
 // Every function assumes the caller already passed requireAdmin (customers.fn.ts).
+
+import { APIError } from 'better-auth/api'
 import { and, desc, eq, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
 import { AUDIT_ACTIONS, type AuditActor } from '@/features/audit/audit.schema'
@@ -15,6 +17,7 @@ import {
   InvitationError,
   type InvitationState,
   isSlugTaken,
+  setInvitationAccess,
 } from '@/features/invitations/invitations.service'
 import { invitation } from '@/features/invitations/invitations.table'
 import { auth } from '@/server/auth'
@@ -75,10 +78,7 @@ export async function createCustomerWithInvitation(
 
   // Better Auth writes the user (cannot share a batch). If the invitation then fails (e.g. the
   // slug was taken in the meantime), remove the new account so no half-onboarded customer stays.
-  const created = await auth.api.createUser({
-    body: { email: input.email, name: input.name, role: ROLES.customer },
-  })
-  const customerId = created.user.id
+  const customerId = await createCustomerAccount(input.email, input.name)
   let invitationId: string
   try {
     const result = await createInvitation({
@@ -110,6 +110,35 @@ export async function createCustomerWithInvitation(
     now: input.now,
   })
   return { customerId, invitationId, inviteLink }
+}
+
+/** Creates the account; a concurrent onboarding of the same email still ends as `email_taken`. */
+async function createCustomerAccount(email: string, name: string) {
+  try {
+    const created = await auth.api.createUser({
+      body: { email, name, role: ROLES.customer },
+    })
+    return created.user.id
+  } catch (error) {
+    if (error instanceof APIError && error.body?.code === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL') {
+      throw new CustomerError('email_taken')
+    }
+    throw error
+  }
+}
+
+/** Admin changes when free pilot access ends; `accessEndsOn` is a WIB day or '' (no end). */
+export async function changeInvitationAccess(input: {
+  invitationId: string
+  accessEndsOn: string
+  actor: AuditActor
+  now: Date
+}) {
+  await setInvitationAccess({
+    invitationId: input.invitationId,
+    expiresAt: accessEndsOnToDate(input.accessEndsOn, input.now),
+    actor: input.actor,
+  })
 }
 
 /** LIKE pattern for user input: `%`, `_` and `\` match literally. */
@@ -272,7 +301,7 @@ export async function setCustomerSuspended(input: {
   if (Boolean(customer.banned) === input.suspended) return
   const setBanned = getDb()
     .update(user)
-    .set({ banned: input.suspended, banReason: null, banExpires: null })
+    .set({ banned: input.suspended, banReason: null, banExpires: null, updatedAt: new Date() })
     .where(eq(user.id, customer.id))
   const target = { type: 'user', id: customer.id } as const
   if (input.suspended) {

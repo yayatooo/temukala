@@ -1,12 +1,8 @@
 // Admin-only server functions (M5). Every handler starts with requireAdmin; the guard test in
-// customers.fn.test.ts fails if one does not.
+// admin-fn-guard.test.ts fails if one does not.
 import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeaders } from '@tanstack/react-start/server'
-import {
-  InvitationError,
-  setInvitationAccess,
-  setInvitationSuspended,
-} from '@/features/invitations/invitations.service'
+import { InvitationError, setInvitationSuspended } from '@/features/invitations/invitations.service'
 import { requireAdmin } from '@/server/auth-guard'
 import {
   createCustomerSchema,
@@ -18,8 +14,8 @@ import {
   setInvitationSuspendedSchema,
 } from './customers.schema'
 import {
-  accessEndsOnToDate,
   CustomerError,
+  changeInvitationAccess,
   createAccessLink,
   createCustomerWithInvitation,
   getAdminOverview,
@@ -136,10 +132,10 @@ export const setInvitationAccessFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const admin = await requireAdmin(getRequestHeaders())
     return runAction(async () => {
-      await setInvitationAccess({
-        invitationId: data.invitationId,
-        expiresAt: accessEndsOnToDate(data.accessEndsOn, new Date()),
+      await changeInvitationAccess({
+        ...data,
         actor: { type: 'user', userId: admin.id },
+        now: new Date(),
       })
       return {}
     })

@@ -10,7 +10,12 @@ import { NativeSelect } from '@/shared/ui/native-select'
 import { themeRegistry } from '@/themes/registry'
 import { createCustomerFn } from '../customers.fn'
 import { type CreateCustomerInput, createCustomerSchema } from '../customers.schema'
-import { ACTION_ERRORS, type AdminActionErrorCode, UNEXPECTED_ERROR } from './customer-labels'
+import { AccessDateInput } from './access-date-input'
+import {
+  ACTION_ERRORS,
+  type AdminActionErrorCode,
+  CREATE_UNEXPECTED_ERROR,
+} from './customer-labels'
 
 export type CreatedCustomer = {
   customerId: string
@@ -67,7 +72,7 @@ export function CreateCustomerForm({
           errorMap: { ...meta.errorMap, onSubmit: ACTION_ERRORS[result.code] },
         }))
       } catch {
-        setFormError(UNEXPECTED_ERROR)
+        setFormError(CREATE_UNEXPECTED_ERROR)
       }
     },
   })
@@ -168,16 +173,15 @@ export function CreateCustomerForm({
         {(field) => (
           <FormField
             field={field}
-            label="Akses pilot sampai (opsional)"
-            description="Termasuk tanggal tersebut (WIB). Kosongkan jika tanpa batas."
+            label="Akses pilot sampai"
+            description="Termasuk tanggal tersebut (WIB). Pilih Tanpa batas jika tidak ada batas."
           >
             {(control) => (
-              <Input
-                {...control}
-                type="date"
+              <AccessDateInput
+                control={control}
                 value={field.state.value}
                 onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
+                onChange={field.handleChange}
               />
             )}
           </FormField>

@@ -95,3 +95,14 @@ export function formatDay(day: string) {
 export function formatAccess(accessEndsOn: string) {
   return accessEndsOn ? `s.d. ${formatDay(accessEndsOn)}` : 'Tanpa batas'
 }
+
+/** Shown when creating a customer fails unexpectedly: the account may already exist. */
+export const CREATE_UNEXPECTED_ERROR =
+  'Terjadi kesalahan. Customer mungkin sudah dibuat: periksa daftar customer sebelum mencoba lagi.'
+
+const isoDayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' })
+
+/** Today's date in WIB as `YYYY-MM-DD` (the earliest allowed access end). */
+export function todayInJakarta(now = new Date()) {
+  return isoDayFormat.format(now)
+}
