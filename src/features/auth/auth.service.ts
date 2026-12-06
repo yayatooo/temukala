@@ -1,6 +1,8 @@
 // Account access rules: invite/reset links and first-admin bootstrap. Server-only.
 import { timingSafeEqual } from 'node:crypto'
 import { eq } from 'drizzle-orm'
+import { AUDIT_ACTIONS, type AuditActor } from '@/features/audit/audit.schema'
+import { recordAudit } from '@/features/audit/audit.service'
 import { auth, ROLES } from '@/server/auth'
 import { getDb } from '@/server/db'
 import { env } from '@/server/env'
@@ -24,6 +26,8 @@ export type PasswordLinkPurpose = keyof typeof PASSWORD_LINK_TTL_MS
 export async function createPasswordLink(input: {
   userId: string
   purpose: PasswordLinkPurpose
+  /** Who created the link (audited). */
+  actor: AuditActor
   now?: Date
 }): Promise<{ url: string; expiresAt: Date }> {
   const now = input.now ?? new Date()
@@ -40,6 +44,14 @@ export async function createPasswordLink(input: {
     identifier: `reset-password:${token}`,
     value: input.userId,
     expiresAt,
+  })
+  // Written after Better Auth's insert (cannot share a batch). If it fails, the request fails
+  // and the admin retries; the retry revokes this link.
+  await recordAudit({
+    actor: input.actor,
+    action: AUDIT_ACTIONS.passwordLinkCreated,
+    target: { type: 'user', id: input.userId },
+    metadata: { purpose: input.purpose, expiresAt: expiresAt.toISOString() },
   })
 
   return { url: `${env.BETTER_AUTH_URL}/invite/${token}`, expiresAt }
@@ -90,7 +102,13 @@ export async function bootstrapFirstAdmin(input: { email: string; name: string }
   const created = await auth.api.createUser({
     body: { email: input.email, name: input.name, role: ROLES.admin },
   })
-  return createPasswordLink({ userId: created.user.id, purpose: 'invite' })
+  const system: AuditActor = { type: 'system' }
+  await recordAudit({
+    actor: system,
+    action: AUDIT_ACTIONS.firstAdminCreated,
+    target: { type: 'user', id: created.user.id },
+  })
+  return createPasswordLink({ userId: created.user.id, purpose: 'invite', actor: system })
 }
 
 function randomToken() {

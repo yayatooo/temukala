@@ -71,6 +71,16 @@ bunx wrangler secret delete ADMIN_SETUP_TOKEN
 
 Locally, use `http://localhost:3000` and the token from `.dev.vars`.
 
+**If setup fails halfway** (the admin row was created but no invite link came back, e.g. a D1
+error while writing the audit entry), every retry answers 409 `admin_exists`. Recover by
+removing the half-created admin, then call the endpoint again:
+
+```sh
+bunx wrangler d1 execute DB --remote --command "DELETE FROM user WHERE email = 'you@example.com' AND id NOT IN (SELECT user_id FROM account)"
+```
+
+The condition only matches an admin that never set a password. Audit entries are kept.
+
 ## 3d. Local dev accounts (manual testing)
 
 Local only. With `bun run dev` running (and migrations applied with `bun run db:migrate:local`):
