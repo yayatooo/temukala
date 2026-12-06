@@ -1,6 +1,6 @@
 # 05 · M4 — Invitations core
 
-- **Status:** 🟡 Implemented, awaiting Codex review + Yato UAT · branch `feat/m4-invitations`
+- **Status:** ✅ Done (Yato UAT passed 2026-12-06)
 - **Lane:** A · **Depends on:** M1, M2, M3
 
 ## Requirement: public invitation link expiry (Yato, 2026-12-06)
@@ -19,7 +19,11 @@
 - [x] Public `/$weddingSlug` + status pages (Indonesian error fallback) + privacy-safe OG, `no-store`, `noindex`
 - [x] Tests: eligibility matrix, link expiry boundaries, invalid draft cannot publish, draft never public, tenant isolation, owner ban via join, corrupt snapshot/unknown theme, dev seed states
 - [x] Dev seed: 4 sample invitations (runbook §3d)
-- [ ] Codex review · Yato UAT · merge
+- [x] Pre-merge skills on the final commit (code-review ×2, ui-audit, test-rules, verify) · Yato UAT · merge; Codex review not recorded for this branch
+
+## Follow-ups (not blocking)
+- Public page: a temporary server error (e.g. D1 outage) shows "belum tersedia" and is not logged; consider a "coba lagi nanti" state + server logging (copy needs Yato's approval).
+- Before content schemaVersion 2: plan an upgrade for stored published snapshots, otherwise old snapshots become unavailable.
 
 ## Done when
 Gate green on HEAD (verify.sh) · reviewed by a non-author agent (Codex) · Yato UAT on phone + desktop · merged to `main`. See `docs/phase-plan.md` §1.
@@ -27,4 +31,5 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent (Codex) · Yato
 ## Log
 | Date | Note | Commit |
 |---|---|---|
-| 2026-12-06 | Implemented; internal code-review + ui-audit findings fixed; mutation checks (1 equivalent survivor: `result.data` vs draft); stress 8/8 | 1bd2b5f + follow-up |
+| 2026-12-06 | Implemented; internal code-review + ui-audit findings fixed; mutation checks (1 equivalent survivor: `result.data` vs draft); stress 8/8 | 1bd2b5f, 5b4d0fe |
+| 2026-12-06 | Re-review of fixes approved; nits fixed; Yato UAT passed; merged to main | (this commit) |

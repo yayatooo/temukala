@@ -58,13 +58,13 @@ describe('event time', () => {
   })
 
   it('handles month and year boundaries', () => {
-    const newYearsEve = {
+    const yearEnd = {
       date: '2027-12-30',
       startTime: '10:00',
       timeZone: 'Asia/Jakarta',
     } as const
     // Usable through 6 Jan 2028, ends 7 Jan 00:00 WIB.
-    expect(getLinkExpiresAt([newYearsEve], 7)?.toISOString()).toBe('2028-01-06T17:00:00.000Z')
+    expect(getLinkExpiresAt([yearEnd], 7)?.toISOString()).toBe('2028-01-06T17:00:00.000Z')
   })
 
   it('takes the last event by local date, even if it starts earlier in UTC (mixed zones)', () => {

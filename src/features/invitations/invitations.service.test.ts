@@ -200,7 +200,12 @@ describe('guards around stored data', () => {
     const { id } = await createInvitation({ ownerId: owner.id, themeId: 'classic', actor: SYSTEM })
     await expect(
       getDb().update(invitation).set({ linkExpiryDays: 30 }).where(eq(invitation.id, id)),
-    ).rejects.toThrow()
+    ).rejects.toMatchObject({
+      // Drizzle wraps the D1 error; the database's own message is the cause.
+      cause: expect.objectContaining({
+        message: expect.stringContaining('CHECK constraint failed'),
+      }),
+    })
   })
 
   it("hides every invitation of a suspended owner (through the owner's account)", async () => {
@@ -224,6 +229,7 @@ describe('guards around stored data', () => {
       .update(invitation)
       .set({
         publishedThemeId: 'classic',
+        // Deliberately invalid stored data (simulates a corrupt row); the type cannot express it.
         publishedContent: { schemaVersion: 1 } as unknown as InvitationContent,
       })
       .where(eq(invitation.id, id))
