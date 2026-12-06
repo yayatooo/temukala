@@ -3,6 +3,9 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 // Append-only log of critical changes. UPDATE and DELETE are blocked by database triggers
 // (migration 0002). No foreign keys: entries must survive deletion of the actor or target.
+// drizzle-kit does not know about the triggers: if a future migration rebuilds this table
+// (drop + rename), recreate them. The append-only test catches a missing trigger.
+// Readers (M5) should order by created_at, then rowid: UUIDv4 ids give no tie-break.
 export const auditLog = sqliteTable(
   'audit_log',
   {

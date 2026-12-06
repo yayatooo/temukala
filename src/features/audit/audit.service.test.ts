@@ -33,17 +33,35 @@ describe('recordAudit', () => {
     expect(entry?.createdAt).toBeInstanceOf(Date)
   })
 
-  it('refuses metadata keys that could hold secrets or personal data', async () => {
+  it('refuses metadata that could hold secrets or personal data, by key or by value', () => {
+    const entryWith = (metadata: Record<string, string>) => () =>
+      auditInsert({
+        actor: SYSTEM,
+        action: AUDIT_ACTIONS.passwordLinkCreated,
+        target: { type: 'user', id: 'x' },
+        metadata,
+      })
     for (const key of ['token', 'inviteUrl', 'password', 'email', 'apiKey']) {
-      expect(() =>
-        auditInsert({
-          actor: SYSTEM,
-          action: AUDIT_ACTIONS.passwordLinkCreated,
-          target: { type: 'user', id: 'x' },
-          metadata: { [key]: 'value' },
-        }),
-      ).toThrow()
+      expect(entryWith({ [key]: 'value' })).toThrow(/secrets or personal data/)
     }
+    for (const value of [
+      'budi@example.com',
+      'https://temukala.craftbygrace.com/invite/abc',
+      'Qm9vbV9hX3Rva2VuX3RoYXRfaXNfbG9uZ19lbm91Z2g',
+    ]) {
+      expect(entryWith({ note: value })).toThrow(/secrets or personal data/)
+    }
+    expect(entryWith({ purpose: 'reset', expiresAt: '2026-12-09T10:00:00.000Z' })).not.toThrow()
+  })
+
+  it('refuses a target id that looks like personal data', () => {
+    expect(() =>
+      auditInsert({
+        actor: SYSTEM,
+        action: AUDIT_ACTIONS.passwordLinkCreated,
+        target: { type: 'user', id: 'budi@example.com' },
+      }),
+    ).toThrow(/record id/)
   })
 
   it('is append-only: the database rejects updates and deletes', async () => {

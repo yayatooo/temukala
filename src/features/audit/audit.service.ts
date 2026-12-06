@@ -1,13 +1,13 @@
 // Records audit entries. Server-only; called from other features' services, never from UI.
 import { getDb } from '@/server/db'
-import type { AuditAction, AuditActor, AuditMetadata } from './audit.schema'
-import { auditMetadataSchema } from './audit.schema'
+import type { AuditAction, AuditActor, AuditMetadata, AuditTargetType } from './audit.schema'
+import { auditMetadataSchema, auditTargetSchema } from './audit.schema'
 import { auditLog } from './audit.table'
 
 export type AuditEntry = {
   actor: AuditActor
   action: AuditAction
-  target: { type: string; id: string }
+  target: { type: AuditTargetType; id: string }
   metadata?: AuditMetadata
 }
 
@@ -16,6 +16,7 @@ export type AuditEntry = {
  * same `db.batch([...])` as the change it records (D1 batches are atomic).
  */
 export function auditInsert(entry: AuditEntry) {
+  const target = auditTargetSchema.parse(entry.target)
   const metadata = entry.metadata ? auditMetadataSchema.parse(entry.metadata) : null
   return getDb()
     .insert(auditLog)
@@ -24,8 +25,8 @@ export function auditInsert(entry: AuditEntry) {
       actorType: entry.actor.type,
       actorUserId: entry.actor.type === 'user' ? entry.actor.userId : null,
       action: entry.action,
-      targetType: entry.target.type,
-      targetId: entry.target.id,
+      targetType: target.type,
+      targetId: target.id,
       metadata,
     })
 }
