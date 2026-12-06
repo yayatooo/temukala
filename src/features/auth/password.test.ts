@@ -1,9 +1,18 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { SCRYPT_TEST_TIMEOUT_MS } from './auth.test-helpers'
 import { hashPasswordKey, verifyPasswordKey } from './password-hash'
 import { derivePasswordKey, isPasswordKey } from './password-key'
 
+// Runs real scrypt (see SCRYPT_TEST_TIMEOUT_MS).
+vi.setConfig({ testTimeout: SCRYPT_TEST_TIMEOUT_MS })
+
 const PEPPER = 'test-pepper-test-pepper-test-pepper-1234'
 const OTHER_PEPPER = 'another-pepper-another-pepper-another-12'
+
+// The server step accepts any 64-hex derived key, so these tests use fixed keys instead of
+// running scrypt (slow by design); only the derivation tests below need the real thing.
+const KEY = 'a1'.repeat(32)
+const WRONG_KEY = 'b2'.repeat(32)
 
 describe('derivePasswordKey', () => {
   it('gives the same key for the same account regardless of email case or spacing', async () => {
@@ -22,8 +31,8 @@ describe('derivePasswordKey', () => {
 
 describe('hashPasswordKey / verifyPasswordKey', () => {
   it('verifies the right key and rejects a wrong one', async () => {
-    const key = await derivePasswordKey('a@example.com', 'rahasia-kita-123')
-    const wrong = await derivePasswordKey('a@example.com', 'rahasia-kita-124')
+    const key = KEY
+    const wrong = WRONG_KEY
     const stored = await hashPasswordKey(PEPPER, key)
 
     expect(await verifyPasswordKey(PEPPER, stored, key)).toBe(true)
@@ -31,7 +40,7 @@ describe('hashPasswordKey / verifyPasswordKey', () => {
   })
 
   it('is useless without the pepper (database leak alone)', async () => {
-    const key = await derivePasswordKey('a@example.com', 'rahasia-kita-123')
+    const key = KEY
     const stored = await hashPasswordKey(PEPPER, key)
     expect(await verifyPasswordKey(OTHER_PEPPER, stored, key)).toBe(false)
   })
@@ -41,7 +50,7 @@ describe('hashPasswordKey / verifyPasswordKey', () => {
   })
 
   it('rejects malformed or tampered stored values', async () => {
-    const key = await derivePasswordKey('a@example.com', 'rahasia-kita-123')
+    const key = KEY
     const stored = await hashPasswordKey(PEPPER, key)
     const tampered = `${stored.slice(0, -1)}${stored.endsWith('0') ? '1' : '0'}`
 
@@ -50,7 +59,7 @@ describe('hashPasswordKey / verifyPasswordKey', () => {
   })
 
   it('fails closed when the pepper is missing', async () => {
-    const key = await derivePasswordKey('a@example.com', 'rahasia-kita-123')
+    const key = KEY
     await expect(hashPasswordKey('', key)).rejects.toThrow()
   })
 })

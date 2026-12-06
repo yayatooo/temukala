@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "cover": { "title": "Undangan Pernikahan", "photo": { "mediaId": "cover" } },
+  "couple": {
+    "partners": [
+      {
+        "fullName": "Anindya Larasati",
+        "nickname": "Anin",
+        "parents": "Putri dari Bapak Hendra Wijaya & Ibu Ratna Sari",
+        "photo": { "mediaId": "partner-1" }
+      },
+      {
+        "fullName": "Aditya Pratama",
+        "nickname": "Adit",
+        "parents": "Putra dari Bapak Bambang Suryadi & Ibu Dewi Lestari",
+        "photo": { "mediaId": "partner-2" }
+      }
+    ]
+  },
+  "events": [
+    {
+      "name": "Upacara Pernikahan",
+      "date": "2027-02-14",
+      "startTime": "08:00",
+      "endTime": "10:00",
+      "timeZone": "Asia/Jakarta",
+      "venueName": "Gedung Serbaguna Melati",
+      "address": "Jl. Melati No. 12, Kebayoran Baru, Jakarta Selatan",
+      "mapUrl": "https://maps.google.com/?q=-6.2443,106.7999"
+    },
+    {
+      "name": "Resepsi",
+      "date": "2027-02-14",
+      "startTime": "11:00",
+      "timeZone": "Asia/Jakarta",
+      "venueName": "Gedung Serbaguna Melati",
+      "address": "Jl. Melati No. 12, Kebayoran Baru, Jakarta Selatan",
+      "mapUrl": "https://maps.google.com/?q=-6.2443,106.7999"
+    }
+  ],
+  "countdown": { "enabled": true },
+  "loveStory": {
+    "enabled": true,
+    "items": [
+      {
+        "date": "2019",
+        "title": "Pertama bertemu",
+        "story": "Kami bertemu di sebuah acara kampus dan langsung akrab karena sama-sama suka kopi."
+      },
+      {
+        "date": "2024",
+        "title": "Lamaran",
+        "story": "Di hadapan keluarga, kami memutuskan untuk melangkah bersama."
+      }
+    ]
+  },
+  "gallery": {
+    "enabled": true,
+    "photos": [
+      { "mediaId": "gallery-1" },
+      { "mediaId": "gallery-2" },
+      { "mediaId": "gallery-3" },
+      { "mediaId": "gallery-4" }
+    ]
+  },
+  "gift": {
+    "enabled": true,
+    "accounts": [
+      {
+        "bankName": "Bank Contoh",
+        "accountNumber": "1234567890",
+        "accountHolder": "Anindya Larasati"
+      }
+    ]
+  },
+  "rsvp": { "enabled": true, "showWishes": true },
+  "music": { "enabled": true, "track": { "mediaId": "music" } },
+  "closing": {
+    "enabled": true,
+    "message": "Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu."
+  }
+}
