@@ -7,7 +7,7 @@ Append-only log of critical changes (admin actions, publish/unpublish, suspensio
 - **Metadata:** non-secret context only. Keys that look like tokens, URLs/links, passwords, keys, emails, cookies or sessions are rejected. Never log personal data.
 - **Append-only:** database triggers (migration `0002_audit_log_append_only`) block UPDATE and DELETE. A retention rule (D11, open) would need a new migration.
 - **Reading:** admin-only view comes in M5; there is no read path yet.
-- **Audited so far:** `auth.first_admin.created` (system), `auth.password_link.created` (actor = admin or system; purpose and expiry only).
+- **Audited so far:** `auth.first_admin.created` (system), `auth.password_link.created` (actor = admin or system; purpose and expiry only), `invitation.created` (system or admin), `invitation.published` and `invitation.unpublished` (actor = owner).
 
 ## File anatomy
 
