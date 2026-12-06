@@ -94,13 +94,15 @@ describe('slugs', () => {
     })
     expect(await findAvailableSlug('budi-sari')).toBe('budi-sari-2')
 
+    // Another customer (each customer has one invitation).
+    const other = await createUser('slug-owner-2@example.com')
     for (const [slug, code] of [
       ['admin', 'slug_invalid'],
       ['Budi Sari', 'slug_invalid'],
       ['budi-sari', 'slug_taken'],
     ] as const) {
       await expect(
-        createInvitation({ ownerId: owner.id, themeId: 'classic', actor: SYSTEM, slug }),
+        createInvitation({ ownerId: other.id, themeId: 'classic', actor: SYSTEM, slug }),
       ).rejects.toMatchObject({ code })
     }
   })

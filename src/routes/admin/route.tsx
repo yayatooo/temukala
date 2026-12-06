@@ -1,5 +1,5 @@
 import { createFileRoute, linkOptions, Outlet, redirect } from '@tanstack/react-router'
-import { LayoutDashboard } from 'lucide-react'
+import { LayoutDashboard, Palette, ScrollText, Users } from 'lucide-react'
 import { getCurrentUser } from '@/features/auth/auth.fn'
 import { ROLES } from '@/features/auth/roles'
 import { useSignOut } from '@/features/auth/use-sign-out'
@@ -20,6 +20,9 @@ export const Route = createFileRoute('/admin')({
 
 const NAV_ITEMS: AppShellNavItem[] = [
   { label: 'Ringkasan', icon: LayoutDashboard, link: linkOptions({ to: '/admin' }), exact: true },
+  { label: 'Customer', icon: Users, link: linkOptions({ to: '/admin/customers' }) },
+  { label: 'Audit log', icon: ScrollText, link: linkOptions({ to: '/admin/audit' }) },
+  { label: 'Tema', icon: Palette, link: linkOptions({ to: '/admin/themes' }) },
 ]
 
 function AdminLayout() {

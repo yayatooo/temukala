@@ -66,6 +66,34 @@ export function getPublicAvailability({
   return { available: true }
 }
 
+/** A corrupt stored snapshot counts as "not published": unavailable, never a server error. */
+function readPublishedSnapshot(stored: unknown) {
+  const snapshot = invitationContentSchema.safeParse(stored)
+  return snapshot.success ? snapshot.data : null
+}
+
+/** For admin lists: `live`, `draft`, or why guests cannot see it. Uses the eligibility function. */
+export type InvitationState = 'live' | 'draft' | Exclude<UnavailableReason, 'not_published'>
+
+export function getInvitationState(input: {
+  invitation: Omit<AvailabilityInput['invitation'], 'publishedContent'> & {
+    /** The stored snapshot as read from the database; validated here. */
+    publishedContent: unknown
+  }
+  owner: AvailabilityInput['owner']
+  now: Date
+}): InvitationState {
+  const availability = getPublicAvailability({
+    ...input,
+    invitation: {
+      ...input.invitation,
+      publishedContent: readPublishedSnapshot(input.invitation.publishedContent),
+    },
+  })
+  if (availability.available) return 'live'
+  return availability.reason === 'not_published' ? 'draft' : availability.reason
+}
+
 /** What a guest may see at `/$weddingSlug`. Never contains content unless available. */
 export type PublicInvitation =
   | { state: 'available'; themeId: string; content: InvitationContent }
@@ -88,9 +116,7 @@ export async function getPublicInvitationBySlug(
   // Unknown slugs and drafts answer the same, so nobody can probe which invitations exist.
   if (!row) return { state: 'unavailable' }
 
-  // Validate the stored snapshot first: a corrupt one is "unavailable", never a server error.
-  const snapshot = invitationContentSchema.safeParse(row.invitation.publishedContent)
-  const publishedContent = snapshot.success ? snapshot.data : null
+  const publishedContent = readPublishedSnapshot(row.invitation.publishedContent)
   const availability = getPublicAvailability({
     invitation: { ...row.invitation, publishedContent },
     owner: row.owner,
@@ -116,6 +142,15 @@ export function suggestSlugBase(content: Pick<InvitationContent, 'couple'>) {
     .join(' ')
   const base = normalizeSlug(names)
   return slugSchema.safeParse(base).success ? base : 'undangan'
+}
+
+export async function isSlugTaken(slug: string) {
+  const [row] = await getDb()
+    .select({ id: invitation.id })
+    .from(invitation)
+    .where(eq(invitation.slug, slug))
+    .limit(1)
+  return Boolean(row)
 }
 
 /** `base`, or `base-2`, `base-3`, … whichever is free. */
@@ -144,6 +179,7 @@ export type InvitationErrorCode =
   | 'not_found'
   | 'slug_invalid'
   | 'slug_taken'
+  | 'owner_has_invitation'
   | 'link_expiry_invalid'
   | 'theme_unavailable'
   | 'suspended'
@@ -160,7 +196,15 @@ export class InvitationError extends Error {
   }
 }
 
-/** Creates a draft invitation (used by admin onboarding, M5). */
+/** Free pilot access granted when the invitation is created (admin onboarding, M5). */
+export type InvitationAccess = {
+  activatedAt: Date
+  /** Null = no end. */
+  expiresAt: Date | null
+  source: 'admin_free_pilot'
+}
+
+/** Creates a draft invitation. One per owner (unique index): `owner_has_invitation`. */
 export async function createInvitation(input: {
   ownerId: string
   themeId: string
@@ -168,6 +212,7 @@ export async function createInvitation(input: {
   content?: InvitationContent
   slug?: string
   linkExpiryDays?: number
+  access?: InvitationAccess
 }) {
   if (!findTheme(input.themeId)) throw new InvitationError('theme_unavailable')
   const linkExpiryDays = input.linkExpiryDays ?? LINK_EXPIRY_DAYS.default
@@ -201,6 +246,7 @@ async function insertInvitation(input: {
   content: InvitationContent
   slug?: string
   linkExpiryDays: number
+  access?: InvitationAccess
 }) {
   const slug = input.slug ?? (await findAvailableSlug(suggestSlugBase(input.content)))
   const id = crypto.randomUUID()
@@ -213,6 +259,9 @@ async function insertInvitation(input: {
         themeId: input.themeId,
         draftContent: input.content,
         linkExpiryDays: input.linkExpiryDays,
+        activatedAt: input.access?.activatedAt,
+        accessExpiresAt: input.access?.expiresAt,
+        activationSource: input.access?.source,
       }),
       auditInsert({
         actor: input.actor,
@@ -221,8 +270,12 @@ async function insertInvitation(input: {
       }),
     ])
   } catch (error) {
-    if (String(error).includes('UNIQUE constraint failed: invitation.slug')) {
+    const message = String(error)
+    if (message.includes('UNIQUE constraint failed: invitation.slug')) {
       throw new InvitationError('slug_taken')
+    }
+    if (message.includes('UNIQUE constraint failed: invitation.owner_id')) {
+      throw new InvitationError('owner_has_invitation')
     }
     throw error
   }
@@ -295,6 +348,65 @@ export async function unpublishInvitation(input: { invitationId: string; ownerId
       actor: { type: 'user', userId: input.ownerId },
       action: AUDIT_ACTIONS.invitationUnpublished,
       target: { type: 'invitation', id: row.id },
+    }),
+  ])
+}
+
+// ---------------------------------------------------------------------------------------
+// Admin actions (M5). Callers must have checked the admin role (requireAdmin).
+// ---------------------------------------------------------------------------------------
+
+async function getInvitationById(invitationId: string) {
+  const [row] = await getDb()
+    .select()
+    .from(invitation)
+    .where(eq(invitation.id, invitationId))
+    .limit(1)
+  if (!row) throw new InvitationError('not_found')
+  return row
+}
+
+/** Hides (or shows again) one invitation for guests; the owner's account is unaffected. */
+export async function setInvitationSuspended(input: {
+  invitationId: string
+  suspended: boolean
+  actor: AuditActor
+  now: Date
+}) {
+  const row = await getInvitationById(input.invitationId)
+  if (Boolean(row.suspendedAt) === input.suspended) return
+  await getDb().batch([
+    getDb()
+      .update(invitation)
+      .set({ suspendedAt: input.suspended ? input.now : null })
+      .where(eq(invitation.id, row.id)),
+    auditInsert({
+      actor: input.actor,
+      action: input.suspended
+        ? AUDIT_ACTIONS.invitationSuspended
+        : AUDIT_ACTIONS.invitationActivated,
+      target: { type: 'invitation', id: row.id },
+    }),
+  ])
+}
+
+/** Changes when free pilot access ends (null = no end). Checked by the eligibility function. */
+export async function setInvitationAccess(input: {
+  invitationId: string
+  expiresAt: Date | null
+  actor: AuditActor
+}) {
+  const row = await getInvitationById(input.invitationId)
+  await getDb().batch([
+    getDb()
+      .update(invitation)
+      .set({ accessExpiresAt: input.expiresAt })
+      .where(eq(invitation.id, row.id)),
+    auditInsert({
+      actor: input.actor,
+      action: AUDIT_ACTIONS.invitationAccessChanged,
+      target: { type: 'invitation', id: row.id },
+      metadata: { accessExpiresAt: input.expiresAt?.toISOString() ?? null },
     }),
   ])
 }

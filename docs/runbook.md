@@ -81,6 +81,14 @@ bunx wrangler d1 execute DB --remote --command "DELETE FROM user WHERE email = '
 
 The condition only matches an admin that never set a password. Audit entries are kept.
 
+## 3c-2. Onboarding a pilot customer
+
+As admin, open `/admin/customers/new` and fill in name, email, invitation address (slug), theme and
+optionally the last day of pilot access (WIB). Copy the activation link shown once and send it to
+the customer (e.g. WhatsApp); it works once, for 72 hours. Lost or expired? Open the customer and
+use "Buat link aktivasi" (or "Buat link atur ulang" once they have a password). The email cannot be
+changed later, so check it before creating.
+
 ## 3d. Local dev accounts (manual testing)
 
 Local only. With `bun run dev` running (and migrations applied with `bun run db:migrate:local`):
