@@ -7,6 +7,7 @@ import { requireAdmin } from '@/server/auth-guard'
 // requireAdmin, and (2) requireAdmin turns customers and anonymous callers away.
 // Every server-function file that uses requireAdmin is admin-only: all its handlers must start
 // with it. Found automatically, so a new admin file is checked without editing this test.
+// Admin functions must use requireAdmin (not another guard name), or this test cannot see them.
 const FN_FILES: Record<string, string> = import.meta.glob('/src/**/*.fn.ts', {
   query: '?raw',
   import: 'default',
