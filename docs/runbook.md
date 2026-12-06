@@ -71,6 +71,23 @@ bunx wrangler secret delete ADMIN_SETUP_TOKEN
 
 Locally, use `http://localhost:3000` and the token from `.dev.vars`.
 
+## 3d. Local dev accounts (manual testing)
+
+Local only. With `bun run dev` running (and migrations applied with `bun run db:migrate:local`):
+
+```sh
+bun run db:seed:local
+```
+
+| Email | Password | Role |
+|---|---|---|
+| `admin@temukala.test` | `admin-temukala-123` | admin |
+| `customer@temukala.test` | `customer-temukala-123` | customer |
+
+Re-running resets their passwords, roles and suspension. The endpoint (`POST /api/dev/seed`)
+exists only in dev builds and needs `ADMIN_SETUP_TOKEN`; production builds answer 404 and do
+not contain the seed code. Never use these accounts or passwords outside local development.
+
 ## 4. Migrations
 
 Generate SQL from the Drizzle schema (writes to `migrations/`):
