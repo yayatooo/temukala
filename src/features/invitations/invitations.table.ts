@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { check, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { check, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 import { user } from '@/features/auth/auth.table'
 import type { InvitationContent } from '@/features/content/content.schema'
 
@@ -39,7 +39,8 @@ export const invitation = sqliteTable(
       .notNull(),
   },
   (table) => [
-    index('invitation_owner_idx').on(table.ownerId),
+    // Free Pilot: one invitation per customer (M5). Also serves owner lookups.
+    uniqueIndex('invitation_owner_unique').on(table.ownerId),
     // The 2–7 day window is a business rule (Yato, 2026-12-06); the database enforces it too.
     check('invitation_link_expiry_days_range', sql`${table.linkExpiryDays} BETWEEN 2 AND 7`),
   ],

@@ -29,6 +29,13 @@
       "when": 1796569863872,
       "tag": "0003_invitation",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796571555100,
+      "tag": "0004_invitation_one_per_owner",
+      "breakpoints": true
     }
   ]
 }

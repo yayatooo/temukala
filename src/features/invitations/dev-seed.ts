@@ -1,7 +1,7 @@
 // Local development only: one sample invitation per public state, for manual testing of
 // `/$weddingSlug`. Uses the production services (create + publish) and is idempotent.
 // Exposed only through the DEV-only /api/dev/seed route.
-import { eq } from 'drizzle-orm'
+import { eq, or } from 'drizzle-orm'
 import { ROLES } from '@/features/auth/roles'
 import { type InvitationContent, parseStoredContent } from '@/features/content/content.schema'
 import { auth } from '@/server/auth'
@@ -87,7 +87,10 @@ export async function seedDevInvitations(now = new Date()) {
       ).user
     }
 
-    await getDb().delete(invitation).where(eq(invitation.slug, devInvitation.slug))
+    // One invitation per owner: also replace one the owner created while testing (e.g. via admin).
+    await getDb()
+      .delete(invitation)
+      .where(or(eq(invitation.slug, devInvitation.slug), eq(invitation.ownerId, owner.id)))
     const { id } = await createInvitation({
       ownerId: owner.id,
       themeId: 'classic',

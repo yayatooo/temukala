@@ -7,6 +7,13 @@ export const AUDIT_ACTIONS = {
   invitationCreated: 'invitation.created',
   invitationPublished: 'invitation.published',
   invitationUnpublished: 'invitation.unpublished',
+  customerCreated: 'customer.created',
+  customerRenamed: 'customer.renamed',
+  customerSuspended: 'customer.suspended',
+  customerActivated: 'customer.activated',
+  invitationSuspended: 'invitation.suspended',
+  invitationActivated: 'invitation.activated',
+  invitationAccessChanged: 'invitation.access_changed',
 } as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS]
@@ -52,3 +59,5 @@ export const auditTargetSchema = z.object({
 })
 
 export type AuditMetadata = z.infer<typeof auditMetadataSchema>
+
+export const auditPageSchema = z.object({ page: z.number().int().min(1).max(10_000).catch(1) })

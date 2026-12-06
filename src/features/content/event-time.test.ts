@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   formatEventDate,
   formatEventTime,
+  getEndOfDay,
   getEventStart,
+  getLastDayBefore,
   getLastEvent,
   getLinkExpiresAt,
   getMainEvent,
@@ -55,6 +57,12 @@ describe('event time', () => {
       '2027-02-22T17:00:00.000Z',
     )
     expect(getLinkExpiresAt([], 7)).toBeNull()
+  })
+
+  it('converts a last day to its end in a zone and back', () => {
+    const end = getEndOfDay('2027-03-31', 'Asia/Makassar')
+    expect(end.toISOString()).toBe('2027-03-31T16:00:00.000Z')
+    expect(getLastDayBefore(end, 'Asia/Makassar')).toBe('2027-03-31')
   })
 
   it('handles month and year boundaries', () => {

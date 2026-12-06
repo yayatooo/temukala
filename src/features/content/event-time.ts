@@ -20,6 +20,25 @@ export function getEventStart(event: Pick<InvitationEvent, 'date' | 'startTime' 
   return new Date(`${event.date}T${event.startTime}:00${UTC_OFFSET[event.timeZone]}`)
 }
 
+/** Calendar arithmetic on `YYYY-MM-DD` dates (no time zone involved). */
+export function addDays(date: string, days: number) {
+  const day = new Date(`${date}T00:00:00Z`)
+  day.setUTCDate(day.getUTCDate() + days)
+  return day.toISOString().slice(0, 10)
+}
+
+/** The first moment after `date` ends in `timeZone`, i.e. midnight starting the next day. */
+export function getEndOfDay(date: string, timeZone: EventTimeZone) {
+  return new Date(`${addDays(date, 1)}T00:00:00${UTC_OFFSET[timeZone]}`)
+}
+
+/** The last calendar day (in `timeZone`) before `endOfDay`; the inverse of `getEndOfDay`. */
+export function getLastDayBefore(endOfDay: Date, timeZone: EventTimeZone) {
+  const offsetHours = Number(UTC_OFFSET[timeZone].slice(0, 3))
+  const localTime = endOfDay.getTime() + offsetHours * 60 * 60 * 1000 - 1
+  return new Date(localTime).toISOString().slice(0, 10)
+}
+
 /** e.g. "Sabtu, 14 Februari 2027". */
 export function formatEventDate(event: Pick<InvitationEvent, 'date' | 'startTime' | 'timeZone'>) {
   return new Intl.DateTimeFormat('id-ID', {
@@ -79,13 +98,7 @@ export function getLinkExpiresAt(
 ): Date | null {
   const last = getLastEvent(events)
   if (!last) return null
-  const lastDay = new Date(`${last.date}T00:00:00Z`)
-  lastDay.setUTCDate(lastDay.getUTCDate() + days)
-  const expiryDate = lastDay.toISOString().slice(0, 10)
-  // First moment of the following day, in the event's zone.
-  return new Date(
-    getEventStart({ ...last, date: expiryDate, startTime: '23:59' }).getTime() + 60_000,
-  )
+  return getEndOfDay(addDays(last.date, days), last.timeZone)
 }
 
 export type TimeLeft = { days: number; hours: number; minutes: number; seconds: number }
