@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { isAuthorizedSetupRequest } from '@/features/auth/auth.service'
 import { seedDevUsers } from '@/features/auth/dev-seed'
+import { seedDevInvitations } from '@/features/invitations/dev-seed'
 import { env } from '@/server/env'
 
 // Local development only (`bun run db:seed:local`). In production builds
@@ -13,7 +14,10 @@ export const Route = createFileRoute('/api/dev/seed')({
         if (!isAuthorizedSetupRequest(request.headers, env.ADMIN_SETUP_TOKEN)) {
           return Response.json({ error: 'not_found' }, { status: 404 })
         }
-        return Response.json({ users: await seedDevUsers() })
+        // Users first: the sample invitation 'anin-adit' belongs to the dev customer.
+        const users = await seedDevUsers()
+        const invitations = await seedDevInvitations()
+        return Response.json({ users, invitations })
       },
     },
   },

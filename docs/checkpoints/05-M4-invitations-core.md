@@ -1,6 +1,6 @@
 # 05 · M4 — Invitations core
 
-- **Status:** ⬜ Not started
+- **Status:** ✅ Done (Yato UAT passed 2026-12-06)
 - **Lane:** A · **Depends on:** M1, M2, M3
 
 ## Requirement: public invitation link expiry (Yato, 2026-12-06)
@@ -10,13 +10,20 @@
 - The couple may change the expiry within the 2–7 day window while the link is still active.
 - After expiry, no content is exposed; the page shows: *"Undangan ini sudah berakhir. Terima kasih atas doa dan kehadiran Anda."*
 - **Open:** does RSVP close at link expiry, or at its own deadline (e.g. the day before the event)?
-- Must be reconciled with ADR 0002 (eligibility; not yet in the repo) and the PRD "Activation & expiry" decision. Account-level pilot access expiry is a separate rule.
+- Recorded in the provisional ADR draft *public invitation availability* (to reconcile with ADR 0002 once imported). Account-level pilot access expiry (`access_expires_at`, empty = no end) is a separate rule.
+- Not yet built: the couple's UI to change the expiry (editor, M7). The column, the 2–7 range (service + DB CHECK) and the calculation exist.
 
 ## Tasks
-- [ ] Table `invitations` (owner, slug, status, draft/published content, activation/expiry, suspension)
-- [ ] Slug policy (ADR 0005), single eligibility function (ADR 0002), publish/unpublish
-- [ ] Public `/$weddingSlug` + status pages + privacy-safe OG
-- [ ] Tests: eligibility matrix, invalid draft cannot publish, draft never public
+- [x] Table `invitation` (migration 0003): owner, unique slug, theme, draft + published snapshot, link expiry days (CHECK 2–7), suspension, pilot access
+- [x] Slug policy (draft ADR, provisional for 0005), single eligibility function `getPublicAvailability` (draft ADR, provisional for 0002), publish/unpublish with ownership + audit
+- [x] Public `/$weddingSlug` + status pages (Indonesian error fallback) + privacy-safe OG, `no-store`, `noindex`
+- [x] Tests: eligibility matrix, link expiry boundaries, invalid draft cannot publish, draft never public, tenant isolation, owner ban via join, corrupt snapshot/unknown theme, dev seed states
+- [x] Dev seed: 4 sample invitations (runbook §3d)
+- [x] Pre-merge skills on the final commit (code-review ×2, ui-audit, test-rules, verify) · Yato UAT · merge; Codex review not recorded for this branch
+
+## Follow-ups (not blocking)
+- Public page: a temporary server error (e.g. D1 outage) shows "belum tersedia" and is not logged; consider a "coba lagi nanti" state + server logging (copy needs Yato's approval).
+- Before content schemaVersion 2: plan an upgrade for stored published snapshots, otherwise old snapshots become unavailable.
 
 ## Done when
 Gate green on HEAD (verify.sh) · reviewed by a non-author agent (Codex) · Yato UAT on phone + desktop · merged to `main`. See `docs/phase-plan.md` §1.
@@ -24,3 +31,5 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent (Codex) · Yato
 ## Log
 | Date | Note | Commit |
 |---|---|---|
+| 2026-12-06 | Implemented; internal code-review + ui-audit findings fixed; mutation checks (1 equivalent survivor: `result.data` vs draft); stress 8/8 | 1bd2b5f, 5b4d0fe |
+| 2026-12-06 | Re-review of fixes approved; nits fixed; Yato UAT passed; merged to main | (this commit) |
