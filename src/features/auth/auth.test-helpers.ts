@@ -5,6 +5,9 @@ import { derivePasswordKey } from './password-key'
 
 export const PASSWORD = 'rahasia-kita-123'
 
+/** Audit actor for links created by tests. */
+export const SYSTEM = { type: 'system' } as const
+
 /** Better Auth error codes asserted in tests, so a rejection for the wrong reason fails. */
 export const authError = (code: string) => ({ body: { code } })
 
@@ -53,7 +56,7 @@ export async function signIn(email: string, password = PASSWORD) {
 /** Creates a user, sets their password through an invite link, and signs them in. */
 export async function onboard(email: string, role: 'admin' | 'customer' = 'customer') {
   const user = await createUser(email, role)
-  const { url } = await createPasswordLink({ userId: user.id, purpose: 'invite' })
+  const { url } = await createPasswordLink({ userId: user.id, purpose: 'invite', actor: SYSTEM })
   await setPassword(tokenFrom(url), email)
   return { user, headers: await signIn(email) }
 }

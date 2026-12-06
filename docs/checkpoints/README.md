@@ -9,7 +9,7 @@ Status: ⬜ Not started · 🔵 In progress · 🟡 In review · ✅ Done
 | 00 | [P0 Foundation](00-P0-foundation.md) | ✅ |
 | 01 | [P1 Design system](01-P1-design-system.md) | ✅ |
 | 02 | [M1 Auth & Access](02-M1-auth-access.md) | ⬜ |
-| 03 | [M2 Audit](03-M2-audit.md) | ⬜ |
+| 03 | [M2 Audit](03-M2-audit.md) | 🔵 |
 | 04 | [M3 Content contract + Theme #1](04-M3-content-contract-theme-1.md) | ⬜ |
 | 05 | [M4 Invitations core](05-M4-invitations-core.md) | ⬜ |
 | 06 | [M5 Admin onboarding](06-M5-admin-onboarding.md) | ⬜ |

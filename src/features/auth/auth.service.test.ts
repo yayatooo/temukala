@@ -16,6 +16,7 @@ import {
   createUser,
   onboard,
   PASSWORD,
+  SYSTEM,
   setPassword,
   signIn,
   tokenFrom,
@@ -27,7 +28,7 @@ afterEach(() => vi.restoreAllMocks())
 describe('password links', () => {
   it('lets the user set a password once; the link cannot be reused', async () => {
     const user = await createUser('budi@example.com')
-    const { url } = await createPasswordLink({ userId: user.id, purpose: 'invite' })
+    const { url } = await createPasswordLink({ userId: user.id, purpose: 'invite', actor: SYSTEM })
 
     await setPassword(tokenFrom(url), 'budi@example.com')
     await expect(signIn('budi@example.com')).resolves.toBeInstanceOf(Headers)
@@ -42,6 +43,7 @@ describe('password links', () => {
     const invite = await createPasswordLink({
       userId: user.id,
       purpose: 'invite',
+      actor: SYSTEM,
       now: fourDaysAgo,
     })
     await expect(setPassword(tokenFrom(invite.url), 'siti@example.com')).rejects.toMatchObject(
@@ -49,7 +51,12 @@ describe('password links', () => {
     )
 
     const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000)
-    const reset = await createPasswordLink({ userId: user.id, purpose: 'reset', now: twoHoursAgo })
+    const reset = await createPasswordLink({
+      userId: user.id,
+      purpose: 'reset',
+      actor: SYSTEM,
+      now: twoHoursAgo,
+    })
     await expect(setPassword(tokenFrom(reset.url), 'siti@example.com')).rejects.toMatchObject(
       authError('INVALID_TOKEN'),
     )
@@ -57,8 +64,8 @@ describe('password links', () => {
 
   it('revokes the previous link when a new one is created', async () => {
     const user = await createUser('made@example.com')
-    const first = await createPasswordLink({ userId: user.id, purpose: 'invite' })
-    const second = await createPasswordLink({ userId: user.id, purpose: 'reset' })
+    const first = await createPasswordLink({ userId: user.id, purpose: 'invite', actor: SYSTEM })
+    const second = await createPasswordLink({ userId: user.id, purpose: 'reset', actor: SYSTEM })
 
     await expect(setPassword(tokenFrom(first.url), 'made@example.com')).rejects.toMatchObject(
       authError('INVALID_TOKEN'),
@@ -68,7 +75,7 @@ describe('password links', () => {
 
   it('refuses anything that is not a derived key and stores no credential', async () => {
     const user = await createUser('nur@example.com')
-    const { url } = await createPasswordLink({ userId: user.id, purpose: 'invite' })
+    const { url } = await createPasswordLink({ userId: user.id, purpose: 'invite', actor: SYSTEM })
     const token = tokenFrom(url)
 
     // A short raw password and a 64-char passphrase (right length, wrong format).
@@ -86,8 +93,8 @@ describe('password links', () => {
   it("does not revoke other users' links", async () => {
     const a = await createUser('lina@example.com')
     const b = await createUser('joko@example.com')
-    const linkA = await createPasswordLink({ userId: a.id, purpose: 'invite' })
-    await createPasswordLink({ userId: b.id, purpose: 'invite' })
+    const linkA = await createPasswordLink({ userId: a.id, purpose: 'invite', actor: SYSTEM })
+    await createPasswordLink({ userId: b.id, purpose: 'invite', actor: SYSTEM })
 
     await expect(setPassword(tokenFrom(linkA.url), 'lina@example.com')).resolves.toBeDefined()
   })
@@ -177,7 +184,7 @@ describe('server-side guards', () => {
 describe('findPasswordLinkEmail', () => {
   it('returns the account email only for a valid, unexpired link', async () => {
     const user = await createUser('wulan@example.com')
-    const { url } = await createPasswordLink({ userId: user.id, purpose: 'invite' })
+    const { url } = await createPasswordLink({ userId: user.id, purpose: 'invite', actor: SYSTEM })
     const token = tokenFrom(url)
 
     expect(await findPasswordLinkEmail(token)).toBe('wulan@example.com')

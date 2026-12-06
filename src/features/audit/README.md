@@ -1,6 +1,13 @@
 # audit
 
-Audit log entries for critical changes (admin actions, publish/unpublish, suspension, account status). Append-only; other features record entries through this feature.
+Append-only log of critical changes (admin actions, publish/unpublish, suspension, account status). Other features record entries through this feature; UI never writes audit entries.
+
+- **Write:** `recordAudit(entry)` after a change that cannot share a batch (e.g. Better Auth writes; if it throws, let the request fail). For your own Drizzle writes, put `auditInsert(entry)` in the same `db.batch([...])` so the change and its entry commit together.
+- **Actions:** add new names to `AUDIT_ACTIONS` in `audit.schema.ts` (append-only), e.g. `invitation.published`.
+- **Metadata:** non-secret context only. Keys that look like tokens, URLs/links, passwords, keys, emails, cookies or sessions are rejected. Never log personal data.
+- **Append-only:** database triggers (migration `0002_audit_log_append_only`) block UPDATE and DELETE. A retention rule (D11, open) would need a new migration.
+- **Reading:** admin-only view comes in M5; there is no read path yet.
+- **Audited so far:** `auth.first_admin.created` (system), `auth.password_link.created` (actor = admin or system; purpose and expiry only).
 
 ## File anatomy
 
