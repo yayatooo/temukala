@@ -3,6 +3,7 @@ import { useNavigate, useRouter } from '@tanstack/react-router'
 import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { FormField } from '@/shared/components/form-field'
+import { focusFirstInvalidField } from '@/shared/lib/focus-first-invalid-field'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { getCurrentUser } from '../auth.fn'
@@ -10,7 +11,6 @@ import { signInSchema } from '../auth.schema'
 import { authClient } from '../auth-client'
 import { derivePasswordKey } from '../password-key'
 import { ROLES } from '../roles'
-import { focusFirstInvalidField } from './focus-first-invalid-field'
 
 const SIGN_IN_ERRORS: Record<number, string> = {
   401: 'Email atau kata sandi salah.',
