@@ -45,9 +45,9 @@ const eventSchema = z.object({
   date: z.iso.date({ message: 'Tanggal tidak valid.' }),
   /** `HH:mm`, 24-hour, in the event's time zone. */
   startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Jam tidak valid.'),
+  /** `HH:mm`, or empty when the event has no fixed end (the editor clears it to ''). */
   endTime: z
-    .string()
-    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Jam tidak valid.')
+    .union([z.literal(''), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Jam tidak valid.')])
     .optional(),
   timeZone: z.enum(EVENT_TIME_ZONES),
   venueName: text(120),

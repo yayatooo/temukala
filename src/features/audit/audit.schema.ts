@@ -17,6 +17,9 @@ export const AUDIT_ACTIONS = {
   invitationAccessChanged: 'invitation.access_changed',
   mediaUploaded: 'media.uploaded',
   mediaDeleted: 'media.deleted',
+  invitationThemeChanged: 'invitation.theme_changed',
+  invitationSlugChanged: 'invitation.slug_changed',
+  invitationLinkExpiryChanged: 'invitation.link_expiry_changed',
 } as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS]

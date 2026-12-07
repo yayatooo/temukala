@@ -13,3 +13,23 @@ export function getReferencedMediaIds(content: InvitationContent): string[] {
   ]
   return [...new Set(ids.filter((id): id is string => Boolean(id)))]
 }
+
+/**
+ * The same content without any media reference; gallery and music are switched off because
+ * they need media to publish. For content whose media does not exist in this database (the
+ * theme fixtures used by the dev seed and tests).
+ */
+export function withoutMediaReferences(content: InvitationContent): InvitationContent {
+  return {
+    ...content,
+    cover: { ...content.cover, photo: undefined },
+    couple: {
+      partners: [
+        { ...content.couple.partners[0], photo: undefined },
+        { ...content.couple.partners[1], photo: undefined },
+      ],
+    },
+    gallery: { enabled: false, photos: [] },
+    music: { enabled: false },
+  }
+}

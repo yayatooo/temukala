@@ -15,6 +15,7 @@ export const RESERVED_SLUGS = [
   'dashboard',
   'invite',
   'login',
+  'preview',
   'review',
   'themes',
 ] as const

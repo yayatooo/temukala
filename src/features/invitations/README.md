@@ -12,6 +12,7 @@ Wedding invitation records: owner, wedding slug, theme, draft content and the pu
 - **Route:** `src/routes/$weddingSlug.tsx` renders the theme from the snapshot (media empty until M6), sends `Cache-Control: no-store` and `robots: noindex`, OG = couple names + date only.
 - **Dev seed:** `dev-seed.ts` creates one sample per public state (runbook §3d).
 - **Decisions:** ADR drafts *public invitation availability* and *wedding slug policy* (provisional until ADR 0002/0005 are imported).
+- **Customer editor (M7):** `getEditorState`, `saveDraft` (revision check → `draft_conflict`; media must be the invitation's own ready media of the right kind → `media_invalid`), `changeTheme` (content untouched), `changeSlug` (before the first publish), `setLinkExpiryDays`, `getDraftPreview`. All find the invitation through the signed-in owner. UI: `components/editor/*` (one TanStack Form split with `withForm`, debounced autosave via `useMutation`), `/dashboard`, `/dashboard/editor`, `/preview`.
 
 ## File anatomy
 

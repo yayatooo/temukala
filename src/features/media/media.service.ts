@@ -13,7 +13,7 @@ import { AwsClient } from 'aws4fetch'
 import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm'
 import { AUDIT_ACTIONS } from '@/features/audit/audit.schema'
 import { auditInsert } from '@/features/audit/audit.service'
-import { parseStoredContent } from '@/features/content/content.schema'
+import { type InvitationContent, parseStoredContent } from '@/features/content/content.schema'
 import { getReferencedMediaIds } from '@/features/content/content-media'
 import { invitation } from '@/features/invitations/invitations.table'
 import { getDb } from '@/server/db'
@@ -468,4 +468,39 @@ export async function serveMedia(request: Request, publicPath: string) {
   }
   headers.set('content-length', String(object.size))
   return new Response(object.body, { status: 200, headers })
+}
+
+/**
+ * Editor (M7): media ids in `content` that this invitation may not use: unknown, another
+ * customer's, not ready, or the wrong kind (a photo slot needs an image, music needs audio).
+ */
+export async function findUnusableMediaRefs(input: {
+  invitationId: string
+  content: InvitationContent
+}): Promise<string[]> {
+  // Each slot with the kind it needs (the same id may sit in two slots with different needs).
+  const content = input.content
+  const slots: { id: string; kind: 'image' | 'audio' }[] = [
+    ...getReferencedMediaIds({ ...content, music: { enabled: false } }).map((id) => ({
+      id,
+      kind: 'image' as const,
+    })),
+    ...(content.music.track ? [{ id: content.music.track.mediaId, kind: 'audio' as const }] : []),
+  ]
+  if (slots.length === 0) return []
+
+  const rows = await getDb()
+    .select({ id: media.id, kind: media.kind })
+    .from(media)
+    .where(
+      and(
+        eq(media.invitationId, input.invitationId),
+        eq(media.status, 'ready'),
+        inArray(media.id, [...new Set(slots.map((slot) => slot.id))]),
+      ),
+    )
+  const kindOf = new Map(rows.map((row) => [row.id, row.kind]))
+  return [
+    ...new Set(slots.filter((slot) => kindOf.get(slot.id) !== slot.kind).map((slot) => slot.id)),
+  ]
 }

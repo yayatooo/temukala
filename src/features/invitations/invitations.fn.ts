@@ -2,11 +2,25 @@ import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeaders } from '@tanstack/react-start/server'
 import { resolveInvitationMedia } from '@/features/media/media.service'
 import { requireCustomer } from '@/server/auth-guard'
-import { invitationIdSchema, publicSlugSchema } from './invitations.schema'
+import { env } from '@/server/env'
 import {
+  changeSlugSchema,
+  changeThemeSchema,
+  invitationIdSchema,
+  publicSlugSchema,
+  saveDraftSchema,
+  setLinkExpirySchema,
+} from './invitations.schema'
+import {
+  changeSlug,
+  changeTheme,
+  getDraftPreview,
+  getEditorState,
   getPublicInvitationBySlug,
   InvitationError,
   publishInvitation,
+  saveDraft,
+  setLinkExpiryDays,
   unpublishInvitation,
 } from './invitations.service'
 
@@ -59,3 +73,79 @@ export const unpublishInvitationFn = createServerFn({ method: 'POST' })
       throw error
     }
   })
+
+// ---------------------------------------------------------------------------------------
+// Customer editor (M7): always the signed-in customer's own invitation.
+// ---------------------------------------------------------------------------------------
+
+type ActionResult<T extends object> =
+  | ({ ok: true } & T)
+  | { ok: false; code: InvitationError['code']; issues: string[] }
+
+/** Expected refusals become a typed result the UI can show; anything else stays an error. */
+async function runAction<T extends object>(action: () => Promise<T>): Promise<ActionResult<T>> {
+  try {
+    return { ok: true, ...(await action()) }
+  } catch (error) {
+    if (error instanceof InvitationError) {
+      return { ok: false, code: error.code, issues: error.issues }
+    }
+    throw error
+  }
+}
+
+export const getEditorStateFn = createServerFn({ method: 'GET' }).handler(async () => {
+  const customer = await requireCustomer(getRequestHeaders())
+  return runAction(async () => {
+    const state = await getEditorState({ ownerId: customer.id, now: new Date() })
+    // Built on the server: the browser origin is not known while rendering on the server.
+    return { ...state, publicUrl: `${env.BETTER_AUTH_URL}/${state.slug}` }
+  })
+})
+
+export const saveDraftFn = createServerFn({ method: 'POST' })
+  .validator(saveDraftSchema)
+  .handler(async ({ data }) => {
+    const customer = await requireCustomer(getRequestHeaders())
+    return runAction(() => saveDraft({ ownerId: customer.id, ...data }))
+  })
+
+export const changeThemeFn = createServerFn({ method: 'POST' })
+  .validator(changeThemeSchema)
+  .handler(async ({ data }) => {
+    const customer = await requireCustomer(getRequestHeaders())
+    return runAction(async () => {
+      await changeTheme({ ownerId: customer.id, themeId: data.themeId })
+      return {}
+    })
+  })
+
+export const changeSlugFn = createServerFn({ method: 'POST' })
+  .validator(changeSlugSchema)
+  .handler(async ({ data }) => {
+    const customer = await requireCustomer(getRequestHeaders())
+    return runAction(async () => {
+      await changeSlug({ ownerId: customer.id, slug: data.slug })
+      return {}
+    })
+  })
+
+export const setLinkExpiryFn = createServerFn({ method: 'POST' })
+  .validator(setLinkExpirySchema)
+  .handler(async ({ data }) => {
+    const customer = await requireCustomer(getRequestHeaders())
+    return runAction(async () => {
+      await setLinkExpiryDays({ ownerId: customer.id, days: data.days, now: new Date() })
+      return {}
+    })
+  })
+
+/** The draft rendered like the public page, for the owner only. */
+export const getDraftPreviewFn = createServerFn({ method: 'GET' }).handler(async () => {
+  const customer = await requireCustomer(getRequestHeaders())
+  return runAction(async () => {
+    const { invitationId, ...preview } = await getDraftPreview({ ownerId: customer.id })
+    const media = await resolveInvitationMedia({ invitationId, content: preview.content })
+    return { ...preview, media }
+  })
+})
