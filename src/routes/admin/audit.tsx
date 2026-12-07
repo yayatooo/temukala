@@ -38,13 +38,14 @@ function AuditPage() {
         action={action}
         onChange={(filters) => void navigate({ to: '/admin/audit', search: filters })}
       />
-      {q || action ? (
-        <p className="sr-only" aria-live="polite">
-          {entries.length > 0
+      {/* Always mounted, so a screen reader announces the text when a search changes it. */}
+      <p className="sr-only" aria-live="polite">
+        {(q || action) && page === 1
+          ? entries.length > 0
             ? `${entries.length}${hasMore ? '+' : ''} catatan ditemukan.`
-            : 'Tidak ada catatan yang cocok.'}
-        </p>
-      ) : null}
+            : 'Tidak ada catatan yang cocok.'
+          : ''}
+      </p>
       <AuditTable entries={entries} page={page} filtered={Boolean(q || action)} />
       {page > 1 || hasMore ? (
         <nav aria-label="Halaman audit log" className="flex items-center justify-between gap-3">
