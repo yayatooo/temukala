@@ -1,6 +1,6 @@
 # M5a — Onboarding customer yang bisa di-retry (idempotent)
 
-- **Status:** In progress (implementasi selesai, menunggu review + UAT) · branch `feat/m5a-onboarding-idempotent`
+- **Status:** ✅ Done (Yato UAT passed 2026-12-07)
 - **Lane:** A (serial, sebelum M6)
 - **Depends on:** M5 merged (`main` = `fe168d1` atau setelahnya)
 - **Blocks:** M6 Media
@@ -166,13 +166,13 @@ Semua di level service, Vitest runtime Workers, D1 nyata. Pakai email/slug unik 
 
 ## 6. Done when
 
-- [ ] Semua T1–T14 hijau, stress run shuffle tanpa flaky.
-- [ ] Mutation check: menghapus cek `createdInThisRequest` atau salah satu kondisi orphan (role/banned/password/invitation) membuat minimal satu test gagal.
-- [ ] Tidak ada migration baru (atau, jika ternyata perlu, sudah didiskusikan dan ada ADR).
-- [ ] `verify.sh` hijau (lint, typecheck, test, build, migrate) dengan bukti terikat HEAD SHA.
-- [ ] Review agent (bukan penulis) tanpa temuan blocking.
-- [ ] ADR baru + README feature diperbarui.
-- [ ] **UAT Yato** (desktop + HP):
+- [x] Semua T1–T14 hijau, stress run shuffle tanpa flaky.
+- [x] Mutation check: menghapus cek `createdInThisRequest` atau salah satu kondisi orphan (role/banned/password/invitation) membuat minimal satu test gagal.
+- [x] Tidak ada migration baru (atau, jika ternyata perlu, sudah didiskusikan dan ada ADR).
+- [x] `verify.sh` hijau (lint, typecheck, test, build, migrate) dengan bukti terikat HEAD SHA.
+- [x] Review agent (bukan penulis) tanpa temuan blocking.
+- [x] ADR baru + README feature diperbarui.
+- [x] **UAT Yato** (desktop + HP):
   1. Onboarding normal masih berjalan, link tampil sekali.
   2. Buat orphan di local (create user customer tanpa invitation lewat script/seed), lalu onboarding dengan email itu → toast "dilanjutkan", customer muncul lengkap di daftar.
   3. Klik submit dua kali cepat → hanya satu customer/undangan, tidak ada error 500.
@@ -209,4 +209,4 @@ Semua di level service, Vitest runtime Workers, D1 nyata. Pakai email/slug unik 
   - Dokumen task ini dipindah dari `docs/decision/0013-…` ke checkpoints (keputusan Yato), supaya nomor ADR 0013 dipakai ADR yang sebenarnya.
   - Bukti: 104 test hijau, mutation 8/8 mati, stress 20/20 shuffle.
 - 2026-12-07 — **Re-review** (request changes, 1 medium) → diperbaiki: celah cermin. Request B sudah mengklasifikasi email, lalu A selesai sebelum B mengecek slug, sehingga B dulu mendapat "slug dipakai". Sekarang pre-check slug yang gagal mengklasifikasi ulang email (`email_onboarded` kalau sudah ter-onboard). Interleaving ini dites **deterministik** (`customers.onboarding-window.test.ts`: mock `isSlugTaken` menjalankan request A tepat di titik itu). Pemetaan FK hanya di jalur resume; T15 memastikan error-nya memang FK.
-
+- 2026-12-07 — Re-review approve; gate strict hijau di `163f5d1` (106 test, worktree bersih); **UAT Yato lolos**; merge ke `main`.
