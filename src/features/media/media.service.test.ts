@@ -56,6 +56,9 @@ async function customerWithInvitation(email: string, content?: InvitationContent
 const image = (size = 1000) =>
   ({ kind: 'image', mime: 'image/jpeg', size, width: 1600, height: 1200 }) as const
 
+/** `media/images/x.jpg` → `images/x.jpg`, the part of the public URL after /api/media/. */
+const pathOf = (key: string) => key.replace(/^media\//, '')
+
 /** What the browser does with the presigned URL: put the bytes into the bucket. */
 async function uploadAs(mediaId: string, bytes: Uint8Array) {
   const [row] = await getDb().select().from(media).where(eq(media.id, mediaId))
@@ -77,7 +80,7 @@ describe('upload', () => {
     const requested = await requestUpload({ ownerId, upload: image(), now: NOW })
     const url = new URL(requested.uploadUrl)
     expect(url.origin).toBe('https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com')
-    expect(url.pathname).toMatch(/^\/temukala-media-test\/[0-9a-f]{32}\.jpg$/)
+    expect(url.pathname).toMatch(/^\/temukala-media-test\/media\/images\/[0-9a-f]{32}\.jpg$/)
     expect(url.searchParams.get('X-Amz-Expires')).toBe('300')
     expect(url.searchParams.get('X-Amz-Credential')).toContain('test-access-key-id')
     expect(url.searchParams.get('X-Amz-Signature')).toMatch(/^[0-9a-f]{64}$/)
@@ -192,7 +195,7 @@ describe('quota (pending uploads count too)', () => {
       .values({
         id: 'besar',
         invitationId: other.invitationId,
-        key: `${'a'.repeat(32)}.jpg`,
+        key: `media/images/${'a'.repeat(32)}.jpg`,
         kind: 'image',
         mime: 'image/jpeg',
         size: MEDIA_LIMITS.totalBytes - 500,
@@ -257,7 +260,7 @@ describe('tenant isolation', () => {
 
     expect(Object.keys(resolved)).toEqual([own.mediaId])
     expect(resolved[own.mediaId]).toMatchObject({
-      url: `/api/media/${own.key}`,
+      url: `/api/media/${pathOf(own.key)}`,
       width: 1600,
       height: 1200,
     })
@@ -319,7 +322,10 @@ describe('serving /api/media/<key>', () => {
     const { mediaId, key } = await uploadImage(ownerId, JPEG, 1000)
     await confirmUpload({ ownerId, mediaId, now: NOW })
 
-    const full = await serveMedia(new Request(`http://localhost/media/${key}`), key)
+    const full = await serveMedia(
+      new Request(`http://localhost/api/media/${pathOf(key)}`),
+      pathOf(key),
+    )
     expect(full.status).toBe(200)
     expect(full.headers.get('content-type')).toBe('image/jpeg')
     expect(full.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
@@ -327,8 +333,10 @@ describe('serving /api/media/<key>', () => {
     expect((await full.arrayBuffer()).byteLength).toBe(1000)
 
     const partial = await serveMedia(
-      new Request(`http://localhost/media/${key}`, { headers: { range: 'bytes=0-99' } }),
-      key,
+      new Request(`http://localhost/api/media/${pathOf(key)}`, {
+        headers: { range: 'bytes=0-99' },
+      }),
+      pathOf(key),
     )
     expect(partial.status).toBe(206)
     expect(partial.headers.get('content-range')).toBe('bytes 0-99/1000')
@@ -339,8 +347,9 @@ describe('serving /api/media/<key>', () => {
     const { ownerId } = await customerWithInvitation('sajikan-tidak@example.com')
     const pending = await uploadImage(ownerId)
 
-    for (const key of [pending.key, `${'b'.repeat(32)}.jpg`, '../rahasia', 'x.html']) {
-      const response = await serveMedia(new Request(`http://localhost/media/${key}`), key)
+    const unknown = `images/${'b'.repeat(32)}.jpg`
+    for (const path of [pathOf(pending.key), unknown, pending.key, '../rahasia', 'images/x.html']) {
+      const response = await serveMedia(new Request(`http://localhost/api/media/${path}`), path)
       expect(response.status).toBe(404)
     }
   })
@@ -353,11 +362,14 @@ describe('attacks on the upload URL and the upload window', () => {
     await confirmUpload({ ownerId, mediaId, now: NOW })
 
     await env.MEDIA.put(key, fileOf(PNG, 5000))
-    const url = `http://localhost/api/media/${key}`
+    const url = `http://localhost/api/media/${pathOf(key)}`
 
-    expect((await serveMedia(new Request(url), key)).status).toBe(404)
+    expect((await serveMedia(new Request(url), pathOf(key))).status).toBe(404)
     // Also not as a part of the file.
-    const part = await serveMedia(new Request(url, { headers: { range: 'bytes=0-9' } }), key)
+    const part = await serveMedia(
+      new Request(url, { headers: { range: 'bytes=0-9' } }),
+      pathOf(key),
+    )
     expect(part.status).toBe(404)
   })
 
@@ -389,7 +401,10 @@ describe('attacks on the upload URL and the upload window', () => {
     const { mediaId, key } = await uploadImage(ownerId, JPEG, 1000)
     await confirmUpload({ ownerId, mediaId, now: NOW })
     const get = (range: string) =>
-      serveMedia(new Request(`http://localhost/api/media/${key}`, { headers: { range } }), key)
+      serveMedia(
+        new Request(`http://localhost/api/media/${pathOf(key)}`, { headers: { range } }),
+        pathOf(key),
+      )
 
     for (const [range, contentRange, length] of [
       ['bytes=-100', 'bytes 900-999/1000', 100],
@@ -454,5 +469,22 @@ describe('readR2SigningConfig', () => {
     ['a missing bucket', { R2_BUCKET_NAME: ' ' }, 'R2_BUCKET_NAME is missing'],
   ])('refuses %s with a message naming the variable', (_label, change, message) => {
     expect(() => readR2SigningConfig({ ...valid, ...change })).toThrow(message)
+  })
+})
+
+describe('bucket layout', () => {
+  it('stores photos under media/images/ and music under media/audio/, with random names', async () => {
+    const { ownerId } = await customerWithInvitation('tata-letak@example.com')
+    const photo = await requestUpload({ ownerId, upload: image(), now: NOW })
+    const music = await requestUpload({
+      ownerId,
+      upload: { kind: 'audio', mime: 'audio/mpeg', size: 1000, rightsConfirmed: true },
+      now: NOW,
+    })
+    const keys = await getDb().select({ id: media.id, key: media.key }).from(media)
+    const keyOf = (id: string) => keys.find((row) => row.id === id)?.key
+
+    expect(keyOf(photo.mediaId)).toMatch(/^media\/images\/[0-9a-f]{32}\.jpg$/)
+    expect(keyOf(music.mediaId)).toMatch(/^media\/audio\/[0-9a-f]{32}\.mp3$/)
   })
 })

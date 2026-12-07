@@ -18,7 +18,8 @@ Customers upload photos and background music (PRD CUS-08). Files live in R2, nev
 - **Photos** are resized in the browser (longest side 2048 px) and encoded as WebP (JPEG where the browser cannot encode WebP).
 - **Limits per invitation (pilot):** 40 photos ≤ 2 MB each, 1 MP3 ≤ 10 MB, 100 MB in total.
 - **Music:** customers may upload their own MP3 after confirming they have the right to use it; the time is stored and the upload audited. Licensing remains the customer's responsibility.
-- **Serving:** `GET /api/media/<key>` through the Worker, only for `ready` media, with the stored MIME type, `nosniff`, Range support, and `Cache-Control: public, max-age=31536000, immutable`. Keys are random 128-bit values and never reused.
+- **Bucket layout:** one folder per module, then per kind, then a random name: `media/images/<32 hex>.webp|jpg`, `media/audio/<32 hex>.mp3` (Yato). No customer names or ids in keys.
+- **Serving:** `GET /api/media/images/<name>` / `/api/media/audio/<name>` through the Worker, only for `ready` media, with the stored MIME type, `nosniff`, Range support, and `Cache-Control: public, max-age=31536000, immutable`. Keys are random 128-bit values and never reused.
 - **Public page:** only ready media of the same invitation that the published snapshot references is resolved; a reference to another customer's media resolves to nothing.
 - **Delete** is refused while the draft or the published snapshot references the file; the row goes first (with its audit entry), then the object.
 - **Local development** uses the real dev bucket as a remote binding (`preview_bucket_name`, `remote: true`), because uploads land in R2, not in Miniflare. Tests stay fully local.

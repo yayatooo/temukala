@@ -12,7 +12,7 @@ export const media = sqliteTable(
     invitationId: text('invitation_id')
       .notNull()
       .references(() => invitation.id, { onDelete: 'restrict' }),
-    /** R2 object key, random and unguessable; also the public path `/api/media/<key>`. */
+    /** R2 object key `media/<images|audio>/<random>.<ext>`; unguessable, never personal data. */
     key: text('key').notNull().unique(),
     kind: text('kind', { enum: ['image', 'audio'] }).notNull(),
     mime: text('mime').notNull(),

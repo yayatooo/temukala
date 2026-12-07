@@ -92,10 +92,17 @@ function referencedIds(own: { draftContent: unknown; publishedContent: unknown }
 // Upload
 // ---------------------------------------------------------------------------------------
 
-function newObjectKey(mime: string) {
+/**
+ * Bucket layout (Yato, 2026-12-07): one folder per module, then per kind, then a random name:
+ * `media/images/<32 hex>.webp`, `media/audio/<32 hex>.mp3`. Never a customer name or id.
+ */
+const KEY_PREFIX = 'media/'
+const KIND_FOLDER = { image: 'images', audio: 'audio' } as const
+
+function newObjectKey(kind: keyof typeof KIND_FOLDER, mime: string) {
   const bytes = crypto.getRandomValues(new Uint8Array(16))
   const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
-  return `${hex}.${EXTENSION[mime] ?? 'bin'}`
+  return `${KEY_PREFIX}${KIND_FOLDER[kind]}/${hex}.${EXTENSION[mime] ?? 'bin'}`
 }
 
 /**
@@ -205,7 +212,7 @@ export async function requestUpload(input: {
   await checkQuota(own.id, input.upload)
 
   const id = crypto.randomUUID()
-  const key = newObjectKey(input.upload.mime)
+  const key = newObjectKey(input.upload.kind, input.upload.mime)
   await getDb()
     .insert(media)
     .values({
@@ -284,8 +291,9 @@ export async function confirmUpload(input: { ownerId: string; mediaId: string; n
 // Library and delete
 // ---------------------------------------------------------------------------------------
 
+/** Public URL of a stored object: `/api/media/images/<name>` (the module folder is implied). */
 export function mediaUrl(key: string) {
-  return `/api/media/${key}`
+  return `/api/media/${key.slice(KEY_PREFIX.length)}`
 }
 
 function toLibraryItem(row: Media, inUse: boolean) {
@@ -381,7 +389,8 @@ export async function resolveInvitationMedia(input: {
   )
 }
 
-const KEY_PATTERN = /^[0-9a-f]{32}\.(webp|jpg|mp3)$/
+// The part of a media URL after /api/media/; the object key is KEY_PREFIX + this.
+const PUBLIC_PATH_PATTERN = /^(images\/[0-9a-f]{32}\.(webp|jpg)|audio\/[0-9a-f]{32}\.mp3)$/
 
 const notFound = () =>
   new Response('Tidak ditemukan', { status: 404, headers: { 'cache-control': 'no-store' } })
@@ -416,12 +425,13 @@ export function parseByteRange(
 }
 
 /**
- * GET /api/media/<key>. Only ready media, and only the exact object that passed the checks
+ * GET /api/media/<images|audio>/<name>. Only ready media, and only the exact object that passed the checks
  * (pinned etag). Keys are random and never change, so the response may be cached forever
  * (ADR: media uploads). Supports one byte range for audio seeking.
  */
-export async function serveMedia(request: Request, key: string) {
-  if (!KEY_PATTERN.test(key)) return notFound()
+export async function serveMedia(request: Request, publicPath: string) {
+  if (!PUBLIC_PATH_PATTERN.test(publicPath)) return notFound()
+  const key = `${KEY_PREFIX}${publicPath}`
   const [row] = await getDb()
     .select({ mime: media.mime, etag: media.etag, size: media.size })
     .from(media)

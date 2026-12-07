@@ -8,7 +8,8 @@ Customer photos and background music on R2 (binding `MEDIA`); binaries never go 
 - **Ownership:** every query is scoped to the customer's invitation; another customer's media is `not_found`.
 - **Delete:** refused while the draft or published snapshot references the file (`getReferencedMediaIds` in `features/content`).
 - **Public page:** `resolveInvitationMedia` returns only ready media of that invitation referenced by the content.
-- **Serving:** `GET /api/media/<key>` (`serveMedia`): ready media only, stored MIME, `nosniff`, Range, immutable cache.
+- **Bucket layout:** `media/images/<random>.webp|jpg`, `media/audio/<random>.mp3` (folder per module, then kind).
+- **Serving:** `GET /api/media/images/<name>` or `/api/media/audio/<name>` (`serveMedia`): ready media only, stored MIME, `nosniff`, Range, immutable cache.
 - **UI:** `/dashboard/media` (library: upload, preview, delete). Choosing photos for cover/couple/gallery happens in the editor (M7).
 - **Setup:** dev bucket, CORS, API token and `wrangler login`: `docs/runbook.md` §3e.
 
