@@ -79,12 +79,14 @@ describe('upload', () => {
     expect(url.searchParams.get('X-Amz-Expires')).toBe('300')
     expect(url.searchParams.get('X-Amz-Credential')).toContain('test-access-key-id')
     expect(url.searchParams.get('X-Amz-Signature')).toMatch(/^[0-9a-f]{64}$/)
+    // R2 itself refuses a different type or size: both are part of the signature.
+    expect(url.searchParams.get('X-Amz-SignedHeaders')).toBe('content-length;content-type;host')
 
     await uploadAs(requested.mediaId, fileOf(JPEG, 1000))
     const item = await confirmUpload({ ownerId, mediaId: requested.mediaId, now: NOW })
 
     expect(item).toMatchObject({ kind: 'image', width: 1600, height: 1200, inUse: false })
-    expect((await listMedia({ ownerId })).items.map((entry) => entry.id)).toEqual([
+    expect((await listMedia({ ownerId, now: NOW })).items.map((entry) => entry.id)).toEqual([
       requested.mediaId,
     ])
     const audits = await getDb()
@@ -227,7 +229,7 @@ describe('tenant isolation', () => {
       code: 'not_found',
     })
     await confirmUpload({ ownerId: a.ownerId, mediaId, now: NOW })
-    expect((await listMedia({ ownerId: b.ownerId })).items).toEqual([])
+    expect((await listMedia({ ownerId: b.ownerId, now: NOW })).items).toEqual([])
     expect(await getDb().select().from(media).where(eq(media.id, mediaId))).toHaveLength(1)
   })
 
@@ -293,7 +295,7 @@ describe('delete', () => {
     await expect(deleteMedia({ ownerId, mediaId: photo.mediaId })).rejects.toMatchObject({
       code: 'in_use',
     })
-    expect((await listMedia({ ownerId })).items[0]?.inUse).toBe(true)
+    expect((await listMedia({ ownerId, now: NOW })).items[0]?.inUse).toBe(true)
   })
 
   it('deletes unused media: row, object and an audit entry', async () => {
@@ -339,5 +341,56 @@ describe('serving /api/media/<key>', () => {
       const response = await serveMedia(new Request(`http://localhost/media/${key}`), key)
       expect(response.status).toBe(404)
     }
+  })
+})
+
+describe('attacks on the upload URL and the upload window', () => {
+  it('never serves an object replaced after confirmation (reusing the upload URL)', async () => {
+    const { ownerId } = await customerWithInvitation('timpa@example.com')
+    const { mediaId, key } = await uploadImage(ownerId)
+    await confirmUpload({ ownerId, mediaId, now: NOW })
+
+    await env.MEDIA.put(key, fileOf(PNG, 5000))
+    const response = await serveMedia(new Request(`http://localhost/api/media/${key}`), key)
+
+    expect(response.status).toBe(404)
+  })
+
+  it('refuses to confirm an expired upload and removes it', async () => {
+    const { ownerId } = await customerWithInvitation('kedaluwarsa@example.com')
+    const { mediaId, key } = await uploadImage(ownerId)
+    const later = new Date(NOW.getTime() + STALE_PENDING_MS + 1)
+
+    await expect(confirmUpload({ ownerId, mediaId, now: later })).rejects.toMatchObject({
+      code: 'upload_expired',
+    })
+    expect(await env.MEDIA.head(key)).toBeNull()
+  })
+
+  it('also removes abandoned uploads when the customer opens their media', async () => {
+    const { ownerId } = await customerWithInvitation('buka-media@example.com')
+    const abandoned = await uploadImage(ownerId)
+
+    await listMedia({ ownerId, now: new Date(NOW.getTime() + STALE_PENDING_MS + 1) })
+
+    expect(await getDb().select().from(media).where(eq(media.id, abandoned.mediaId))).toHaveLength(
+      0,
+    )
+    expect(await env.MEDIA.head(abandoned.key)).toBeNull()
+  })
+
+  it('serves suffix and open-ended ranges, and never a 206 for the whole file', async () => {
+    const { ownerId } = await customerWithInvitation('rentang@example.com')
+    const { mediaId, key } = await uploadImage(ownerId, JPEG, 1000)
+    await confirmUpload({ ownerId, mediaId, now: NOW })
+    const get = (range: string) =>
+      serveMedia(new Request(`http://localhost/api/media/${key}`, { headers: { range } }), key)
+
+    expect((await get('bytes=-100')).headers.get('content-range')).toBe('bytes 900-999/1000')
+    expect((await get('bytes=100-')).headers.get('content-range')).toBe('bytes 100-999/1000')
+    const whole = await get('bytes=0-')
+    expect(whole.status).toBe(200)
+    const impossible = await get('bytes=5000-6000')
+    expect([200, 416]).toContain(impossible.status)
   })
 })

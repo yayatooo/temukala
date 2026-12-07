@@ -14,6 +14,12 @@ import {
 
 const DEFAULT_ERROR_MESSAGE = 'Perubahan belum tersimpan. Periksa koneksi, lalu coba lagi.'
 
+/**
+ * Throw this from `onConfirm` when the server refused the action with a reason the user
+ * should read (e.g. "Media ini masih dipakai"). Any other error shows `errorMessage`.
+ */
+export class ConfirmActionError extends Error {}
+
 type ConfirmDialogProps = {
   /** The element that opens the dialog. Omit it when the dialog is controlled (e.g. opened from a menu item). */
   trigger?: ReactNode
@@ -48,7 +54,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
   const [pending, setPending] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
   const open = openProp ?? uncontrolledOpen
 
   function setOpen(nextOpen: boolean) {
@@ -59,18 +65,18 @@ export function ConfirmDialog({
   function handleOpenChange(nextOpen: boolean) {
     if (pending) return
     setOpen(nextOpen)
-    if (!nextOpen) setFailed(false)
+    if (!nextOpen) setFailure(null)
   }
 
   async function handleConfirm() {
     if (pending) return
     setPending(true)
-    setFailed(false)
+    setFailure(null)
     try {
       await onConfirm()
       setOpen(false)
-    } catch {
-      setFailed(true)
+    } catch (error) {
+      setFailure(error instanceof ConfirmActionError ? error.message : errorMessage)
     } finally {
       setPending(false)
     }
@@ -84,9 +90,9 @@ export function ConfirmDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        {failed ? (
+        {failure ? (
           <p role="alert" className="text-sm text-destructive">
-            {errorMessage}
+            {failure}
           </p>
         ) : null}
         <DialogFooter>

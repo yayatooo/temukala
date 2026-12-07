@@ -24,6 +24,11 @@ export const media = sqliteTable(
     status: text('status', { enum: ['pending', 'ready'] })
       .notNull()
       .default('pending'),
+    /**
+     * R2 etag of the object that passed the checks. Only that exact object is served: a later
+     * PUT to the same key (e.g. reusing the upload URL) never is.
+     */
+    etag: text('etag'),
     /** Audio only: when the customer confirmed they may use this music. */
     rightsConfirmedAt: integer('rights_confirmed_at', { mode: 'timestamp_ms' }),
     createdAt: integer('created_at', { mode: 'timestamp_ms' })

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "8365159c-3a97-4a0c-b187-8fb66dff8c53",
+  "id": "6e2b1ace-641b-477c-9b89-d040b2af18c5",
   "prevId": "9239cde2-6f7d-46ea-af2f-4f6f4e92de27",
   "tables": {
     "audit_log": {
@@ -719,6 +719,13 @@
           "notNull": true,
           "autoincrement": false,
           "default": "'pending'"
+        },
+        "etag": {
+          "name": "etag",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         },
         "rights_confirmed_at": {
           "name": "rights_confirmed_at",

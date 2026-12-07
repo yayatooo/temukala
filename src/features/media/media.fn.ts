@@ -22,7 +22,7 @@ async function runAction<T extends object>(
 
 export const listMediaFn = createServerFn({ method: 'GET' }).handler(async () => {
   const customer = await requireCustomer(getRequestHeaders())
-  return runAction(() => listMedia({ ownerId: customer.id }))
+  return runAction(() => listMedia({ ownerId: customer.id, now: new Date() }))
 })
 
 /** Step 1: a short-lived upload URL for one file. */

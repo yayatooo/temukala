@@ -1,8 +1,9 @@
 import { useRouter } from '@tanstack/react-router'
+import { cn } from 'cn'
 import { ImagePlus, Loader2, Music, Trash2 } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { ConfirmDialog } from '@/shared/components/confirm-dialog'
+import { ConfirmActionError, ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { EmptyState } from '@/shared/components/empty-state'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -16,22 +17,38 @@ import { MEDIA_ERRORS, uploadMedia } from './upload-media'
 type Library = Extract<Awaited<ReturnType<typeof listMediaFn>>, { ok: true }>
 type MediaItem = Library['items'][number]
 
-/** A photo being uploaded: local preview until the real file is ready. */
-type PendingPhoto = { clientId: string; previewUrl: string; name: string; error?: string }
+/** A photo being uploaded: local preview until the real file is ready; kept for a retry. */
+type PendingPhoto = {
+  clientId: string
+  file: File
+  previewUrl: string
+  error?: string
+}
 
 const MB = 1024 * 1024
 const formatMb = (bytes: number) =>
   `${(bytes / MB).toLocaleString('id-ID', { maximumFractionDigits: 1 })} MB`
+
+// The file input is visually hidden behind a label styled as a button: show the keyboard focus
+// of the input on that label.
+const FILE_BUTTON_FOCUS =
+  'cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2'
 
 export function MediaLibrary({ library }: { library: Library }) {
   const photos = library.items.filter((item) => item.kind === 'image')
   const tracks = library.items.filter((item) => item.kind === 'audio')
   return (
     <div className="space-y-6">
-      <p className="text-sm text-muted-foreground">
-        {library.usage.images} dari {MEDIA_LIMITS.images} foto · {library.usage.audios} dari{' '}
-        {MEDIA_LIMITS.audios} musik · {formatMb(library.usage.bytes)} dari{' '}
-        {formatMb(MEDIA_LIMITS.totalBytes)} terpakai
+      <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
+        <span className="whitespace-nowrap tabular-nums">
+          {library.usage.images} dari {MEDIA_LIMITS.images} foto
+        </span>
+        <span className="whitespace-nowrap tabular-nums">
+          {library.usage.audios} dari {MEDIA_LIMITS.audios} musik
+        </span>
+        <span className="whitespace-nowrap tabular-nums">
+          {formatMb(library.usage.bytes)} dari {formatMb(MEDIA_LIMITS.totalBytes)} terpakai
+        </span>
       </p>
       <PhotosCard photos={photos} />
       <MusicCard tracks={tracks} />
@@ -44,24 +61,50 @@ function PhotosCard({ photos }: { photos: MediaItem[] }) {
   const inputId = useId()
   const [pending, setPending] = useState<PendingPhoto[]>([])
   const uploading = pending.some((photo) => !photo.error)
+  const atLimit = photos.length + pending.length >= MEDIA_LIMITS.images
 
+  // Syncs with the browser's object URLs: release the previews still shown when leaving the page.
+  const previewUrls = useRef(new Set<string>())
+  useEffect(() => {
+    const urls = previewUrls.current
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url)
+    }
+  }, [])
+
+  function updatePending(clientId: string, change: Partial<PendingPhoto>) {
+    setPending((list) => list.map((p) => (p.clientId === clientId ? { ...p, ...change } : p)))
+  }
+
+  function removePending(clientId: string) {
+    setPending((list) => {
+      const photo = list.find((p) => p.clientId === clientId)
+      if (photo) {
+        URL.revokeObjectURL(photo.previewUrl)
+        previewUrls.current.delete(photo.previewUrl)
+      }
+      return list.filter((p) => p.clientId !== clientId)
+    })
+  }
+
+  /** True when the photo is uploaded and shown from R2. */
   async function uploadPhoto(file: File, clientId: string) {
-    const fail = (error: string) =>
-      setPending((list) => list.map((p) => (p.clientId === clientId ? { ...p, error } : p)))
+    const fail = (error: string) => {
+      updatePending(clientId, { error })
+      return false
+    }
     let prepared: Awaited<ReturnType<typeof prepareImage>>
     try {
       prepared = await prepareImage(file)
     } catch (error) {
-      fail(
+      return fail(
         error instanceof UnsupportedImageError
           ? 'Format foto tidak didukung. Gunakan JPG, PNG, atau WebP.'
           : MEDIA_ERRORS.invalid_file,
       )
-      return
     }
     if (prepared.blob.size > MEDIA_LIMITS.imageBytes) {
-      fail('Foto masih lebih dari 2 MB setelah diperkecil. Gunakan foto lain.')
-      return
+      return fail('Foto masih lebih dari 2 MB setelah diperkecil. Gunakan foto lain.')
     }
     const result = await uploadMedia(
       {
@@ -73,43 +116,43 @@ function PhotosCard({ photos }: { photos: MediaItem[] }) {
       },
       prepared.blob,
     )
-    if (!result.ok) {
-      fail(result.message)
-      return
-    }
+    if (!result.ok) return fail(result.message)
     // Decode the real file before swapping it in, so the tile does not blink.
     const image = new Image()
     image.src = result.item.url
     await image.decode().catch(() => undefined)
     await router.invalidate()
     removePending(clientId)
+    return true
   }
 
-  function removePending(clientId: string) {
-    setPending((list) => {
-      const photo = list.find((p) => p.clientId === clientId)
-      if (photo) URL.revokeObjectURL(photo.previewUrl)
-      return list.filter((p) => p.clientId !== clientId)
-    })
-  }
-
-  async function onFiles(files: FileList | null) {
-    if (!files || files.length === 0) return
-    const queued = Array.from(files, (file) => ({
-      file,
-      clientId: crypto.randomUUID(),
-      previewUrl: URL.createObjectURL(file),
-    }))
-    setPending((list) => [
-      ...list,
-      ...queued.map(({ file, clientId, previewUrl }) => ({
-        clientId,
-        previewUrl,
-        name: file.name,
-      })),
-    ])
+  async function uploadBatch(batch: { file: File; clientId: string }[]) {
+    let uploaded = 0
     // One at a time: the quota is checked per file on the server.
-    for (const { file, clientId } of queued) await uploadPhoto(file, clientId)
+    for (const { file, clientId } of batch) {
+      if (await uploadPhoto(file, clientId)) uploaded += 1
+    }
+    if (uploaded > 0) {
+      toast.success(
+        uploaded === 1 ? 'Foto berhasil diunggah.' : `${uploaded} foto berhasil diunggah.`,
+      )
+    }
+  }
+
+  function onFiles(files: FileList | null) {
+    if (!files || files.length === 0) return
+    const queued = Array.from(files, (file) => {
+      const previewUrl = URL.createObjectURL(file)
+      previewUrls.current.add(previewUrl)
+      return { file, clientId: crypto.randomUUID(), previewUrl }
+    })
+    setPending((list) => [...list, ...queued])
+    void uploadBatch(queued)
+  }
+
+  function retry(photo: PendingPhoto) {
+    updatePending(photo.clientId, { error: undefined })
+    void uploadBatch([photo])
   }
 
   return (
@@ -125,29 +168,36 @@ function PhotosCard({ photos }: { photos: MediaItem[] }) {
               galeri di editor undangan.
             </CardDescription>
           </div>
-          <div>
-            <input
-              id={inputId}
-              type="file"
-              accept="image/*"
-              multiple
-              className="sr-only"
-              onChange={(event) => {
-                void onFiles(event.currentTarget.files)
-                event.currentTarget.value = ''
-              }}
-            />
-            <Button asChild aria-disabled={uploading}>
-              <label htmlFor={inputId} className="cursor-pointer">
-                {uploading ? (
-                  <Loader2 className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <ImagePlus aria-hidden="true" />
-                )}
-                {uploading ? 'Mengunggah…' : 'Unggah foto'}
-              </label>
-            </Button>
-          </div>
+          {atLimit ? (
+            <p className="text-sm text-muted-foreground">
+              Batas {MEDIA_LIMITS.images} foto tercapai.
+            </p>
+          ) : (
+            <div>
+              <input
+                id={inputId}
+                type="file"
+                accept="image/*"
+                multiple
+                disabled={uploading}
+                className="peer sr-only"
+                onChange={(event) => {
+                  onFiles(event.currentTarget.files)
+                  event.currentTarget.value = ''
+                }}
+              />
+              <Button asChild aria-disabled={uploading}>
+                <label htmlFor={inputId} className={FILE_BUTTON_FOCUS}>
+                  {uploading ? (
+                    <Loader2 className="animate-spin" aria-hidden="true" />
+                  ) : (
+                    <ImagePlus aria-hidden="true" />
+                  )}
+                  {uploading ? 'Mengunggah…' : 'Unggah foto'}
+                </label>
+              </Button>
+            </div>
+          )}
         </div>
       </CardHeader>
       <CardContent>
@@ -161,16 +211,24 @@ function PhotosCard({ photos }: { photos: MediaItem[] }) {
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {pending.map((photo) => (
               <li key={photo.clientId} className="space-y-2">
-                <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
+                <div
+                  className={cn(
+                    'relative aspect-square overflow-hidden rounded-lg bg-muted',
+                    photo.error && 'ring-2 ring-destructive',
+                  )}
+                >
                   <img
                     src={photo.previewUrl}
                     alt=""
-                    className="size-full object-cover opacity-60"
+                    className={cn(
+                      'size-full object-cover',
+                      photo.error ? 'opacity-40 grayscale' : 'opacity-60',
+                    )}
                   />
                   {photo.error ? null : (
-                    <div className="absolute inset-0 grid place-items-center">
+                    <div role="status" className="absolute inset-0 grid place-items-center">
                       <Loader2 className="size-6 animate-spin text-foreground" aria-hidden="true" />
-                      <span className="sr-only">Mengunggah {photo.name}</span>
+                      <span className="sr-only">Mengunggah {photo.file.name}</span>
                     </div>
                   )}
                 </div>
@@ -179,14 +237,24 @@ function PhotosCard({ photos }: { photos: MediaItem[] }) {
                     <p role="alert" className="text-xs text-destructive">
                       {photo.error}
                     </p>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => removePending(photo.clientId)}
-                    >
-                      Tutup
-                    </Button>
+                    <div className="flex flex-wrap gap-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => retry(photo)}
+                      >
+                        Coba lagi
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removePending(photo.clientId)}
+                      >
+                        Tutup
+                      </Button>
+                    </div>
                   </div>
                 ) : null}
               </li>
@@ -267,40 +335,46 @@ function MusicCard({ tracks }: { tracks: MediaItem[] }) {
         ))}
         {full ? null : (
           <div className="space-y-3">
-            <div className="flex items-start gap-2">
+            <div className="flex min-h-11 items-center gap-3">
               <input
                 id={rightsId}
                 type="checkbox"
-                className="mt-1 size-4 accent-primary"
+                className="size-5 shrink-0 accent-primary"
                 checked={rightsConfirmed}
-                onChange={(event) => setRightsConfirmed(event.currentTarget.checked)}
+                onChange={(event) => {
+                  setRightsConfirmed(event.currentTarget.checked)
+                  setError(null)
+                }}
               />
               <Label htmlFor={rightsId} className="leading-relaxed font-normal">
                 Saya berhak menggunakan musik ini (milik sendiri atau sudah berlisensi).
               </Label>
             </div>
-            <input
-              id={inputId}
-              type="file"
-              accept="audio/mpeg,.mp3"
-              className="sr-only"
-              disabled={!rightsConfirmed || uploading}
-              onChange={(event) => {
-                void onFile(event.currentTarget.files?.[0])
-                event.currentTarget.value = ''
-              }}
-            />
             {rightsConfirmed ? (
-              <Button asChild variant="outline" aria-disabled={uploading}>
-                <label htmlFor={inputId} className="cursor-pointer">
-                  {uploading ? (
-                    <Loader2 className="animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Music aria-hidden="true" />
-                  )}
-                  {uploading ? 'Mengunggah…' : 'Unggah musik'}
-                </label>
-              </Button>
+              <div>
+                <input
+                  id={inputId}
+                  type="file"
+                  accept="audio/mpeg,.mp3"
+                  className="peer sr-only"
+                  disabled={uploading}
+                  onChange={(event) => {
+                    setError(null)
+                    void onFile(event.currentTarget.files?.[0])
+                    event.currentTarget.value = ''
+                  }}
+                />
+                <Button asChild variant="outline" aria-disabled={uploading}>
+                  <label htmlFor={inputId} className={FILE_BUTTON_FOCUS}>
+                    {uploading ? (
+                      <Loader2 className="animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Music aria-hidden="true" />
+                    )}
+                    {uploading ? 'Mengunggah…' : 'Unggah musik'}
+                  </label>
+                </Button>
+              </div>
             ) : (
               <p className="text-sm text-muted-foreground">
                 Centang pernyataan di atas untuk mengunggah musik.
@@ -341,7 +415,7 @@ function MediaActions({ item, label }: { item: MediaItem; label: 'foto' | 'musik
       tone="destructive"
       onConfirm={async () => {
         const result = await deleteMediaFn({ data: { mediaId: item.id } })
-        if (!result.ok) throw new Error(MEDIA_ERRORS[result.code])
+        if (!result.ok) throw new ConfirmActionError(MEDIA_ERRORS[result.code])
         await router.invalidate()
         toast.success(`${label === 'foto' ? 'Foto' : 'Musik'} berhasil dihapus.`)
       }}

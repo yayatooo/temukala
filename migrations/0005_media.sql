@@ -8,6 +8,7 @@ CREATE TABLE `media` (
 	`width` integer,
 	`height` integer,
 	`status` text DEFAULT 'pending' NOT NULL,
+	`etag` text,
 	`rights_confirmed_at` integer,
 	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
 	`ready_at` integer,

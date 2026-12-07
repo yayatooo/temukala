@@ -18,6 +18,7 @@ export const MEDIA_ERRORS: Record<MediaErrorCode, string> = {
   quota_audio: 'Hanya boleh 1 musik. Hapus musik lama dulu.',
   quota_bytes: 'Batas penyimpanan 100 MB sudah tercapai. Hapus media yang tidak dipakai dulu.',
   upload_missing: 'Unggahan belum sampai. Periksa koneksi, lalu coba lagi.',
+  upload_expired: 'Waktu unggah habis. Coba unggah lagi.',
   invalid_file: 'File tidak valid atau rusak. Gunakan file lain.',
   in_use: 'Media ini masih dipakai di undangan.',
 }

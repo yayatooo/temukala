@@ -3,10 +3,12 @@
 //
 // Upload flow:
 //   1. requestUpload: ownership + quota checks, a `pending` row, a presigned PUT URL (5 min).
-//   2. The browser PUTs the file straight to R2. The signature cannot fix size or type, so:
-//   3. confirmUpload: reads the stored object (real size, magic bytes). Valid → `ready`;
-//      anything else is deleted. Pending uploads never confirmed are removed after 15 minutes,
-//      the next time that invitation requests an upload (no scheduled jobs).
+//   2. The browser PUTs the file straight to R2. The URL signs content-type and content-length,
+//      so R2 itself refuses another type or size.
+//   3. confirmUpload: reads the stored object (real size, magic bytes) and pins its etag. Valid
+//      → `ready`; anything else is deleted. Only the pinned object is ever served, so reusing
+//      the URL after confirming cannot replace it. Unconfirmed uploads expire after 15 minutes
+//      and are removed the next time that invitation uploads or opens its media (no cron).
 import { AwsClient } from 'aws4fetch'
 import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm'
 import { AUDIT_ACTIONS } from '@/features/audit/audit.schema'
@@ -36,6 +38,7 @@ export type MediaErrorCode =
   | 'quota_audio'
   | 'quota_bytes'
   | 'upload_missing'
+  | 'upload_expired'
   | 'invalid_file'
   | 'in_use'
 
@@ -95,8 +98,11 @@ function newObjectKey(mime: string) {
   return `${hex}.${EXTENSION[mime] ?? 'bin'}`
 }
 
-/** A PUT URL for this one object, valid for a few minutes (signed with the R2 API token). */
-export async function presignUploadUrl(key: string) {
+/**
+ * A PUT URL for this one object, valid for a few minutes (signed with the R2 API token). The
+ * exact content type and length are part of the signature: R2 refuses any other.
+ */
+export async function presignUploadUrl(key: string, mime: string, size: number) {
   const client = new AwsClient({
     accessKeyId: env.R2_ACCESS_KEY_ID,
     secretAccessKey: env.R2_SECRET_ACCESS_KEY,
@@ -107,8 +113,11 @@ export async function presignUploadUrl(key: string) {
     `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${env.R2_BUCKET_NAME}/${key}`,
   )
   url.searchParams.set('X-Amz-Expires', String(UPLOAD_URL_TTL_SECONDS))
-  const signed = await client.sign(new Request(url, { method: 'PUT' }), {
-    aws: { signQuery: true },
+  const signed = await client.sign(url.toString(), {
+    method: 'PUT',
+    headers: { 'content-type': mime, 'content-length': String(size) },
+    // aws4fetch leaves content-type/length out by default; we want R2 to enforce them.
+    aws: { signQuery: true, allHeaders: true },
   })
   return signed.url
 }
@@ -128,14 +137,10 @@ async function removeStalePending(invitationId: string, now: Date) {
     )
   if (stale.length === 0) return
   await env.MEDIA.delete(stale.map((row) => row.key))
+  const staleIds = stale.map((row) => row.id)
   await getDb()
     .delete(media)
-    .where(
-      inArray(
-        media.id,
-        stale.map((row) => row.id),
-      ),
-    )
+    .where(and(inArray(media.id, staleIds), eq(media.status, 'pending')))
 }
 
 /** Counts pending uploads too, so parallel requests cannot pass the quota together. */
@@ -183,7 +188,11 @@ export async function requestUpload(input: {
       rightsConfirmedAt: input.upload.kind === 'audio' ? input.now : null,
       createdAt: input.now,
     })
-  return { mediaId: id, uploadUrl: await presignUploadUrl(key), contentType: input.upload.mime }
+  return {
+    mediaId: id,
+    uploadUrl: await presignUploadUrl(key, input.upload.mime, input.upload.size),
+    contentType: input.upload.mime,
+  }
 }
 
 /** Does the start of the file match its declared type? (Never trust the browser's label.) */
@@ -209,6 +218,11 @@ async function rejectUpload(row: Media) {
 export async function confirmUpload(input: { ownerId: string; mediaId: string; now: Date }) {
   const { row } = await getOwnMedia(input.ownerId, input.mediaId)
   if (row.status === 'ready') return toLibraryItem(row, false)
+  // Expired uploads belong to the clean-up; confirming them could race with it.
+  if (row.createdAt.getTime() < input.now.getTime() - STALE_PENDING_MS) {
+    await rejectUpload(row)
+    throw new MediaError('upload_expired')
+  }
 
   const stored = await env.MEDIA.get(row.key, { range: { offset: 0, length: 12 } })
   if (!stored) throw new MediaError('upload_missing')
@@ -220,7 +234,10 @@ export async function confirmUpload(input: { ownerId: string; mediaId: string; n
   }
 
   await getDb().batch([
-    getDb().update(media).set({ status: 'ready', readyAt: input.now }).where(eq(media.id, row.id)),
+    getDb()
+      .update(media)
+      .set({ status: 'ready', readyAt: input.now, etag: stored.etag })
+      .where(and(eq(media.id, row.id), eq(media.status, 'pending'))),
     auditInsert({
       actor: { type: 'user', userId: input.ownerId },
       action: AUDIT_ACTIONS.mediaUploaded,
@@ -228,7 +245,7 @@ export async function confirmUpload(input: { ownerId: string; mediaId: string; n
       metadata: row.kind === 'audio' ? { kind: 'audio', rightsConfirmed: true } : { kind: 'image' },
     }),
   ])
-  return toLibraryItem({ ...row, status: 'ready', readyAt: input.now }, false)
+  return toLibraryItem({ ...row, status: 'ready', readyAt: input.now, etag: stored.etag }, false)
 }
 
 // ---------------------------------------------------------------------------------------
@@ -256,8 +273,9 @@ function toLibraryItem(row: Media, inUse: boolean) {
 export type MediaLibraryItem = ReturnType<typeof toLibraryItem>
 
 /** The customer's ready media, newest first, with usage by draft or published content. */
-export async function listMedia(input: { ownerId: string }) {
+export async function listMedia(input: { ownerId: string; now: Date }) {
   const own = await getOwnInvitation(input.ownerId)
+  await removeStalePending(own.id, input.now)
   const rows = await getDb()
     .select()
     .from(media)
@@ -343,14 +361,21 @@ const notFound = () =>
 export async function serveMedia(request: Request, key: string) {
   if (!KEY_PATTERN.test(key)) return notFound()
   const [row] = await getDb()
-    .select({ mime: media.mime })
+    .select({ mime: media.mime, etag: media.etag })
     .from(media)
     .where(and(eq(media.key, key), eq(media.status, 'ready')))
     .limit(1)
-  if (!row) return notFound()
+  if (!row?.etag) return notFound()
 
-  const object = await env.MEDIA.get(key, { range: request.headers })
-  if (!object) return notFound()
+  let object: R2Object | R2ObjectBody | null
+  try {
+    // Only the object that passed the checks: a replacement fails the etag condition.
+    object = await env.MEDIA.get(key, { range: request.headers, onlyIf: { etagMatches: row.etag } })
+  } catch {
+    // R2 rejects ranges it cannot satisfy.
+    return new Response(null, { status: 416, headers: { 'cache-control': 'no-store' } })
+  }
+  if (!object || !('body' in object)) return notFound()
 
   const headers = new Headers({
     'content-type': row.mime,
@@ -359,9 +384,15 @@ export async function serveMedia(request: Request, key: string) {
     'accept-ranges': 'bytes',
     etag: object.httpEtag,
   })
-  // R2 reports a range even for a full read: only answer 206 when one was asked for.
+  // R2 reports a range even for a full read: answer 206 only for a real part of the file.
   const range = request.headers.has('range') ? object.range : undefined
-  if (range && 'offset' in range && range.offset !== undefined && range.length !== undefined) {
+  if (
+    range &&
+    'offset' in range &&
+    range.offset !== undefined &&
+    range.length !== undefined &&
+    range.length < object.size
+  ) {
     const end = range.offset + range.length - 1
     headers.set('content-range', `bytes ${range.offset}-${end}/${object.size}`)
     headers.set('content-length', String(range.length))

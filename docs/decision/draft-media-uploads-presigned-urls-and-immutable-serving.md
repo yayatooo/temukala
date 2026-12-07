@@ -13,7 +13,8 @@ Customers upload photos and background music (PRD CUS-08). Files live in R2, nev
 ## Decision
 
 - **Upload:** the browser uploads straight to R2 with a **presigned PUT URL** (5 minutes), signed in the Worker with `aws4fetch` (approved dependency; ~2 KB, built for Workers). Flow: *request* (role, ownership, quota → `pending` row + URL), *PUT* to R2, *confirm*.
-- **The stored object is the truth.** A presigned URL cannot fix size or type (`content-type` and `content-length` are not signable), so *confirm* reads the object through the `MEDIA` binding: real size must equal the declared size and the first bytes must match the type (JPEG, WebP, MP3/ID3). Otherwise object and row are deleted. Uploads never confirmed are removed after 15 minutes, the next time that invitation requests an upload (no scheduled job). Quotas count pending uploads too.
+- **Type and size are signed.** The URL signs `content-type` and `content-length` (aws4fetch `allHeaders`; it leaves them out by default), so R2 refuses an upload of another type or size.
+- **The stored object is the truth, and it is pinned.** *Confirm* reads the object through the `MEDIA` binding: real size must equal the declared size and the first bytes must match the type (JPEG, WebP, MP3/ID3); otherwise object and row are deleted. Confirm stores the object's **etag**, and serving requires that exact etag: re-using the upload URL after confirming (within its 5 minutes) replaces the object in R2 but it is never served. Expired uploads cannot be confirmed; uploads never confirmed are removed after 15 minutes, the next time that invitation uploads or opens its media page (no scheduled job). Quotas count pending uploads too.
 - **Photos** are resized in the browser (longest side 2048 px) and encoded as WebP (JPEG where the browser cannot encode WebP).
 - **Limits per invitation (pilot):** 40 photos ≤ 2 MB each, 1 MP3 ≤ 10 MB, 100 MB in total.
 - **Music:** customers may upload their own MP3 after confirming they have the right to use it; the time is stored and the upload audited. Licensing remains the customer's responsibility.
@@ -31,5 +32,5 @@ Customers upload photos and background music (PRD CUS-08). Files live in R2, nev
 ## Consequences
 
 - `bun run dev` needs `wrangler login`, the dev bucket, its CORS rule and an R2 API token in `.dev.vars` (runbook §3e). Production needs the same for `temukala-media` plus secrets.
-- An abandoned or oversized upload can sit in R2 for up to 15 minutes (or until the next upload request of that invitation) before it is removed.
+- An abandoned upload (at most the declared, signed size) can stay in R2 until that customer next uploads or opens the media page. A replaced object behind a confirmed key stays in R2 (never served) until the media is deleted.
 - Two parallel upload requests can pass the quota check together (by one file); acceptable for the pilot.
