@@ -70,7 +70,7 @@ export function accessEndsOnFromDate(expiresAt: Date | null) {
 /**
  * Who an onboarding request is for, from the facts in the database (never a stored flag):
  * `resume` = a customer whose onboarding stopped halfway (account, but no invitation, no
- * password, not suspended). See the ADR "Onboarding resumes unfinished customers".
+ * password, not suspended). See ADR 0013.
  */
 export type OnboardingTarget =
   | { kind: 'new' }

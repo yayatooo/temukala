@@ -1,4 +1,4 @@
-# NNNN: Onboarding resumes unfinished customers instead of relying on compensation alone
+# 0013: Onboarding resumes unfinished customers instead of relying on compensation alone
 
 - **Date:** 2026-12-07
 - **Status:** Accepted (Yato, 2026-12-07, option 2 of the M5a task)
