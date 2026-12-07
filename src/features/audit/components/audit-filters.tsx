@@ -31,7 +31,7 @@ export function AuditFilters({ q, action, onChange }: AuditFiltersProps) {
       <SearchForm
         label="Cari audit log"
         placeholder="Cari nama, email, atau alamat undangan"
-        defaultValue={q}
+        query={q}
         onSearch={(query) => onChange({ q: query, action })}
       />
       <div className="w-full max-w-sm sm:w-60">

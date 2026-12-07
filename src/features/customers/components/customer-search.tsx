@@ -8,7 +8,7 @@ export function CustomerSearch({ search }: { search?: string }) {
     <SearchForm
       label="Cari customer"
       placeholder="Cari nama, email, atau alamat undangan"
-      defaultValue={search}
+      query={search}
       onSearch={(q) => void navigate({ to: '/admin/customers', search: { q } })}
     />
   )

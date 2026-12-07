@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { SEARCH_QUERY_MAX_LENGTH } from '@/shared/constants'
 
 /** Every audited action. Add new actions here (append-only) when a module needs them. */
 export const AUDIT_ACTIONS = {
@@ -63,6 +64,6 @@ export type AuditMetadata = z.infer<typeof auditMetadataSchema>
 /** Admin audit view: page, free-text search and one action type. Bad values fall back. */
 export const auditListSchema = z.object({
   page: z.number().int().min(1).max(10_000).catch(1),
-  q: z.string().trim().max(100).optional().catch(undefined),
+  q: z.string().trim().max(SEARCH_QUERY_MAX_LENGTH).optional().catch(undefined),
   action: z.enum(AUDIT_ACTIONS).optional().catch(undefined),
 })

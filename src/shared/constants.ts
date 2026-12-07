@@ -20,3 +20,6 @@ export const RESERVED_SLUGS = [
 ] as const
 
 export type ReservedSlug = (typeof RESERVED_SLUGS)[number]
+
+/** Longest text accepted by the admin search fields (also enforced by the list schemas). */
+export const SEARCH_QUERY_MAX_LENGTH = 100

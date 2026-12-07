@@ -1,5 +1,6 @@
 import { Search, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
+import { SEARCH_QUERY_MAX_LENGTH } from '@/shared/constants'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
@@ -9,7 +10,7 @@ type SearchFormProps = {
   label: string
   placeholder: string
   /** The active query (from the URL). */
-  defaultValue?: string
+  query?: string
   /** Called with the trimmed text on Enter, or undefined to show everything again. */
   onSearch: (query: string | undefined) => void
 }
@@ -19,16 +20,16 @@ type SearchFormProps = {
  * button shows everything again. The field is never remounted, so focus stays in it. (The
  * browser's own clear icon is hidden: it only empties the field without searching.)
  */
-export function SearchForm({ label, placeholder, defaultValue, onSearch }: SearchFormProps) {
+export function SearchForm({ label, placeholder, query, onSearch }: SearchFormProps) {
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
-  const [text, setText] = useState(defaultValue ?? '')
+  const [text, setText] = useState(query ?? '')
   // Follow the URL when it changes from outside (e.g. back/forward): adjust state during
   // render instead of syncing in an effect.
-  const [shownQuery, setShownQuery] = useState(defaultValue)
-  if (defaultValue !== shownQuery) {
-    setShownQuery(defaultValue)
-    setText(defaultValue ?? '')
+  const [shownQuery, setShownQuery] = useState(query)
+  if (query !== shownQuery) {
+    setShownQuery(query)
+    setText(query ?? '')
   }
 
   return (
@@ -56,10 +57,11 @@ export function SearchForm({ label, placeholder, defaultValue, onSearch }: Searc
             value={text}
             onChange={(event) => setText(event.target.value)}
             placeholder={placeholder}
+            maxLength={SEARCH_QUERY_MAX_LENGTH}
             className="pl-9 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-cancel-button]:[-webkit-appearance:none]"
           />
         </div>
-        {defaultValue ? (
+        {query ? (
           <Button
             type="button"
             variant="ghost"
