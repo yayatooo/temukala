@@ -37,7 +37,11 @@ export const linkExpiryDaysSchema = z
 
 export const invitationIdSchema = z.object({ invitationId: z.string().min(1).max(100) })
 
-export const publicSlugSchema = z.object({ slug: z.string().min(1).max(100) })
+export const publicSlugSchema = z.object({
+  slug: z.string().min(1).max(100),
+  /** Personal link (`/$weddingSlug/$guestKey`, M8); only personalizes, never authorizes. */
+  guestKey: z.string().min(1).max(200).optional(),
+})
 
 // Editor (M7). The invitation is always the signed-in customer's own; no id is sent.
 

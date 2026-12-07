@@ -5,6 +5,9 @@ import { eq, inArray, or, type SQL } from 'drizzle-orm'
 import { ROLES } from '@/features/auth/roles'
 import { type InvitationContent, parseStoredContent } from '@/features/content/content.schema'
 import { withoutMediaReferences } from '@/features/content/content-media'
+import { buildGuestKey } from '@/features/guests/guests.schema'
+import { createGuest } from '@/features/guests/guests.service'
+import { guest } from '@/features/guests/guests.table'
 import { media } from '@/features/media/media.table'
 import { auth } from '@/server/auth'
 import { getDb } from '@/server/db'
@@ -93,6 +96,26 @@ async function removeMediaOf(invitations: SQL | undefined) {
     )
 }
 
+/** Guest rows block deleting their invitation (FK RESTRICT) too. */
+async function removeGuestsOf(invitations: SQL | undefined) {
+  const ids = await getDb().select({ id: invitation.id }).from(invitation).where(invitations)
+  if (ids.length === 0) return
+  await getDb()
+    .delete(guest)
+    .where(
+      inArray(
+        guest.invitationId,
+        ids.map((row) => row.id),
+      ),
+    )
+}
+
+/** Sample guests on the live invitation, to open personal links (M8). */
+const DEV_GUESTS = [
+  { name: 'Budi Santoso', group: 'Teman kantor' },
+  { name: 'Keluarga Bpk. Hartono', group: 'Keluarga' },
+]
+
 /** Recreates the sample invitations (and their owners when missing). */
 export async function seedDevInvitations(now = new Date()) {
   const ctx = await auth.$context
@@ -113,6 +136,7 @@ export async function seedDevInvitations(now = new Date()) {
     // One invitation per owner: also replace one the owner created while testing (e.g. via admin).
     const replaced = or(eq(invitation.slug, devInvitation.slug), eq(invitation.ownerId, owner.id))
     await removeMediaOf(replaced)
+    await removeGuestsOf(replaced)
     await getDb().delete(invitation).where(replaced)
     const { id } = await createInvitation({
       ownerId: owner.id,
@@ -128,5 +152,19 @@ export async function seedDevInvitations(now = new Date()) {
       await getDb().update(invitation).set({ suspendedAt: now }).where(eq(invitation.id, id))
     }
   }
-  return DEV_INVITATIONS.map(({ slug, expected }) => ({ url: `/${slug}`, expected }))
+  const links: { url: string; expected: string }[] = DEV_INVITATIONS.map(({ slug, expected }) => ({
+    url: `/${slug}`,
+    expected,
+  }))
+  const [live] = DEV_INVITATIONS
+  const liveOwner = live && (await ctx.internalAdapter.findUserByEmail(live.ownerEmail))?.user
+  if (!live || !liveOwner) return links
+  for (const sampleGuest of DEV_GUESTS) {
+    const created = await createGuest({ ownerId: liveOwner.id, guest: sampleGuest })
+    links.push({
+      url: `/${live.slug}/${buildGuestKey(created.name, created.publicId)}`,
+      expected: `tampil dengan nama ${created.name}`,
+    })
+  }
+  return links
 }
