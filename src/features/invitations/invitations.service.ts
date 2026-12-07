@@ -1,6 +1,6 @@
 // Invitation rules: public availability (the single eligibility function), slugs, publish.
 // Server-only. ADRs: public invitation availability; wedding slug policy.
-import { and, eq, like, or } from 'drizzle-orm'
+import { and, eq, isNull, like, or } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import { AUDIT_ACTIONS, type AuditActor } from '@/features/audit/audit.schema'
 import { auditInsert } from '@/features/audit/audit.service'
@@ -9,9 +9,11 @@ import {
   createEmptyContent,
   type InvitationContent,
   invitationContentSchema,
+  parseStoredContent,
   publishableContentSchema,
 } from '@/features/content/content.schema'
 import { getLinkExpiresAt, LINK_EXPIRY_DAYS } from '@/features/content/event-time'
+import { findUnusableMediaRefs } from '@/features/media/media.service'
 import { getDb } from '@/server/db'
 import { getUniqueViolation } from '@/server/db-errors'
 import { findTheme } from '@/themes/registry'
@@ -187,6 +189,10 @@ export type InvitationErrorCode =
   | 'suspended'
   | 'access_ended'
   | 'not_publishable'
+  | 'draft_conflict'
+  | 'media_invalid'
+  | 'slug_locked'
+  | 'link_ended'
 
 export class InvitationError extends Error {
   constructor(
@@ -411,4 +417,158 @@ export async function setInvitationAccess(input: {
       metadata: { accessExpiresAt: input.expiresAt?.toISOString() ?? null },
     }),
   ])
+}
+
+// ---------------------------------------------------------------------------------------
+// Customer editor (M7). Every function finds the invitation through the signed-in owner, so a
+// customer can only ever read or change their own.
+// ---------------------------------------------------------------------------------------
+
+async function getOwnInvitationWithOwner(ownerId: string) {
+  const [row] = await getDb()
+    .select({ invitation, owner: { banned: user.banned, banExpires: user.banExpires } })
+    .from(invitation)
+    .innerJoin(user, eq(user.id, invitation.ownerId))
+    .where(eq(invitation.ownerId, ownerId))
+    .limit(1)
+  if (!row) throw new InvitationError('not_found')
+  return row
+}
+
+/** Everything the dashboard and editor show about the customer's invitation. */
+export async function getEditorState(input: { ownerId: string; now: Date }) {
+  const { invitation: row, owner } = await getOwnInvitationWithOwner(input.ownerId)
+  const draft = parseStoredContent(row.draftContent)
+  const published = readPublishedSnapshot(row.publishedContent)
+  const state = getInvitationState({ invitation: row, owner, now: input.now })
+  return {
+    invitationId: row.id,
+    slug: row.slug,
+    themeId: row.themeId,
+    state,
+    draft,
+    draftRevision: row.draftRevision,
+    everPublished: row.publishedAt !== null,
+    publishedAt: row.publishedAt,
+    /** The draft or theme differs from what guests see (or nothing is published yet). */
+    hasUnpublishedChanges:
+      !published ||
+      row.status !== 'published' ||
+      row.publishedThemeId !== row.themeId ||
+      JSON.stringify(published) !== JSON.stringify(draft),
+    linkExpiryDays: row.linkExpiryDays,
+    linkExpiresAt: getLinkExpiresAt((published ?? draft).events, row.linkExpiryDays),
+    accessExpiresAt: row.accessExpiresAt,
+  }
+}
+
+/**
+ * Autosave. Refused with `draft_conflict` when another device saved since `baseRevision`, and
+ * with `media_invalid` when the content points at media this invitation may not use.
+ */
+export async function saveDraft(input: {
+  ownerId: string
+  content: InvitationContent
+  baseRevision: number
+}) {
+  const { invitation: row } = await getOwnInvitationWithOwner(input.ownerId)
+  const unusable = await findUnusableMediaRefs({ invitationId: row.id, content: input.content })
+  if (unusable.length > 0) throw new InvitationError('media_invalid', unusable)
+
+  const saved = await getDb()
+    .update(invitation)
+    .set({ draftContent: input.content, draftRevision: input.baseRevision + 1 })
+    .where(
+      and(
+        eq(invitation.id, row.id),
+        eq(invitation.ownerId, input.ownerId),
+        eq(invitation.draftRevision, input.baseRevision),
+      ),
+    )
+    .returning({ revision: invitation.draftRevision })
+  if (saved.length === 0) throw new InvitationError('draft_conflict')
+  return { draftRevision: input.baseRevision + 1 }
+}
+
+/** The draft's theme. Content is never touched (AC-03); guests keep the published theme. */
+export async function changeTheme(input: { ownerId: string; themeId: string }) {
+  if (!findTheme(input.themeId)) throw new InvitationError('theme_unavailable')
+  const { invitation: row } = await getOwnInvitationWithOwner(input.ownerId)
+  if (row.themeId === input.themeId) return
+  await getDb().batch([
+    getDb()
+      .update(invitation)
+      .set({ themeId: input.themeId })
+      .where(and(eq(invitation.id, row.id), eq(invitation.ownerId, input.ownerId))),
+    auditInsert({
+      actor: { type: 'user', userId: input.ownerId },
+      action: AUDIT_ACTIONS.invitationThemeChanged,
+      target: { type: 'invitation', id: row.id },
+      metadata: { themeId: input.themeId },
+    }),
+  ])
+}
+
+/** Only before the first publish: shared links must keep working (ADR: wedding slug policy). */
+export async function changeSlug(input: { ownerId: string; slug: string }) {
+  const { invitation: row } = await getOwnInvitationWithOwner(input.ownerId)
+  if (row.publishedAt) throw new InvitationError('slug_locked')
+  if (row.slug === input.slug) return
+  if (!slugSchema.safeParse(input.slug).success) throw new InvitationError('slug_invalid')
+  try {
+    await getDb().batch([
+      getDb()
+        .update(invitation)
+        .set({ slug: input.slug })
+        .where(
+          and(
+            eq(invitation.id, row.id),
+            eq(invitation.ownerId, input.ownerId),
+            isNull(invitation.publishedAt),
+          ),
+        ),
+      auditInsert({
+        actor: { type: 'user', userId: input.ownerId },
+        action: AUDIT_ACTIONS.invitationSlugChanged,
+        target: { type: 'invitation', id: row.id },
+      }),
+    ])
+  } catch (error) {
+    if (getUniqueViolation(error) === 'invitation.slug') throw new InvitationError('slug_taken')
+    throw error
+  }
+}
+
+/** 2–7 days after the last event; changeable while the link has not ended yet (Yato, M4). */
+export async function setLinkExpiryDays(input: { ownerId: string; days: number; now: Date }) {
+  if (!linkExpiryDaysSchema.safeParse(input.days).success) {
+    throw new InvitationError('link_expiry_invalid')
+  }
+  const { invitation: row, owner } = await getOwnInvitationWithOwner(input.ownerId)
+  if (getInvitationState({ invitation: row, owner, now: input.now }) === 'link_ended') {
+    throw new InvitationError('link_ended')
+  }
+  if (row.linkExpiryDays === input.days) return
+  await getDb().batch([
+    getDb()
+      .update(invitation)
+      .set({ linkExpiryDays: input.days })
+      .where(and(eq(invitation.id, row.id), eq(invitation.ownerId, input.ownerId))),
+    auditInsert({
+      actor: { type: 'user', userId: input.ownerId },
+      action: AUDIT_ACTIONS.invitationLinkExpiryChanged,
+      target: { type: 'invitation', id: row.id },
+      metadata: { days: input.days },
+    }),
+  ])
+}
+
+/** The draft as the customer's preview shows it (with the draft's theme). */
+export async function getDraftPreview(input: { ownerId: string }) {
+  const { invitation: row } = await getOwnInvitationWithOwner(input.ownerId)
+  return {
+    invitationId: row.id,
+    themeId: row.themeId,
+    content: parseStoredContent(row.draftContent),
+  }
 }

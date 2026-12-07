@@ -4,6 +4,7 @@
 import { eq, or } from 'drizzle-orm'
 import { ROLES } from '@/features/auth/roles'
 import { type InvitationContent, parseStoredContent } from '@/features/content/content.schema'
+import { withoutMediaReferences } from '@/features/content/content-media'
 import { auth } from '@/server/auth'
 import { getDb } from '@/server/db'
 import sampleInvitation from '@/themes/fixtures/sample-invitation.json'
@@ -62,7 +63,8 @@ export const DEV_INVITATIONS: DevInvitation[] = [
 ]
 
 function contentWithEventsOn(dayOffset: number, now: Date): InvitationContent {
-  const content = parseStoredContent(structuredClone(sampleInvitation))
+  // The fixture's media ids do not exist here; the editor would refuse them on save.
+  const content = withoutMediaReferences(parseStoredContent(structuredClone(sampleInvitation)))
   const day = new Date(now)
   day.setUTCDate(day.getUTCDate() + dayOffset)
   const date = day.toISOString().slice(0, 10)

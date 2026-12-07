@@ -63,6 +63,10 @@ export const ACTION_ERRORS: Record<AdminActionErrorCode, string> = {
   link_expiry_invalid: 'Masa berlaku link tidak valid.',
   not_publishable: 'Konten undangan belum lengkap.',
   access_ended: 'Masa akses sudah berakhir.',
+  link_ended: 'Masa berlaku link sudah berakhir.',
+  draft_conflict: 'Draf sudah diubah dari perangkat lain.',
+  media_invalid: 'Media tidak dapat dipakai.',
+  slug_locked: 'Alamat undangan tidak bisa diubah setelah terbit.',
 }
 
 export const UNEXPECTED_ERROR = 'Terjadi kesalahan. Coba lagi beberapa saat lagi.'

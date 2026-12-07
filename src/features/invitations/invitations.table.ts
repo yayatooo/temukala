@@ -20,6 +20,11 @@ export const invitation = sqliteTable(
       .notNull()
       .default('draft'),
     draftContent: text('draft_content', { mode: 'json' }).$type<InvitationContent>().notNull(),
+    /**
+     * Bumped on every draft save. A save carries the revision it started from and is refused
+     * when another device saved in between, so nothing is overwritten silently (M7).
+     */
+    draftRevision: integer('draft_revision').notNull().default(0),
     publishedContent: text('published_content', { mode: 'json' }).$type<InvitationContent>(),
     publishedThemeId: text('published_theme_id'),
     publishedAt: integer('published_at', { mode: 'timestamp_ms' }),

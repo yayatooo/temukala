@@ -13,7 +13,7 @@ import { AwsClient } from 'aws4fetch'
 import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm'
 import { AUDIT_ACTIONS } from '@/features/audit/audit.schema'
 import { auditInsert } from '@/features/audit/audit.service'
-import { parseStoredContent } from '@/features/content/content.schema'
+import { type InvitationContent, parseStoredContent } from '@/features/content/content.schema'
 import { getReferencedMediaIds } from '@/features/content/content-media'
 import { invitation } from '@/features/invitations/invitations.table'
 import { getDb } from '@/server/db'
@@ -468,4 +468,34 @@ export async function serveMedia(request: Request, publicPath: string) {
   }
   headers.set('content-length', String(object.size))
   return new Response(object.body, { status: 200, headers })
+}
+
+/**
+ * Editor (M7): media ids in `content` that this invitation may not use: unknown, another
+ * customer's, not ready, or the wrong kind (a photo slot needs an image, music needs audio).
+ */
+export async function findUnusableMediaRefs(input: {
+  invitationId: string
+  content: InvitationContent
+}): Promise<string[]> {
+  const wanted = new Map<string, 'image' | 'audio'>()
+  for (const id of getReferencedMediaIds({ ...input.content, music: { enabled: false } })) {
+    wanted.set(id, 'image')
+  }
+  const track = input.content.music.track?.mediaId
+  if (track) wanted.set(track, 'audio')
+  if (wanted.size === 0) return []
+
+  const rows = await getDb()
+    .select({ id: media.id, kind: media.kind })
+    .from(media)
+    .where(
+      and(
+        eq(media.invitationId, input.invitationId),
+        eq(media.status, 'ready'),
+        inArray(media.id, [...wanted.keys()]),
+      ),
+    )
+  const usable = new Set(rows.filter((row) => wanted.get(row.id) === row.kind).map((row) => row.id))
+  return [...wanted.keys()].filter((id) => !usable.has(id))
 }
