@@ -99,18 +99,50 @@ function newObjectKey(mime: string) {
 }
 
 /**
+ * The R2 signing settings, checked once per use: a mistake in `.dev.vars` or the production
+ * secrets fails here with a clear message instead of a broken upload URL in the browser.
+ */
+export function readR2SigningConfig(vars: {
+  R2_ACCOUNT_ID?: string
+  R2_ACCESS_KEY_ID?: string
+  R2_SECRET_ACCESS_KEY?: string
+  R2_BUCKET_NAME?: string
+}) {
+  const problems: string[] = []
+  const accountId = vars.R2_ACCOUNT_ID?.trim() ?? ''
+  if (!/^[0-9a-f]{32}$/.test(accountId)) {
+    problems.push('R2_ACCOUNT_ID must be the 32-character account id (not a URL)')
+  }
+  for (const name of ['R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET_NAME'] as const) {
+    if (!vars[name]?.trim()) problems.push(`${name} is missing`)
+  }
+  if (problems.length > 0) {
+    throw new Error(
+      `R2 upload signing is not configured: ${problems.join('; ')}. See docs/runbook.md §3e.`,
+    )
+  }
+  return {
+    accountId,
+    accessKeyId: vars.R2_ACCESS_KEY_ID?.trim() ?? '',
+    secretAccessKey: vars.R2_SECRET_ACCESS_KEY?.trim() ?? '',
+    bucketName: vars.R2_BUCKET_NAME?.trim() ?? '',
+  }
+}
+
+/**
  * A PUT URL for this one object, valid for a few minutes (signed with the R2 API token). The
  * exact content type and length are part of the signature: R2 refuses any other.
  */
 export async function presignUploadUrl(key: string, mime: string, size: number) {
+  const config = readR2SigningConfig(env)
   const client = new AwsClient({
-    accessKeyId: env.R2_ACCESS_KEY_ID,
-    secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+    accessKeyId: config.accessKeyId,
+    secretAccessKey: config.secretAccessKey,
     service: 's3',
     region: 'auto',
   })
   const url = new URL(
-    `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${env.R2_BUCKET_NAME}/${key}`,
+    `https://${config.accountId}.r2.cloudflarestorage.com/${config.bucketName}/${key}`,
   )
   url.searchParams.set('X-Amz-Expires', String(UPLOAD_URL_TTL_SECONDS))
   const signed = await client.sign(url.toString(), {

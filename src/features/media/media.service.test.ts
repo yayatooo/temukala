@@ -15,6 +15,7 @@ import {
   hasExpectedSignature,
   listMedia,
   parseByteRange,
+  readR2SigningConfig,
   requestUpload,
   resolveInvitationMedia,
   STALE_PENDING_MS,
@@ -75,7 +76,7 @@ describe('upload', () => {
 
     const requested = await requestUpload({ ownerId, upload: image(), now: NOW })
     const url = new URL(requested.uploadUrl)
-    expect(url.origin).toBe('https://test-account-id.r2.cloudflarestorage.com')
+    expect(url.origin).toBe('https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com')
     expect(url.pathname).toMatch(/^\/temukala-media-test\/[0-9a-f]{32}\.jpg$/)
     expect(url.searchParams.get('X-Amz-Expires')).toBe('300')
     expect(url.searchParams.get('X-Amz-Credential')).toContain('test-access-key-id')
@@ -427,5 +428,31 @@ describe('parseByteRange', () => {
     [null, 'full'],
   ] as const)('%s on a 1000-byte file', (header, expected) => {
     expect(parseByteRange(header, 1000)).toEqual(expected)
+  })
+})
+
+describe('readR2SigningConfig', () => {
+  const valid = {
+    R2_ACCOUNT_ID: '0123456789abcdef0123456789abcdef',
+    R2_ACCESS_KEY_ID: 'key-id',
+    R2_SECRET_ACCESS_KEY: 'secret',
+    R2_BUCKET_NAME: 'temukala-media-dev',
+  }
+
+  it('accepts a complete configuration', () => {
+    expect(readR2SigningConfig(valid)).toMatchObject({ accountId: valid.R2_ACCOUNT_ID })
+  })
+
+  it.each([
+    [
+      'an endpoint URL as account id',
+      { R2_ACCOUNT_ID: 'https://0123.r2.cloudflarestorage.com' },
+      'R2_ACCOUNT_ID',
+    ],
+    ['a missing account id', { R2_ACCOUNT_ID: undefined }, 'R2_ACCOUNT_ID'],
+    ['a missing access key id', { R2_ACCESS_KEY_ID: '' }, 'R2_ACCESS_KEY_ID is missing'],
+    ['a missing bucket', { R2_BUCKET_NAME: ' ' }, 'R2_BUCKET_NAME is missing'],
+  ])('refuses %s with a message naming the variable', (_label, change, message) => {
+    expect(() => readR2SigningConfig({ ...valid, ...change })).toThrow(message)
   })
 })

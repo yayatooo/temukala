@@ -21,7 +21,7 @@ export default defineConfig({
           BETTER_AUTH_URL: 'http://localhost:3000',
           PASSWORD_PEPPER: 'test-pepper-test-pepper-test-pepper-1234',
           ADMIN_SETUP_TOKEN: 'test-setup-token-test-setup-token-1234',
-          R2_ACCOUNT_ID: 'test-account-id',
+          R2_ACCOUNT_ID: '0123456789abcdef0123456789abcdef',
           R2_ACCESS_KEY_ID: 'test-access-key-id',
           R2_SECRET_ACCESS_KEY: 'test-secret-access-key',
           R2_BUCKET_NAME: 'temukala-media-test',
