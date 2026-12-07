@@ -38,7 +38,7 @@ type ConfirmDialogProps = {
    */
   onConfirm: () => Promise<void> | void
   errorMessage?: string
-  /** Where focus goes when the dialog closes (default: back to what opened it). */
+  /** Where focus goes on close. Default: the trigger; a controlled dialog without one has none. */
   onCloseAutoFocus?: (event: Event) => void
 }
 

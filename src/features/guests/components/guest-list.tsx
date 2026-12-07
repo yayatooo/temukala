@@ -63,7 +63,9 @@ function matches(guest: GuestRow, search: GuestListSearch) {
   return guest.name.toLocaleLowerCase('id').includes(search.q.toLocaleLowerCase('id'))
 }
 
-const menuButtonId = (guestId: string) => `tamu-${guestId}-lainnya`
+/** The row button a dialog was opened from: "Lainnya" on active rows, "Hapus permanen" on archived. */
+const rowButtonId = (guestId: string, kind: 'menu' | 'delete') =>
+  `tamu-${guestId}-${kind === 'menu' ? 'lainnya' : 'hapus'}`
 
 /** The customer's guest list: search, group filter, active/archived, and sharing per guest. */
 export function GuestList({ data, search }: { data: GuestListData; search: GuestListSearch }) {
@@ -101,12 +103,18 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
     resultsRef.current?.focus()
   }
 
-  /** Focus back on the guest's "Lainnya" button (the menu item that opened the dialog is gone). */
+  /**
+   * Focus back on the row button the dialog came from (the menu item that opened it is gone).
+   * After a successful archive or delete the row has already left the list (the dialog closes
+   * only after the list reloaded), so focus goes to the list instead.
+   */
   function returnFocus(event: Event) {
     if (!action) return
     event.preventDefault()
-    const stillListed = document.getElementById(menuButtonId(action.guest.id))
-    if (stillListed && action.kind !== 'archive' && action.kind !== 'delete') stillListed.focus()
+    const origin = document.getElementById(
+      rowButtonId(action.guest.id, action.kind === 'delete' ? 'delete' : 'menu'),
+    )
+    if (origin) origin.focus()
     else focusResults()
   }
 
@@ -201,13 +209,12 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
         ref={resultsRef}
         tabIndex={-1}
         aria-label="Daftar tamu"
-        className="rounded-xl outline-none"
+        className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {filtered ? (
-          <p role="status" className="sr-only">
-            {shown.length.toLocaleString('id-ID')} tamu ditemukan
-          </p>
-        ) : null}
+        {/* Always mounted: screen readers announce changes, not a region inserted with text. */}
+        <p role="status" className="sr-only">
+          {filtered ? `${shown.length.toLocaleString('id-ID')} tamu ditemukan` : ''}
+        </p>
         {shown.length > 0 ? (
           <ul
             aria-label={view === 'archived' ? 'Tamu diarsipkan' : 'Tamu'}
@@ -405,6 +412,7 @@ function GuestItem({
             {forGuest}
           </Button>
           <Button
+            id={rowButtonId(guest.id, 'delete')}
             type="button"
             variant="ghost"
             size="sm"
@@ -450,7 +458,7 @@ function GuestItem({
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button
-                id={menuButtonId(guest.id)}
+                id={rowButtonId(guest.id, 'menu')}
                 type="button"
                 variant="ghost"
                 size="icon-sm"

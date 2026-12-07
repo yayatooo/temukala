@@ -26,7 +26,7 @@ type GuestFormDialogProps = {
   groups: string[]
   /** Edit this guest; without it the dialog adds guests. */
   guest?: { id: string; name: string; group: string | null }
-  /** Where focus goes when the dialog closes (default: back to what opened it). */
+  /** Where focus goes on close. Default: the trigger; a controlled dialog without one has none. */
   onCloseAutoFocus?: (event: Event) => void
 }
 
