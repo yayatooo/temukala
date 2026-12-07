@@ -1,6 +1,7 @@
 // Admin customer management (M5): inputs shared by the admin UI and server functions.
 import { z } from 'zod'
 import { slugSchema } from '@/features/invitations/invitations.schema'
+import { SEARCH_QUERY_MAX_LENGTH } from '@/shared/constants'
 
 export const CUSTOMER_NAME_MAX = 100
 
@@ -42,5 +43,5 @@ export const setInvitationAccessSchema = z.object({
 })
 
 export const customerSearchSchema = z.object({
-  q: z.string().trim().max(100).optional().catch(undefined),
+  q: z.string().trim().max(SEARCH_QUERY_MAX_LENGTH).optional().catch(undefined),
 })

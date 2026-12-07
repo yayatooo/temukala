@@ -1,9 +1,10 @@
 // Records audit entries. Server-only; called from other features' services, never from UI.
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
 import { user } from '@/features/auth/auth.table'
 import { invitation } from '@/features/invitations/invitations.table'
 import { getDb } from '@/server/db'
+import { containsText } from '@/server/text-search'
 import type { AuditAction, AuditActor, AuditMetadata, AuditTargetType } from './audit.schema'
 import { auditMetadataSchema, auditTargetSchema } from './audit.schema'
 import { auditLog } from './audit.table'
@@ -46,12 +47,30 @@ export async function recordAudit(entry: AuditEntry) {
 export const AUDIT_PAGE_SIZE = 50
 
 /**
- * Admin audit view (M5): newest first, with readable actor and target names. Personal data
- * stays out of the log itself; names are looked up at read time.
+ * Admin audit view: newest first, with readable actor and target names, 50 per page. Personal
+ * data stays out of the log itself; names are looked up at read time.
+ *
+ * `search` finds every entry about a customer: by their name or email (as target, as actor,
+ * or as owner of the target invitation) or by the invitation slug. `action` keeps one type.
  */
-export async function listAuditEntries(input: { page: number }) {
+export async function listAuditEntries(input: {
+  page: number
+  search?: string
+  action?: AuditAction
+}) {
   const actorUser = alias(user, 'actor_user')
   const targetUser = alias(user, 'target_user')
+  const invitationOwner = alias(user, 'invitation_owner')
+  const search = input.search?.trim()
+  const matchesSearch = search
+    ? or(
+        ...[actorUser, targetUser, invitationOwner].flatMap((person) => [
+          containsText(person.name, search),
+          containsText(person.email, search),
+        ]),
+        containsText(invitation.slug, search),
+      )
+    : undefined
   const rows = await getDb()
     .select({
       id: auditLog.id,
@@ -74,6 +93,8 @@ export async function listAuditEntries(input: { page: number }) {
       invitation,
       and(eq(auditLog.targetType, 'invitation'), eq(invitation.id, auditLog.targetId)),
     )
+    .leftJoin(invitationOwner, eq(invitationOwner.id, invitation.ownerId))
+    .where(and(matchesSearch, input.action ? eq(auditLog.action, input.action) : undefined))
     // UUIDv4 ids give no order; rowid breaks ties between entries in the same millisecond.
     .orderBy(desc(auditLog.createdAt), sql`${auditLog}.rowid desc`)
     .limit(AUDIT_PAGE_SIZE + 1)
