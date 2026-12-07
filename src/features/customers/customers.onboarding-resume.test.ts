@@ -5,6 +5,7 @@ import { user } from '@/features/auth/auth.table'
 import { createUser, onboard, SCRYPT_TEST_TIMEOUT_MS } from '@/features/auth/auth.test-helpers'
 import { invitation } from '@/features/invitations/invitations.table'
 import { getDb } from '@/server/db'
+import { isForeignKeyViolation } from '@/server/db-errors'
 import { createCustomerSchema } from './customers.schema'
 import { createCustomerWithInvitation } from './customers.service'
 import { DEV_UNFINISHED_CUSTOMER, seedDevUnfinishedCustomer } from './dev-seed'
@@ -224,7 +225,14 @@ describe('repeated submits and the safety net behind races', () => {
       slug: 'pemenang',
     })
 
-    await expect(getDb().delete(user).where(eq(user.id, customerId))).rejects.toThrow()
+    const refusal = await getDb()
+      .delete(user)
+      .where(eq(user.id, customerId))
+      .then(
+        () => null,
+        (error: unknown) => error,
+      )
+    expect(isForeignKeyViolation(refusal)).toBe(true)
     expect(await accountsWithEmail('pemenang@example.com')).toHaveLength(1)
   })
 })

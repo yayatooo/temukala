@@ -124,8 +124,7 @@ export async function createCustomerWithInvitation(
 
   const target = await classifyOnboardingTarget(input.email)
   if (target.kind === 'taken') throw new CustomerError(TAKEN_ERRORS[target.reason])
-  // After the email: a repeated submit must hear "already onboarded", not "slug taken".
-  if (await isSlugTaken(input.slug)) throw new CustomerError('slug_taken')
+  if (await isSlugTaken(input.slug)) throw await slugTakenError(input.email)
   const resumed = target.kind === 'resume'
   const customerId = resumed ? target.userId : await createCustomerAccount(input.email, input.name)
 
@@ -161,7 +160,7 @@ export async function createCustomerWithInvitation(
     // Only an account this request created may be removed. A resumed customer belongs to an
     // earlier attempt or to a concurrent request that may have just succeeded.
     if (!resumed) await removeUnfinishedAccount(customerId)
-    throw await toOnboardingError(error, customerId, input.slug)
+    throw await toOnboardingError(error, { customerId, slug: input.slug, resumed })
   }
 
   // If this fails, the customer is complete; the admin creates a new link from the detail page.
@@ -207,18 +206,36 @@ async function removeUnfinishedAccount(customerId: string) {
   }
 }
 
-async function toOnboardingError(error: unknown, customerId: string, slug: string) {
+/**
+ * The slug pre-check failed. If a concurrent submit for this same email finished in the
+ * meantime, that is the real answer: "already onboarded", not "slug taken".
+ */
+async function slugTakenError(email: string) {
+  const target = await classifyOnboardingTarget(email)
+  const onboardedMeanwhile = target.kind === 'taken' && target.reason === 'onboarded'
+  return new CustomerError(onboardedMeanwhile ? 'email_onboarded' : 'slug_taken')
+}
+
+async function toOnboardingError(
+  error: unknown,
+  attempt: { customerId: string; slug: string; resumed: boolean },
+) {
   if (error instanceof InvitationError && error.code === 'slug_taken') {
     // A double submit: the same request already got this slug for this very customer.
-    const holderId = await findSlugHolder(slug)
-    return new CustomerError(holderId === customerId ? 'onboarding_in_progress' : 'slug_taken')
+    const holderId = await findSlugHolder(attempt.slug)
+    return new CustomerError(
+      holderId === attempt.customerId ? 'onboarding_in_progress' : 'slug_taken',
+    )
   }
-  // Another request onboarded this customer at the same time, or removed the unfinished
-  // account it was about to resume (the invitation insert then fails on the foreign key).
-  const concurrent =
-    (error instanceof InvitationError && error.code === 'owner_has_invitation') ||
-    isForeignKeyViolation(error)
-  if (concurrent) return new CustomerError('onboarding_in_progress')
+  // Another request onboarded this customer at the same time.
+  if (error instanceof InvitationError && error.code === 'owner_has_invitation') {
+    return new CustomerError('onboarding_in_progress')
+  }
+  // Only a resumed account can disappear underneath us (the request that created it removed
+  // it); the invitation insert then fails on its foreign key to the owner.
+  if (attempt.resumed && isForeignKeyViolation(error)) {
+    return new CustomerError('onboarding_in_progress')
+  }
   return error
 }
 

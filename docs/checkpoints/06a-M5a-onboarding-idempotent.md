@@ -208,3 +208,5 @@ Semua di level service, Vitest runtime Workers, D1 nyata. Pakai email/slug unik 
   - Opsional yang ikut dikerjakan: FK gagal (akun terhapus sebelum batch resume) → "baru saja diproses"; lookup pemilik slug yang gagal tidak menggantikan error asli; helper error DB dites dengan error D1 sungguhan; dev seed mencabut link dan session lama dan menolak email non-customer; dua jendela race kecil dicatat di ADR.
   - Dokumen task ini dipindah dari `docs/decision/0013-…` ke checkpoints (keputusan Yato), supaya nomor ADR 0013 dipakai ADR yang sebenarnya.
   - Bukti: 104 test hijau, mutation 8/8 mati, stress 20/20 shuffle.
+- 2026-12-07 — **Re-review** (request changes, 1 medium) → diperbaiki: celah cermin. Request B sudah mengklasifikasi email, lalu A selesai sebelum B mengecek slug, sehingga B dulu mendapat "slug dipakai". Sekarang pre-check slug yang gagal mengklasifikasi ulang email (`email_onboarded` kalau sudah ter-onboard). Interleaving ini dites **deterministik** (`customers.onboarding-window.test.ts`: mock `isSlugTaken` menjalankan request A tepat di titik itu). Pemetaan FK hanya di jalur resume; T15 memastikan error-nya memang FK.
+
