@@ -10,3 +10,11 @@ BETTER_AUTH_URL="http://localhost:3000"
 PASSWORD_PEPPER="replace-with-a-random-pepper-of-at-least-32-chars"
 # One-time token for POST /api/setup/admin (first admin). Remove it after the first admin exists.
 ADMIN_SETUP_TOKEN="replace-with-a-random-token-of-at-least-32-chars"
+
+# R2 presigned uploads (M6): the browser uploads straight to R2 with a short-lived signed URL.
+# Create an R2 API token with "Object Read & Write" on this bucket only (docs/runbook.md §3e).
+R2_ACCOUNT_ID="your-cloudflare-account-id"
+R2_ACCESS_KEY_ID="r2-api-token-access-key-id"
+R2_SECRET_ACCESS_KEY="r2-api-token-secret-access-key"
+# Must be the bucket the MEDIA binding uses: temukala-media-dev locally, temukala-media in production.
+R2_BUCKET_NAME="temukala-media-dev"
