@@ -14,6 +14,7 @@ import {
   deleteMedia,
   hasExpectedSignature,
   listMedia,
+  parseByteRange,
   requestUpload,
   resolveInvitationMedia,
   STALE_PENDING_MS,
@@ -351,9 +352,12 @@ describe('attacks on the upload URL and the upload window', () => {
     await confirmUpload({ ownerId, mediaId, now: NOW })
 
     await env.MEDIA.put(key, fileOf(PNG, 5000))
-    const response = await serveMedia(new Request(`http://localhost/api/media/${key}`), key)
+    const url = `http://localhost/api/media/${key}`
 
-    expect(response.status).toBe(404)
+    expect((await serveMedia(new Request(url), key)).status).toBe(404)
+    // Also not as a part of the file.
+    const part = await serveMedia(new Request(url, { headers: { range: 'bytes=0-9' } }), key)
+    expect(part.status).toBe(404)
   })
 
   it('refuses to confirm an expired upload and removes it', async () => {
@@ -391,6 +395,28 @@ describe('attacks on the upload URL and the upload window', () => {
     const whole = await get('bytes=0-')
     expect(whole.status).toBe(200)
     const impossible = await get('bytes=5000-6000')
-    expect([200, 416]).toContain(impossible.status)
+    expect(impossible.status).toBe(416)
+    expect(impossible.headers.get('content-range')).toBe('bytes */1000')
+    // Several ranges or nonsense: the whole file.
+    expect((await get('bytes=0-1,5-6')).status).toBe(200)
+    expect((await get('potongan')).status).toBe(200)
+  })
+})
+
+describe('parseByteRange', () => {
+  it.each([
+    ['bytes=0-99', { offset: 0, length: 100 }],
+    ['bytes=900-', { offset: 900, length: 100 }],
+    ['bytes=-100', { offset: 900, length: 100 }],
+    ['bytes=-5000', { offset: 0, length: 1000 }],
+    ['bytes=990-5000', { offset: 990, length: 10 }],
+    ['bytes=1000-', 'unsatisfiable'],
+    ['bytes=-0', 'unsatisfiable'],
+    ['bytes=50-10', 'full'],
+    ['bytes=0-1,5-6', 'full'],
+    ['items=0-1', 'full'],
+    [null, 'full'],
+  ] as const)('%s on a 1000-byte file', (header, expected) => {
+    expect(parseByteRange(header, 1000)).toEqual(expected)
   })
 })

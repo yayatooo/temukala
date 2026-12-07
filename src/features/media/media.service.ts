@@ -227,7 +227,7 @@ export async function confirmUpload(input: { ownerId: string; mediaId: string; n
   const stored = await env.MEDIA.get(row.key, { range: { offset: 0, length: 12 } })
   if (!stored) throw new MediaError('upload_missing')
   const head = new Uint8Array(await stored.arrayBuffer())
-  // The signed URL cannot limit size or type: the stored object is the truth.
+  // R2 already enforced the signed size and type; check the bytes themselves too.
   if (stored.size !== row.size || !hasExpectedSignature(row.mime, head)) {
     await rejectUpload(row)
     throw new MediaError('invalid_file')
@@ -355,26 +355,59 @@ const notFound = () =>
   new Response('Tidak ditemukan', { status: 404, headers: { 'cache-control': 'no-store' } })
 
 /**
- * GET /api/media/<key>. Only ready media is served. Keys are random and never change, so the
- * response may be cached forever (ADR: media uploads). Supports Range for audio seeking.
+ * The single byte range a request asks for, checked against the file size: `full` when there
+ * is no usable Range header (absent, malformed or multi-range: answer with the whole file),
+ * `unsatisfiable` when it starts past the end. Parsed here so the answer never depends on how
+ * R2 reports bad ranges.
+ */
+export function parseByteRange(
+  header: string | null,
+  size: number,
+): { offset: number; length: number } | 'full' | 'unsatisfiable' {
+  const match = header ? /^bytes=(\d*)-(\d*)$/.exec(header.trim()) : null
+  if (!match) return 'full'
+  const [, startText = '', endText = ''] = match
+  if (startText === '' && endText === '') return 'full'
+  if (startText === '') {
+    // Suffix range: the last N bytes.
+    const suffix = Number(endText)
+    if (suffix === 0) return 'unsatisfiable'
+    const length = Math.min(suffix, size)
+    return { offset: size - length, length }
+  }
+  const start = Number(startText)
+  if (start >= size) return 'unsatisfiable'
+  const end = endText === '' ? size - 1 : Math.min(Number(endText), size - 1)
+  if (end < start) return 'full'
+  return { offset: start, length: end - start + 1 }
+}
+
+/**
+ * GET /api/media/<key>. Only ready media, and only the exact object that passed the checks
+ * (pinned etag). Keys are random and never change, so the response may be cached forever
+ * (ADR: media uploads). Supports one byte range for audio seeking.
  */
 export async function serveMedia(request: Request, key: string) {
   if (!KEY_PATTERN.test(key)) return notFound()
   const [row] = await getDb()
-    .select({ mime: media.mime, etag: media.etag })
+    .select({ mime: media.mime, etag: media.etag, size: media.size })
     .from(media)
     .where(and(eq(media.key, key), eq(media.status, 'ready')))
     .limit(1)
   if (!row?.etag) return notFound()
 
-  let object: R2Object | R2ObjectBody | null
-  try {
-    // Only the object that passed the checks: a replacement fails the etag condition.
-    object = await env.MEDIA.get(key, { range: request.headers, onlyIf: { etagMatches: row.etag } })
-  } catch {
-    // R2 rejects ranges it cannot satisfy.
-    return new Response(null, { status: 416, headers: { 'cache-control': 'no-store' } })
+  const range = parseByteRange(request.headers.get('range'), row.size)
+  if (range === 'unsatisfiable') {
+    return new Response(null, {
+      status: 416,
+      headers: { 'content-range': `bytes */${row.size}`, 'cache-control': 'no-store' },
+    })
   }
+  // A replacement uploaded later fails the etag condition and is never served.
+  const object = await env.MEDIA.get(key, {
+    onlyIf: { etagMatches: row.etag },
+    ...(range === 'full' ? {} : { range }),
+  })
   if (!object || !('body' in object)) return notFound()
 
   const headers = new Headers({
@@ -384,15 +417,7 @@ export async function serveMedia(request: Request, key: string) {
     'accept-ranges': 'bytes',
     etag: object.httpEtag,
   })
-  // R2 reports a range even for a full read: answer 206 only for a real part of the file.
-  const range = request.headers.has('range') ? object.range : undefined
-  if (
-    range &&
-    'offset' in range &&
-    range.offset !== undefined &&
-    range.length !== undefined &&
-    range.length < object.size
-  ) {
+  if (range !== 'full' && range.length < object.size) {
     const end = range.offset + range.length - 1
     headers.set('content-range', `bytes ${range.offset}-${end}/${object.size}`)
     headers.set('content-length', String(range.length))

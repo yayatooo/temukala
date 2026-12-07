@@ -61,7 +61,9 @@ function PhotosCard({ photos }: { photos: MediaItem[] }) {
   const inputId = useId()
   const [pending, setPending] = useState<PendingPhoto[]>([])
   const uploading = pending.some((photo) => !photo.error)
-  const atLimit = photos.length + pending.length >= MEDIA_LIMITS.images
+  // Failed tiles hold no space on the server: only uploads in progress count.
+  const inProgress = pending.filter((photo) => !photo.error).length
+  const atLimit = photos.length + inProgress >= MEDIA_LIMITS.images
 
   // Syncs with the browser's object URLs: release the previews still shown when leaving the page.
   const previewUrls = useRef(new Set<string>())
@@ -76,19 +78,14 @@ function PhotosCard({ photos }: { photos: MediaItem[] }) {
     setPending((list) => list.map((p) => (p.clientId === clientId ? { ...p, ...change } : p)))
   }
 
-  function removePending(clientId: string) {
-    setPending((list) => {
-      const photo = list.find((p) => p.clientId === clientId)
-      if (photo) {
-        URL.revokeObjectURL(photo.previewUrl)
-        previewUrls.current.delete(photo.previewUrl)
-      }
-      return list.filter((p) => p.clientId !== clientId)
-    })
+  function removePending(photo: Pick<PendingPhoto, 'clientId' | 'previewUrl'>) {
+    URL.revokeObjectURL(photo.previewUrl)
+    previewUrls.current.delete(photo.previewUrl)
+    setPending((list) => list.filter((p) => p.clientId !== photo.clientId))
   }
 
   /** True when the photo is uploaded and shown from R2. */
-  async function uploadPhoto(file: File, clientId: string) {
+  async function uploadPhoto({ file, clientId, previewUrl }: PendingPhoto) {
     const fail = (error: string) => {
       updatePending(clientId, { error })
       return false
@@ -122,15 +119,15 @@ function PhotosCard({ photos }: { photos: MediaItem[] }) {
     image.src = result.item.url
     await image.decode().catch(() => undefined)
     await router.invalidate()
-    removePending(clientId)
+    removePending({ clientId, previewUrl })
     return true
   }
 
-  async function uploadBatch(batch: { file: File; clientId: string }[]) {
+  async function uploadBatch(batch: PendingPhoto[]) {
     let uploaded = 0
     // One at a time: the quota is checked per file on the server.
-    for (const { file, clientId } of batch) {
-      if (await uploadPhoto(file, clientId)) uploaded += 1
+    for (const photo of batch) {
+      if (await uploadPhoto(photo)) uploaded += 1
     }
     if (uploaded > 0) {
       toast.success(
@@ -250,7 +247,7 @@ function PhotosCard({ photos }: { photos: MediaItem[] }) {
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => removePending(photo.clientId)}
+                        onClick={() => removePending(photo)}
                       >
                         Tutup
                       </Button>

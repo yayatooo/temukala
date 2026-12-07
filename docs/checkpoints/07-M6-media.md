@@ -10,6 +10,7 @@
 - [x] Customer page `/dashboard/media`
 - [x] Tests: MIME/size/quota rejection (magic bytes), tenant isolation (see, confirm, delete, resolve), referenced media cannot be deleted (draft and published), serving (ready only, immutable, Range)
 - [ ] Yato: dev bucket + CORS + API token + `wrangler login` (runbook §3e), then UAT
+- [ ] UAT evidence that R2 enforces the signed headers: take a fresh upload URL (browser devtools, network tab of a photo upload, before it finishes) and `curl -X PUT` to it (a) with a body of another size, (b) with another `Content-Type`; both must answer 403
 
 ## Decisions (Yato, 2026-12-07)
 1. Upload: presigned URL straight to R2 (with `aws4fetch`).
@@ -23,4 +24,5 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent (Codex) · Yato
 ## Log
 | Date | Note | Commit |
 |---|---|---|
-| 2026-12-07 | Implemented (deps, config, table, service, fns, route, UI, docs) | d7011cd, 8d3d973 + feature commit |
+| 2026-12-07 | Implemented (deps, config, table, service, fns, route, UI, docs) | d7011cd, 8d3d973, 95b8097 |
+| 2026-12-07 | Security review: upload-URL reuse closed (signed type/size, etag pinning, expired confirms refused); range parsing in our code (416 with `bytes */size`); UI review fixes | ac6b794 + follow-up |
