@@ -116,6 +116,10 @@ today, so they stay valid):
 | `/contoh-ditangguhkan` | "Undangan belum tersedia" (suspended) |
 | `/contoh-berakhir` | "Undangan ini sudah berakhir" (link expired) |
 
+It also recreates `onboarding-tertunda@temukala.test`: a customer account without password or
+invitation (what a failed onboarding leaves behind). Onboard that email in `/admin/customers/new`
+to see the onboarding resume.
+
 ## 4. Migrations
 
 Generate SQL from the Drizzle schema (writes to `migrations/`):

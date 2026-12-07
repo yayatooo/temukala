@@ -1,6 +1,7 @@
 // Invitation rules: public availability (the single eligibility function), slugs, publish.
 // Server-only. ADRs: public invitation availability; wedding slug policy.
 import { and, eq, like, or } from 'drizzle-orm'
+import type { BatchItem } from 'drizzle-orm/batch'
 import { AUDIT_ACTIONS, type AuditActor } from '@/features/audit/audit.schema'
 import { auditInsert } from '@/features/audit/audit.service'
 import { user } from '@/features/auth/auth.table'
@@ -12,6 +13,7 @@ import {
 } from '@/features/content/content.schema'
 import { getLinkExpiresAt, LINK_EXPIRY_DAYS } from '@/features/content/event-time'
 import { getDb } from '@/server/db'
+import { getUniqueViolation } from '@/server/db-errors'
 import { findTheme } from '@/themes/registry'
 import { linkExpiryDaysSchema, normalizeSlug, SLUG_LENGTH, slugSchema } from './invitations.schema'
 import { type Invitation, invitation } from './invitations.table'
@@ -213,6 +215,8 @@ export async function createInvitation(input: {
   slug?: string
   linkExpiryDays?: number
   access?: InvitationAccess
+  /** Written in the same atomic batch as the invitation (e.g. the onboarding audit entry). */
+  alongside?: BatchItem<'sqlite'>[]
 }) {
   if (!findTheme(input.themeId)) throw new InvitationError('theme_unavailable')
   const linkExpiryDays = input.linkExpiryDays ?? LINK_EXPIRY_DAYS.default
@@ -247,6 +251,7 @@ async function insertInvitation(input: {
   slug?: string
   linkExpiryDays: number
   access?: InvitationAccess
+  alongside?: BatchItem<'sqlite'>[]
 }) {
   const slug = input.slug ?? (await findAvailableSlug(suggestSlugBase(input.content)))
   const id = crypto.randomUUID()
@@ -268,15 +273,12 @@ async function insertInvitation(input: {
         action: AUDIT_ACTIONS.invitationCreated,
         target: { type: 'invitation', id },
       }),
+      ...(input.alongside ?? []),
     ])
   } catch (error) {
-    const message = String(error)
-    if (message.includes('UNIQUE constraint failed: invitation.slug')) {
-      throw new InvitationError('slug_taken')
-    }
-    if (message.includes('UNIQUE constraint failed: invitation.owner_id')) {
-      throw new InvitationError('owner_has_invitation')
-    }
+    const violation = getUniqueViolation(error)
+    if (violation === 'invitation.slug') throw new InvitationError('slug_taken')
+    if (violation === 'invitation.owner_id') throw new InvitationError('owner_has_invitation')
     throw error
   }
   return { id, slug }

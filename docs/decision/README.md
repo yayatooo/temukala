@@ -11,3 +11,4 @@ Managed with the `decision-record` skill. Drafts are `draft-<slug>.md`; the numb
 | 0012 | [Hash passwords in the browser with a server-side pepper](0012-hash-passwords-in-the-browser-with-a-server-side-pepper.md) | Accepted |
 | draft | [Public invitation availability (single eligibility function)](draft-public-invitation-availability-single-eligibility-function.md) | Accepted (provisional, reconcile with 0002) |
 | draft | [Wedding slug policy](draft-wedding-slug-policy.md) | Accepted (provisional, reconcile with 0005) |
+| draft | [Onboarding resumes unfinished customers instead of relying on compensation alone](draft-onboarding-resumes-unfinished-customers.md) | Accepted |

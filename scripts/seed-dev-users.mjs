@@ -27,8 +27,10 @@ if (!response.ok) {
   process.exit(1)
 }
 
-const { users, invitations } = await response.json()
+const { users, invitations, unfinishedCustomer } = await response.json()
 console.log(`Dev accounts ready on ${BASE_URL}/login (local only):`)
 console.table(users)
 console.log('Sample invitations (open each URL and compare with "expected"):')
 console.table(invitations.map((item) => ({ ...item, url: `${BASE_URL}${item.url}` })))
+console.log('Unfinished onboarding (resume test):')
+console.table([unfinishedCustomer])

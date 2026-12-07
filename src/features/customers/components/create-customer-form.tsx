@@ -1,6 +1,7 @@
 import { useForm } from '@tanstack/react-form'
 import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { normalizeSlug } from '@/features/invitations/invitations.schema'
 import { FormField } from '@/shared/components/form-field'
 import { focusFirstInvalidField } from '@/shared/lib/focus-first-invalid-field'
@@ -25,7 +26,10 @@ export type CreatedCustomer = {
 
 // Server refusals that belong to one field; the rest are shown above the button.
 const FIELD_FOR_ERROR: Partial<Record<AdminActionErrorCode, keyof CreateCustomerInput>> = {
-  email_taken: 'email',
+  email_onboarded: 'email',
+  email_admin: 'email',
+  email_banned: 'email',
+  email_activated: 'email',
   slug_taken: 'slug',
   slug_invalid: 'slug',
   access_date_past: 'accessEndsOn',
@@ -54,6 +58,7 @@ export function CreateCustomerForm({
       try {
         const result = await createCustomerFn({ data: value })
         if (result.ok) {
+          if (result.resumed) toast.success('Onboarding yang tertunda berhasil dilanjutkan.')
           onCreated({
             customerId: result.customerId,
             name: value.name,

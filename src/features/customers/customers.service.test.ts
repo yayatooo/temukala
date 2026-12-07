@@ -94,7 +94,7 @@ describe('onboarding (AC-01)', () => {
     const customersBefore = (await listCustomers({ now: NOW })).customers.length
 
     await expect(onboardCustomer({ email: 'sudah-ada@example.com' })).rejects.toMatchObject({
-      code: 'email_taken',
+      code: 'email_onboarded',
     })
     await expect(onboardCustomer({ slug: 'sudah-ada' })).rejects.toMatchObject({
       code: 'slug_taken',

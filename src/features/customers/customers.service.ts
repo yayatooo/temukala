@@ -5,7 +5,7 @@ import { APIError } from 'better-auth/api'
 import { and, desc, eq, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
 import { AUDIT_ACTIONS, type AuditActor } from '@/features/audit/audit.schema'
-import { auditInsert, recordAudit } from '@/features/audit/audit.service'
+import { auditInsert } from '@/features/audit/audit.service'
 import { createPasswordLink } from '@/features/auth/auth.service'
 import { account, session, user } from '@/features/auth/auth.table'
 import { ROLES } from '@/features/auth/roles'
@@ -22,6 +22,7 @@ import {
 import { invitation } from '@/features/invitations/invitations.table'
 import { auth } from '@/server/auth'
 import { getDb } from '@/server/db'
+import { getUniqueViolation } from '@/server/db-errors'
 import { findTheme } from '@/themes/registry'
 import type { CreateCustomerInput } from './customers.schema'
 
@@ -31,7 +32,14 @@ const LIST_LIMIT = 100
 
 export type CustomerErrorCode =
   | 'not_found'
-  | 'email_taken'
+  /** Email already belongs to a customer with an invitation. */
+  | 'email_onboarded'
+  | 'email_admin'
+  | 'email_banned'
+  /** A customer with a password but no invitation: needs a manual check. */
+  | 'email_activated'
+  /** Lost a race with a concurrent onboarding of the same customer. */
+  | 'onboarding_in_progress'
   | 'slug_taken'
   | 'theme_unavailable'
   | 'access_date_past'
@@ -60,8 +68,53 @@ export function accessEndsOnFromDate(expiresAt: Date | null) {
 }
 
 /**
- * Onboarding (AC-01): creates the customer account, their draft invitation with free pilot
- * access, and a single-use invite link the admin sends manually. Everything is audited.
+ * Who an onboarding request is for, from the facts in the database (never a stored flag):
+ * `resume` = a customer whose onboarding stopped halfway (account, but no invitation, no
+ * password, not suspended). See the ADR "Onboarding resumes unfinished customers".
+ */
+export type OnboardingTarget =
+  | { kind: 'new' }
+  | { kind: 'resume'; userId: string }
+  | { kind: 'taken'; reason: 'onboarded' | 'admin' | 'banned' | 'activated' }
+
+/** `email` must already be normalised (trim + lowercase), like the form schema does. */
+export async function classifyOnboardingTarget(email: string): Promise<OnboardingTarget> {
+  const [row] = await getDb()
+    .select({
+      id: user.id,
+      role: user.role,
+      banned: user.banned,
+      passwordAccountId: passwordAccount.id,
+      invitationId: invitation.id,
+    })
+    .from(user)
+    .leftJoin(passwordAccount, joinPasswordAccount)
+    .leftJoin(invitation, eq(invitation.ownerId, user.id))
+    .where(eq(user.email, email))
+    .limit(1)
+  if (!row) return { kind: 'new' }
+  if (row.role !== ROLES.customer) return { kind: 'taken', reason: 'admin' }
+  if (row.invitationId) return { kind: 'taken', reason: 'onboarded' }
+  // Retrying onboarding must never become a way around a suspension.
+  if (row.banned) return { kind: 'taken', reason: 'banned' }
+  if (row.passwordAccountId) return { kind: 'taken', reason: 'activated' }
+  return { kind: 'resume', userId: row.id }
+}
+
+const TAKEN_ERRORS = {
+  onboarded: 'email_onboarded',
+  admin: 'email_admin',
+  banned: 'email_banned',
+  activated: 'email_activated',
+} as const satisfies Record<string, CustomerErrorCode>
+
+/**
+ * Onboarding (AC-01): the customer account, their draft invitation with free pilot access,
+ * and a single-use invite link the admin sends manually.
+ *
+ * Better Auth creates the account outside our D1 batch, so a request can stop halfway (e.g.
+ * the Worker dies). Running onboarding again for the same email then resumes that customer
+ * instead of failing. Races are settled by the UNIQUE constraints, not by the pre-checks.
  */
 export async function createCustomerWithInvitation(
   input: CreateCustomerInput & { actor: AuditActor; now: Date },
@@ -69,16 +122,12 @@ export async function createCustomerWithInvitation(
   if (!findTheme(input.themeId)) throw new CustomerError('theme_unavailable')
   const accessExpiresAt = accessEndsOnToDate(input.accessEndsOn, input.now)
   if (await isSlugTaken(input.slug)) throw new CustomerError('slug_taken')
-  const [existing] = await getDb()
-    .select({ id: user.id })
-    .from(user)
-    .where(eq(user.email, input.email))
-    .limit(1)
-  if (existing) throw new CustomerError('email_taken')
 
-  // Better Auth writes the user (cannot share a batch). If the invitation then fails (e.g. the
-  // slug was taken in the meantime), remove the new account so no half-onboarded customer stays.
-  const customerId = await createCustomerAccount(input.email, input.name)
+  const target = await classifyOnboardingTarget(input.email)
+  if (target.kind === 'taken') throw new CustomerError(TAKEN_ERRORS[target.reason])
+  const resumed = target.kind === 'resume'
+  const customerId = resumed ? target.userId : await createCustomerAccount(input.email, input.name)
+
   let invitationId: string
   try {
     const result = await createInvitation({
@@ -88,31 +137,43 @@ export async function createCustomerWithInvitation(
       content: createEmptyContent(),
       slug: input.slug,
       access: { activatedAt: input.now, expiresAt: accessExpiresAt, source: 'admin_free_pilot' },
+      // Committed together with the invitation: never an invitation without its audit entry.
+      alongside: [
+        ...(resumed
+          ? [
+              getDb()
+                .update(user)
+                .set({ name: input.name, updatedAt: input.now })
+                .where(and(eq(user.id, customerId), eq(user.role, ROLES.customer))),
+            ]
+          : []),
+        auditInsert({
+          actor: input.actor,
+          action: AUDIT_ACTIONS.customerCreated,
+          target: { type: 'user', id: customerId },
+          metadata: { resumed },
+        }),
+      ],
     })
     invitationId = result.id
   } catch (error) {
-    await getDb().delete(user).where(eq(user.id, customerId))
-    if (error instanceof InvitationError && error.code === 'slug_taken') {
-      throw new CustomerError('slug_taken')
-    }
-    throw error
+    // Only an account this request created may be removed. A resumed customer belongs to an
+    // earlier attempt or to a concurrent request that may have just succeeded.
+    if (!resumed) await removeUnfinishedAccount(customerId)
+    throw await toOnboardingError(error, customerId, input.slug)
   }
 
-  await recordAudit({
-    actor: input.actor,
-    action: AUDIT_ACTIONS.customerCreated,
-    target: { type: 'user', id: customerId },
-  })
+  // If this fails, the customer is complete; the admin creates a new link from the detail page.
   const inviteLink = await createPasswordLink({
     userId: customerId,
     purpose: 'invite',
     actor: input.actor,
     now: input.now,
   })
-  return { customerId, invitationId, inviteLink }
+  return { customerId, invitationId, inviteLink, resumed }
 }
 
-/** Creates the account; a concurrent onboarding of the same email still ends as `email_taken`. */
+/** Creates the account; losing a race for the same email becomes `onboarding_in_progress`. */
 async function createCustomerAccount(email: string, name: string) {
   try {
     const created = await auth.api.createUser({
@@ -120,11 +181,48 @@ async function createCustomerAccount(email: string, name: string) {
     })
     return created.user.id
   } catch (error) {
-    if (error instanceof APIError && error.body?.code === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL') {
-      throw new CustomerError('email_taken')
-    }
+    const alreadyExists =
+      (error instanceof APIError && error.body?.code === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL') ||
+      getUniqueViolation(error) === 'user.email'
+    if (alreadyExists) throw new CustomerError('onboarding_in_progress')
     throw error
   }
+}
+
+/**
+ * Best effort: if it fails, the account stays behind as an unfinished customer that the next
+ * onboarding attempt resumes. The FK (ON DELETE RESTRICT) refuses to remove an account that
+ * already owns an invitation.
+ */
+async function removeUnfinishedAccount(customerId: string) {
+  try {
+    await getDb().delete(user).where(eq(user.id, customerId))
+  } catch (error) {
+    // Ids only: no email or other personal data in logs.
+    console.error('Onboarding: could not remove unfinished account; a retry resumes it.', {
+      customerId,
+      error: error instanceof Error ? error.message : String(error),
+    })
+  }
+}
+
+async function toOnboardingError(error: unknown, customerId: string, slug: string) {
+  if (error instanceof InvitationError && error.code === 'slug_taken') {
+    // A double submit: the same request already got this slug for this very customer.
+    const [holder] = await getDb()
+      .select({ ownerId: invitation.ownerId })
+      .from(invitation)
+      .where(eq(invitation.slug, slug))
+      .limit(1)
+    return new CustomerError(
+      holder?.ownerId === customerId ? 'onboarding_in_progress' : 'slug_taken',
+    )
+  }
+  // Another request onboarded this customer at the same time.
+  if (error instanceof InvitationError && error.code === 'owner_has_invitation') {
+    return new CustomerError('onboarding_in_progress')
+  }
+  return error
 }
 
 /** Admin changes when free pilot access ends; `accessEndsOn` is a WIB day or '' (no end). */
