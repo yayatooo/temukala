@@ -1,13 +1,20 @@
 # 08 · M7 — Customer editor & publish
 
-- **Status:** ⬜ Not started
+- **Status:** 🟡 Implemented, in review · branch `feat/m7-editor`
 - **Lane:** A · **Depends on:** M6
 
 ## Tasks
-- [ ] Customer dashboard, structured editor + section toggles, theme switch with "not shown in this theme" badge, preview, publish/unpublish, slug edit before first publish
-- [ ] Debounced draft autosave (not optimistic)
-- [ ] Tests: ownership on every editor fn, theme switch keeps content
-- [ ] Milestone: customer publishes on their own
+- [x] Customer dashboard (state from the eligibility function, public link + copy, days to the event, pilot access), structured editor (one page, collapsible sections, toggles), theme switch with "Tidak tampil di tema ini", full-page draft preview (`/preview`, owner only, noindex, no-store), publish/unpublish, slug edit before first publish, link expiry 2–7 days
+- [x] Debounced draft autosave via `useMutation` (not optimistic), revision check against other devices (`draft_revision`, migration 0006), media references limited to the customer's own ready media of the right kind
+- [x] Live "complete before publishing" list from `publishableContentSchema` (same schema the server enforces)
+- [x] Tests: editor services (autosave, conflict, foreign/pending/wrong-kind media, isolation, AC-03 theme switch, AC-05 draft privacy, slug lock, link expiry), general server-function guard (every fn checks the role first unless listed as public)
+- [ ] Milestone: customer publishes on their own (Yato UAT)
+
+## Decisions (Yato, 2026-12-07)
+1. Editor: one page with collapsible sections.
+2. Two devices: revision check with a warning (no silent overwrite).
+3. Gift section shown in the editor (max 3 accounts).
+4. Preview: full page in a new tab.
 
 ## Done when
 Gate green on HEAD (verify.sh) · reviewed by a non-author agent (Codex) · Yato UAT on phone + desktop · merged to `main`. See `docs/phase-plan.md` §1.
@@ -15,3 +22,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent (Codex) · Yato
 ## Log
 | Date | Note | Commit |
 |---|---|---|
+| 2026-12-07 | Implemented (backend 8794aa1, UI); dev seed now strips fixture media and removes sample media before replacing an invitation | 8794aa1 + UI commit |

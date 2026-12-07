@@ -16,7 +16,7 @@ Status: ⬜ Not started · 🔵 In progress · 🟡 In review · ✅ Done
 | 06a | [M5a Onboarding yang bisa di-retry (idempotent)](06a-M5a-onboarding-idempotent.md) | ✅ |
 | 06b | [Audit log search](06b-audit-log-search.md) | ✅ |
 | 07 | [M6 Media](07-M6-media.md) | ✅ |
-| 08 | [M7 Customer editor & publish](08-M7-customer-editor-publish.md) | ⬜ |
+| 08 | [M7 Customer editor & publish](08-M7-customer-editor-publish.md) | 🟡 |
 | 09 | [M8 Guests & share](09-M8-guests-share.md) | ⬜ |
 | 10 | [M9 RSVP](10-M9-rsvp.md) | ⬜ |
 | 11 | [M10 Wishes](11-M10-wishes.md) | ⬜ |

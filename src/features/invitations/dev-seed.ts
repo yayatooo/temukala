@@ -1,12 +1,14 @@
 // Local development only: one sample invitation per public state, for manual testing of
 // `/$weddingSlug`. Uses the production services (create + publish) and is idempotent.
 // Exposed only through the DEV-only /api/dev/seed route.
-import { eq, or } from 'drizzle-orm'
+import { eq, inArray, or, type SQL } from 'drizzle-orm'
 import { ROLES } from '@/features/auth/roles'
 import { type InvitationContent, parseStoredContent } from '@/features/content/content.schema'
 import { withoutMediaReferences } from '@/features/content/content-media'
+import { media } from '@/features/media/media.table'
 import { auth } from '@/server/auth'
 import { getDb } from '@/server/db'
+import { env } from '@/server/env'
 import sampleInvitation from '@/themes/fixtures/sample-invitation.json'
 import { createInvitation, publishInvitation } from './invitations.service'
 import { invitation } from './invitations.table'
@@ -72,6 +74,25 @@ function contentWithEventsOn(dayOffset: number, now: Date): InvitationContent {
   return content
 }
 
+/** Media rows block deleting their invitation (FK RESTRICT): remove files and rows first. */
+async function removeMediaOf(invitations: SQL | undefined) {
+  const rows = await getDb()
+    .select({ id: media.id, key: media.key })
+    .from(media)
+    .innerJoin(invitation, eq(invitation.id, media.invitationId))
+    .where(invitations)
+  if (rows.length === 0) return
+  await env.MEDIA.delete(rows.map((row) => row.key))
+  await getDb()
+    .delete(media)
+    .where(
+      inArray(
+        media.id,
+        rows.map((row) => row.id),
+      ),
+    )
+}
+
 /** Recreates the sample invitations (and their owners when missing). */
 export async function seedDevInvitations(now = new Date()) {
   const ctx = await auth.$context
@@ -90,9 +111,9 @@ export async function seedDevInvitations(now = new Date()) {
     }
 
     // One invitation per owner: also replace one the owner created while testing (e.g. via admin).
-    await getDb()
-      .delete(invitation)
-      .where(or(eq(invitation.slug, devInvitation.slug), eq(invitation.ownerId, owner.id)))
+    const replaced = or(eq(invitation.slug, devInvitation.slug), eq(invitation.ownerId, owner.id))
+    await removeMediaOf(replaced)
+    await getDb().delete(invitation).where(replaced)
     const { id } = await createInvitation({
       ownerId: owner.id,
       themeId: 'classic',
