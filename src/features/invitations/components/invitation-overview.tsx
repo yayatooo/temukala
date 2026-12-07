@@ -127,10 +127,8 @@ export function InvitationOverview({
             <p className="text-lg font-semibold">Hari ini</p>
           ) : null}
           <p>
-            <Link to="/dashboard/guests" className="underline underline-offset-4">
-              <span className="tabular-nums">{activeGuests.toLocaleString('id-ID')}</span> tamu
-              terdaftar
-            </Link>
+            <span className="tabular-nums">{activeGuests.toLocaleString('id-ID')}</span> tamu
+            terdaftar
           </p>
           <p className="text-muted-foreground">
             {state.accessExpiresAt

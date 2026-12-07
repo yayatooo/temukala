@@ -22,6 +22,11 @@ describe('guest link key', () => {
     expect(key).not.toContain('--')
   })
 
+  it('never ends the name part with a hyphen where the name is cut', () => {
+    // The 40th character of the readable part is the space between the two words.
+    expect(buildGuestKey(`${'a'.repeat(39)} bbb`, KEY)).toBe(`${'a'.repeat(39)}-${KEY}`)
+  })
+
   it('reads the key back from any link built from it', () => {
     for (const name of ['Budi Santoso', '🙂', 'a'.repeat(90)]) {
       expect(parseGuestKey(buildGuestKey(name, KEY))).toBe(KEY)

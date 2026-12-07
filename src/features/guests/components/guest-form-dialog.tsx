@@ -26,16 +26,24 @@ type GuestFormDialogProps = {
   groups: string[]
   /** Edit this guest; without it the dialog adds guests. */
   guest?: { id: string; name: string; group: string | null }
+  /** Where focus goes when the dialog closes (default: back to what opened it). */
+  onCloseAutoFocus?: (event: Event) => void
 }
 
 /**
  * Add or edit a guest. When adding, the dialog stays open after each guest (the group is kept)
  * so a whole family or office can be entered in one go.
  */
-export function GuestFormDialog({ open, onOpenChange, groups, guest }: GuestFormDialogProps) {
+export function GuestFormDialog({
+  open,
+  onOpenChange,
+  groups,
+  guest,
+  onCloseAutoFocus,
+}: GuestFormDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{guest ? 'Ubah tamu' : 'Tambah tamu'}</DialogTitle>
           <DialogDescription>

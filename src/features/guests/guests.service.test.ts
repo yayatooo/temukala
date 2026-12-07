@@ -6,7 +6,7 @@ import { withoutMediaReferences } from '@/features/content/content-media'
 import { createInvitation } from '@/features/invitations/invitations.service'
 import { getDb } from '@/server/db'
 import sample from '@/themes/fixtures/sample-invitation.json'
-import { buildGuestKey, GUEST_LIMITS, parseGuestKey } from './guests.schema'
+import { buildGuestKey, GUEST_LIMITS, PUBLIC_ID_ALPHABET, parseGuestKey } from './guests.schema'
 import {
   countActiveGuests,
   createGuest,
@@ -118,10 +118,13 @@ describe('link keys', () => {
     await expect(getDb().insert(guest).values(row(b.invitationId))).resolves.toBeDefined()
   })
 
-  it('new keys are 10 letters of the link alphabet', () => {
-    const keys = new Set(Array.from({ length: 50 }, () => newPublicId()))
-    expect(keys.size).toBe(50)
+  it('new keys are 10 letters drawn from the whole link alphabet', () => {
+    const keys = Array.from({ length: 1000 }, () => newPublicId())
+    expect(new Set(keys).size).toBe(keys.length)
     for (const key of keys) expect(parseGuestKey(key)).toBe(key)
+    // 10,000 random letters: every one of the 32 shows up (missing one has odds below 1e-130),
+    // so a key space narrowed by a bug is caught.
+    expect(new Set(keys.join('')).size).toBe(PUBLIC_ID_ALPHABET.length)
   })
 })
 

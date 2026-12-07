@@ -13,8 +13,9 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { CUSTOMER_INVITATION_STATE } from '@/features/invitations/components/invitation-state-labels'
 import { ConfirmActionError, ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { EmptyState } from '@/shared/components/empty-state'
 import { SearchForm } from '@/shared/components/search-form'
@@ -44,17 +45,36 @@ type GuestListData = Extract<Awaited<ReturnType<typeof listGuestsFn>>, { ok: tru
 type GuestRow = GuestListData['guests'][number]
 type ShareInfo = Pick<GuestListData, 'invitationUrl' | 'coupleNames'>
 
+/**
+ * A dialog opened for one guest. Kept outside the rows (archiving or deleting removes the row),
+ * and kept after closing (`open: false`) so the closing dialog still knows its guest.
+ */
+type GuestAction = {
+  kind: 'edit' | 'regenerate' | 'archive' | 'delete'
+  guest: GuestRow
+  open: boolean
+}
+
+type ActionResult = { ok: true } | { ok: false; code: GuestErrorCode }
+
 function matches(guest: GuestRow, search: GuestListSearch) {
   if (search.group && guest.group !== search.group) return false
   if (!search.q) return true
   return guest.name.toLocaleLowerCase('id').includes(search.q.toLocaleLowerCase('id'))
 }
 
+const menuButtonId = (guestId: string) => `tamu-${guestId}-lainnya`
+
 /** The customer's guest list: search, group filter, active/archived, and sharing per guest. */
 export function GuestList({ data, search }: { data: GuestListData; search: GuestListSearch }) {
   const navigate = useNavigate()
+  const router = useRouter()
   const groupSelectId = useId()
+  const limitId = useId()
+  const addButtonRef = useRef<HTMLButtonElement>(null)
+  const resultsRef = useRef<HTMLElement>(null)
   const [adding, setAdding] = useState(false)
+  const [action, setAction] = useState<GuestAction | null>(null)
   const view = search.view ?? 'active'
   const active = data.guests.filter((guest) => !guest.archivedAt)
   const archived = data.guests.filter((guest) => guest.archivedAt)
@@ -69,8 +89,47 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
     void navigate({ to: '/dashboard/guests', search: (prev) => ({ ...prev, ...next }) })
   }
 
+  /** Throws ConfirmActionError with a reason the customer can read (shown by the dialog). */
+  async function runGuestAction(run: () => Promise<ActionResult>) {
+    const result = await run()
+    if (!result.ok) throw new ConfirmActionError(GUEST_ERRORS[result.code])
+    await router.invalidate()
+  }
+
+  /** After a row left the list, focus the list area instead of losing it to the page. */
+  function focusResults() {
+    resultsRef.current?.focus()
+  }
+
+  /** Focus back on the guest's "Lainnya" button (the menu item that opened the dialog is gone). */
+  function returnFocus(event: Event) {
+    if (!action) return
+    event.preventDefault()
+    const stillListed = document.getElementById(menuButtonId(action.guest.id))
+    if (stillListed && action.kind !== 'archive' && action.kind !== 'delete') stillListed.focus()
+    else focusResults()
+  }
+
+  function dialogProps(kind: GuestAction['kind']) {
+    return {
+      open: action?.kind === kind && action.open,
+      onOpenChange: (open: boolean) => {
+        if (!open) setAction((current) => current && { ...current, open: false })
+      },
+      onCloseAutoFocus: returnFocus,
+    }
+  }
+
   const addButton = (
-    <Button type="button" onClick={() => setAdding(true)} disabled={full}>
+    <Button
+      ref={addButtonRef}
+      type="button"
+      aria-disabled={full}
+      aria-describedby={full ? limitId : undefined}
+      onClick={() => {
+        if (!full) setAdding(true)
+      }}
+    >
       <UserPlus aria-hidden="true" />
       Tambah tamu
     </Button>
@@ -78,19 +137,7 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
 
   return (
     <div className="space-y-4">
-      {!data.live ? (
-        <div className="flex gap-3 rounded-lg bg-muted p-4 text-sm">
-          <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <p>
-            Undangan belum tayang. Tamu yang membuka tautan akan melihat “Undangan belum tersedia”
-            sampai Anda{' '}
-            <Link to="/dashboard/editor" className="underline underline-offset-4">
-              menerbitkannya
-            </Link>
-            .
-          </p>
-        </div>
-      ) : null}
+      <InvitationStateNotice state={data.state} />
 
       <div className="flex flex-wrap items-center gap-3">
         <nav aria-label="Tampilan daftar tamu" className="flex gap-1 rounded-lg bg-muted p-1">
@@ -100,7 +147,7 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
               to="/dashboard/guests"
               search={(prev) => ({ ...prev, view: option === 'active' ? undefined : option })}
               aria-current={view === option ? 'page' : undefined}
-              className="inline-flex min-h-9 items-center rounded-md px-3 text-sm font-medium text-muted-foreground aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm"
+              className="inline-flex min-h-9 items-center rounded-md px-3 text-sm font-medium text-muted-foreground outline-none pointer-coarse:min-h-11 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm"
             >
               {option === 'active' ? 'Aktif' : 'Arsip'}
               <span className="ml-1.5 tabular-nums">
@@ -109,67 +156,181 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
             </Link>
           ))}
         </nav>
-        <div className="ml-auto">{addButton}</div>
+        {/* Only one "Tambah tamu" at a time: the empty state shows its own. */}
+        {data.guests.length > 0 ? <div className="ml-auto">{addButton}</div> : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <SearchForm
-          label="Cari tamu"
-          placeholder="Cari nama tamu"
-          query={search.q}
-          onSearch={(q) => setSearch({ q })}
-        />
-        {groups.length > 0 ? (
-          <div className="flex items-center gap-2">
-            <Label htmlFor={groupSelectId} className="text-sm text-muted-foreground">
-              Grup
-            </Label>
-            <NativeSelect
-              id={groupSelectId}
-              value={search.group ?? ''}
-              onChange={(event) => setSearch({ group: event.target.value || undefined })}
-            >
-              <option value="">Semua grup</option>
-              {groups.map((group) => (
-                <option key={group} value={group}>
-                  {group}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
+      {data.guests.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <SearchForm
+            label="Cari tamu"
+            placeholder="Cari nama tamu"
+            query={search.q}
+            onSearch={(q) => setSearch({ q })}
+          />
+          {groups.length > 0 ? (
+            <div className="flex items-center gap-2">
+              <Label htmlFor={groupSelectId} className="text-sm text-muted-foreground">
+                Grup
+              </Label>
+              <NativeSelect
+                id={groupSelectId}
+                value={search.group ?? ''}
+                onChange={(event) => setSearch({ group: event.target.value || undefined })}
+              >
+                <option value="">Semua grup</option>
+                {groups.map((group) => (
+                  <option key={group} value={group}>
+                    {group}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {full ? (
+        <p id={limitId} className="text-sm text-muted-foreground">
+          {GUEST_ERRORS.limit_reached}
+        </p>
+      ) : null}
+
+      {/* Focus lands here when a row leaves the list (archive, restore, delete). */}
+      <section
+        ref={resultsRef}
+        tabIndex={-1}
+        aria-label="Daftar tamu"
+        className="rounded-xl outline-none"
+      >
+        {filtered ? (
+          <p role="status" className="sr-only">
+            {shown.length.toLocaleString('id-ID')} tamu ditemukan
+          </p>
         ) : null}
-      </div>
+        {shown.length > 0 ? (
+          <ul
+            aria-label={view === 'archived' ? 'Tamu diarsipkan' : 'Tamu'}
+            className="divide-y divide-border rounded-xl bg-card ring-1 ring-foreground/10"
+          >
+            {shown.map((guest) => (
+              <GuestItem
+                key={guest.id}
+                guest={guest}
+                share={data}
+                onAction={(kind) => setAction({ kind, guest, open: true })}
+                onRestored={focusResults}
+                runGuestAction={runGuestAction}
+              />
+            ))}
+          </ul>
+        ) : filtered ? (
+          <EmptyState
+            icon={Users}
+            title="Tidak ada tamu yang cocok"
+            description="Ubah kata kunci atau pilih grup lain."
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setSearch({ q: undefined, group: undefined })}
+              >
+                Hapus filter
+              </Button>
+            }
+          />
+        ) : view === 'archived' ? (
+          <EmptyState
+            icon={Archive}
+            title="Belum ada tamu yang diarsipkan"
+            description="Tamu yang diarsipkan tidak tampil di daftar aktif dan tautannya tidak lagi menampilkan nama."
+          />
+        ) : (
+          <EmptyState
+            icon={Users}
+            title="Belum ada tamu"
+            description="Tambahkan tamu untuk membagikan undangan secara personal."
+            action={addButton}
+          />
+        )}
+      </section>
 
-      {full ? <p className="text-sm text-muted-foreground">{GUEST_ERRORS.limit_reached}</p> : null}
+      <GuestFormDialog
+        open={adding}
+        onOpenChange={setAdding}
+        groups={groups}
+        // The empty state's button is gone once the first guest exists: use the toolbar's.
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          addButtonRef.current?.focus()
+        }}
+      />
+      <GuestFormDialog
+        {...dialogProps('edit')}
+        groups={groups}
+        guest={action?.kind === 'edit' ? action.guest : undefined}
+      />
+      <ConfirmDialog
+        {...dialogProps('regenerate')}
+        title="Buat tautan baru?"
+        description={`Tautan lama untuk ${action?.guest.name ?? ''} tidak lagi menampilkan namanya. Kirim tautan baru ke tamu ini.`}
+        confirmLabel="Buat tautan baru"
+        onConfirm={async () => {
+          const guest = action?.guest
+          if (!guest) return
+          await runGuestAction(() => regenerateGuestLinkFn({ data: { guestId: guest.id } }))
+          toast.success(`Tautan baru untuk ${guest.name} dibuat.`)
+        }}
+      />
+      <ConfirmDialog
+        {...dialogProps('archive')}
+        title="Arsipkan tamu ini?"
+        description={`${action?.guest.name ?? ''} tidak lagi tampil dalam daftar aktif, dan tautannya tidak lagi menampilkan nama. Anda bisa memulihkannya dari Arsip.`}
+        confirmLabel="Arsipkan"
+        onConfirm={async () => {
+          const guest = action?.guest
+          if (!guest) return
+          await runGuestAction(() =>
+            setGuestArchivedFn({ data: { guestId: guest.id, archived: true } }),
+          )
+          toast.success(`${guest.name} diarsipkan.`)
+        }}
+      />
+      <ConfirmDialog
+        {...dialogProps('delete')}
+        title="Hapus tamu ini permanen?"
+        description={`${action?.guest.name ?? ''} akan dihapus dan tidak bisa dipulihkan.`}
+        confirmLabel="Hapus permanen"
+        tone="destructive"
+        onConfirm={async () => {
+          const guest = action?.guest
+          if (!guest) return
+          await runGuestAction(() => deleteGuestFn({ data: { guestId: guest.id } }))
+          toast.success(`${guest.name} dihapus.`)
+        }}
+      />
+    </div>
+  )
+}
 
-      {shown.length > 0 ? (
-        <ul className="space-y-2" aria-label={view === 'archived' ? 'Tamu diarsipkan' : 'Tamu'}>
-          {shown.map((guest) => (
-            <GuestItem key={guest.id} guest={guest} share={data} groups={groups} />
-          ))}
-        </ul>
-      ) : filtered ? (
-        <EmptyState
-          icon={Users}
-          title="Tidak ada tamu yang cocok"
-          description="Ubah kata kunci atau pilih grup lain."
-        />
-      ) : view === 'archived' ? (
-        <EmptyState
-          icon={Archive}
-          title="Belum ada tamu yang diarsipkan"
-          description="Tamu yang diarsipkan tidak tampil di daftar aktif dan tautannya tidak lagi menampilkan nama."
-        />
+/** Why guests cannot open the invitation yet, and what helps (publishing only helps a draft). */
+function InvitationStateNotice({ state }: { state: GuestListData['state'] }) {
+  if (state === 'live') return null
+  return (
+    <div className="flex gap-3 rounded-lg bg-muted p-4 text-sm">
+      <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      {state === 'draft' ? (
+        <p>
+          Undangan belum tayang. Tamu yang membuka tautan akan melihat “Undangan belum tersedia”
+          sampai Anda{' '}
+          <Link to="/dashboard/editor" className="underline underline-offset-4">
+            menerbitkannya
+          </Link>
+          .
+        </p>
       ) : (
-        <EmptyState
-          icon={Users}
-          title="Belum ada tamu"
-          description="Tambahkan tamu untuk membagikan undangan secara personal."
-          action={addButton}
-        />
+        <p>{CUSTOMER_INVITATION_STATE[state].hint}</p>
       )}
-
-      <GuestFormDialog open={adding} onOpenChange={setAdding} groups={groups} />
     </div>
   )
 }
@@ -177,41 +338,27 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
 async function copyGuestLink(guest: GuestRow, share: ShareInfo) {
   try {
     await navigator.clipboard.writeText(guestLink(share.invitationUrl, guest))
-    toast.success(`Tautan untuk ${guest.name} disalin.`)
+    toast.success(`Tautan untuk ${guest.name} berhasil disalin.`)
   } catch {
     toast.error('Gagal menyalin. Salin tautan secara manual.')
   }
 }
 
-type GuestDialog = 'edit' | 'regenerate' | 'archive' | null
-
 function GuestItem({
   guest,
   share,
-  groups,
+  onAction,
+  onRestored,
+  runGuestAction,
 }: {
   guest: GuestRow
   share: ShareInfo
-  groups: string[]
+  onAction: (kind: GuestAction['kind']) => void
+  onRestored: () => void
+  runGuestAction: (run: () => Promise<ActionResult>) => Promise<void>
 }) {
-  const router = useRouter()
-  const [dialog, setDialog] = useState<GuestDialog>(null)
   const [restoring, setRestoring] = useState(false)
-  const link = guestLink(share.invitationUrl, guest)
-  const message = whatsAppMessage({
-    guestName: guest.name,
-    link,
-    coupleNames: share.coupleNames,
-  })
-
-  /** Throws ConfirmActionError with a reason the customer can read (shown by the dialog). */
-  async function runGuestAction(
-    action: () => Promise<{ ok: true } | { ok: false; code: GuestErrorCode }>,
-  ) {
-    const result = await action()
-    if (!result.ok) throw new ConfirmActionError(GUEST_ERRORS[result.code])
-    await router.invalidate()
-  }
+  const forGuest = <span className="sr-only"> untuk {guest.name}</span>
 
   async function restore() {
     setRestoring(true)
@@ -220,15 +367,15 @@ function GuestItem({
         setGuestArchivedFn({ data: { guestId: guest.id, archived: false } }),
       )
       toast.success(`${guest.name} dipulihkan.`)
+      onRestored()
     } catch (error) {
       toast.error(error instanceof ConfirmActionError ? error.message : GUEST_UNEXPECTED_ERROR)
-    } finally {
       setRestoring(false)
     }
   }
 
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-card p-4 ring-1 ring-foreground/10">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-3 p-4">
       <div className="min-w-0 flex-1 basis-48">
         <p className="font-medium break-words">{guest.name}</p>
         {guest.group ? (
@@ -239,7 +386,7 @@ function GuestItem({
       </div>
 
       {guest.archivedAt ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
           <Button
             type="button"
             variant="outline"
@@ -255,26 +402,22 @@ function GuestItem({
               <ArchiveRestore aria-hidden="true" />
             )}
             Pulihkan
+            {forGuest}
           </Button>
-          <ConfirmDialog
-            trigger={
-              <Button type="button" variant="ghost" size="sm" className="text-destructive">
-                <Trash2 aria-hidden="true" />
-                Hapus permanen
-              </Button>
-            }
-            title="Hapus tamu ini permanen?"
-            description={`${guest.name} akan dihapus dan tidak bisa dipulihkan.`}
-            confirmLabel="Hapus permanen"
-            tone="destructive"
-            onConfirm={async () => {
-              await runGuestAction(() => deleteGuestFn({ data: { guestId: guest.id } }))
-              toast.success(`${guest.name} dihapus.`)
-            }}
-          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-destructive"
+            onClick={() => onAction('delete')}
+          >
+            <Trash2 aria-hidden="true" />
+            Hapus permanen
+            {forGuest}
+          </Button>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <div className="grid w-full grid-cols-[1fr_1fr_auto] gap-2 sm:flex sm:w-auto">
           <Button
             type="button"
             variant="outline"
@@ -283,18 +426,31 @@ function GuestItem({
           >
             <Copy aria-hidden="true" />
             Salin tautan
+            {forGuest}
           </Button>
           <Button asChild size="sm">
-            <a href={whatsAppUrl(message)} target="_blank" rel="noreferrer">
+            <a
+              href={whatsAppUrl(
+                whatsAppMessage({
+                  guestName: guest.name,
+                  link: guestLink(share.invitationUrl, guest),
+                  coupleNames: share.coupleNames,
+                }),
+              )}
+              target="_blank"
+              rel="noreferrer"
+            >
               <MessageCircle aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">Bagikan via </span>
               WhatsApp
-              <span className="sr-only">(buka di tab baru)</span>
+              <span className="sr-only"> ke {guest.name} (buka di tab baru)</span>
             </a>
           </Button>
-          {/* Not modal: the dialogs it opens manage focus themselves. */}
+          {/* Not modal: the dialogs it opens trap focus themselves. */}
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button
+                id={menuButtonId(guest.id)}
                 type="button"
                 variant="ghost"
                 size="icon-sm"
@@ -303,17 +459,17 @@ function GuestItem({
                 <MoreHorizontal aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => setDialog('edit')}>
+            <DropdownMenuContent align="end" className="w-auto min-w-48">
+              <DropdownMenuItem onSelect={() => onAction('edit')}>
                 <PencilLine aria-hidden="true" />
                 Ubah
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setDialog('regenerate')}>
+              <DropdownMenuItem onSelect={() => onAction('regenerate')}>
                 <Link2 aria-hidden="true" />
                 Buat tautan baru
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setDialog('archive')}>
+              <DropdownMenuItem onSelect={() => onAction('archive')}>
                 <Archive aria-hidden="true" />
                 Arsipkan
               </DropdownMenuItem>
@@ -321,37 +477,6 @@ function GuestItem({
           </DropdownMenu>
         </div>
       )}
-
-      <GuestFormDialog
-        open={dialog === 'edit'}
-        onOpenChange={(open) => setDialog(open ? 'edit' : null)}
-        groups={groups}
-        guest={guest}
-      />
-      <ConfirmDialog
-        open={dialog === 'regenerate'}
-        onOpenChange={(open) => setDialog(open ? 'regenerate' : null)}
-        title="Buat tautan baru?"
-        description={`Tautan lama untuk ${guest.name} tidak lagi menampilkan namanya. Kirim tautan baru ke tamu ini.`}
-        confirmLabel="Buat tautan baru"
-        onConfirm={async () => {
-          await runGuestAction(() => regenerateGuestLinkFn({ data: { guestId: guest.id } }))
-          toast.success('Tautan baru dibuat.')
-        }}
-      />
-      <ConfirmDialog
-        open={dialog === 'archive'}
-        onOpenChange={(open) => setDialog(open ? 'archive' : null)}
-        title="Arsipkan tamu ini?"
-        description="Data tamu tidak lagi tampil dalam daftar aktif, dan tautannya tidak lagi menampilkan nama. Anda bisa memulihkannya dari Arsip."
-        confirmLabel="Arsipkan"
-        onConfirm={async () => {
-          await runGuestAction(() =>
-            setGuestArchivedFn({ data: { guestId: guest.id, archived: true } }),
-          )
-          toast.success(`${guest.name} diarsipkan.`)
-        }}
-      />
     </li>
   )
 }

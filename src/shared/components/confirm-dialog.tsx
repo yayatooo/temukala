@@ -38,6 +38,8 @@ type ConfirmDialogProps = {
    */
   onConfirm: () => Promise<void> | void
   errorMessage?: string
+  /** Where focus goes when the dialog closes (default: back to what opened it). */
+  onCloseAutoFocus?: (event: Event) => void
 }
 
 export function ConfirmDialog({
@@ -51,6 +53,7 @@ export function ConfirmDialog({
   tone = 'default',
   onConfirm,
   errorMessage = DEFAULT_ERROR_MESSAGE,
+  onCloseAutoFocus,
 }: ConfirmDialogProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
   const [pending, setPending] = useState(false)
@@ -85,7 +88,7 @@ export function ConfirmDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
-      <DialogContent showCloseButton={false}>
+      <DialogContent showCloseButton={false} onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

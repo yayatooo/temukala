@@ -49,7 +49,7 @@ export const listGuestsFn = createServerFn({ method: 'GET' }).handler(async () =
       guests,
       // Built on the server: the browser origin is not known while rendering on the server.
       invitationUrl: `${env.BETTER_AUTH_URL}/${state.slug}`,
-      live: state.state === 'live',
+      state: state.state,
       coupleNames: getCoupleNames(state.draft),
     }
   })

@@ -16,7 +16,7 @@ export function whatsAppMessage(input: { guestName: string; link: string; couple
     'Informasi lengkap acara dapat dilihat di:',
     input.link,
     '',
-    'Merupakan kebahagiaan bagi kami apabila Anda berkenan hadir dan memberikan doa restu.',
+    'Merupakan kebahagiaan bagi kami apabila Anda berkenan memberikan doa restu.',
     '',
     'Terima kasih.',
     input.coupleNames,
