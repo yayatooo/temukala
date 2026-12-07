@@ -43,6 +43,5 @@ function PublicInvitationPage() {
 
   const theme = findTheme(invitation.themeId)
   if (!theme) return <InvitationStatus state="unavailable" />
-  // Media (photos, music) are resolved from R2 in M6; until then themes skip them.
-  return <theme.Component content={invitation.content} media={{}} />
+  return <theme.Component content={invitation.content} media={invitation.media} />
 }

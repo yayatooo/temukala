@@ -14,6 +14,8 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
   [AUDIT_ACTIONS.invitationSuspended]: 'Undangan ditangguhkan',
   [AUDIT_ACTIONS.invitationActivated]: 'Undangan diaktifkan',
   [AUDIT_ACTIONS.invitationAccessChanged]: 'Masa akses diubah',
+  [AUDIT_ACTIONS.mediaUploaded]: 'Media diunggah',
+  [AUDIT_ACTIONS.mediaDeleted]: 'Media dihapus',
 }
 
 export const isKnownAction = (action: string): action is AuditAction =>

@@ -5,3 +5,4 @@
 export * from '../features/audit/audit.table'
 export * from '../features/auth/auth.table'
 export * from '../features/invitations/invitations.table'
+export * from '../features/media/media.table'

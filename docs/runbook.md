@@ -34,6 +34,48 @@ After editing `wrangler.jsonc`, regenerate binding types:
 bun run cf-typegen
 ```
 
+## 3e. Media uploads (R2 presigned URLs, M6)
+
+The browser uploads files straight to R2 with short-lived signed URLs; the Worker reads, checks
+and serves them through the `MEDIA` binding. Two buckets: `temukala-media` (production) and
+`temukala-media-dev` (local development, `preview_bucket_name` in `wrangler.jsonc`).
+
+**Local development (once per machine)**
+
+1. Log in, because `bun run dev` uses the dev bucket as a *remote* binding:
+   ```sh
+   bunx wrangler login
+   ```
+2. Create the dev bucket:
+   ```sh
+   bunx wrangler r2 bucket create temukala-media-dev
+   ```
+3. Allow uploads from the local app (CORS):
+   ```sh
+   cat > /tmp/temukala-cors-dev.json <<'EOF'
+   { "rules": [ { "allowed": { "origins": ["http://localhost:3000"], "methods": ["PUT"], "headers": ["content-type"] }, "maxAgeSeconds": 3600 } ] }
+   EOF
+   bunx wrangler r2 bucket cors set temukala-media-dev --file /tmp/temukala-cors-dev.json
+   ```
+4. Cloudflare dashboard → R2 → *Manage API tokens* → create a token with **Object Read & Write**,
+   limited to `temukala-media-dev`. Put the values in `.dev.vars` (see `.dev.vars.example`):
+   `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME="temukala-media-dev"`.
+5. Restart `bun run dev`.
+
+Tests never need any of this: they use a local bucket (`remoteBindings: false` in `vitest.config.ts`).
+
+**Production**
+
+- CORS on `temukala-media` with the production origin (e.g. `https://temukala.craftbygrace.com`).
+- A separate API token limited to `temukala-media`, then:
+  ```sh
+  bunx wrangler secret put R2_ACCOUNT_ID
+  bunx wrangler secret put R2_ACCESS_KEY_ID
+  bunx wrangler secret put R2_SECRET_ACCESS_KEY
+  bunx wrangler secret put R2_BUCKET_NAME   # temukala-media
+  ```
+- `R2_BUCKET_NAME` must be the bucket of the `MEDIA` binding, or confirmed uploads are never found.
+
 ## 3b. Secrets (auth)
 
 Local development: `cp .dev.vars.example .dev.vars` and fill in random values

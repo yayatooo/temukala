@@ -23,8 +23,12 @@
   ],
   "r2_buckets": [
     {
+      // Local dev (`bun run dev`) uses the real dev bucket (preview_bucket_name) because the
+      // browser uploads there with presigned URLs; needs `wrangler login` once. Tests stay local.
       "binding": "MEDIA",
-      "bucket_name": "temukala-media"
+      "bucket_name": "temukala-media",
+      "preview_bucket_name": "temukala-media-dev",
+      "remote": true
     }
   ]
 }
