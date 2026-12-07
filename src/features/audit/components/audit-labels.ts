@@ -16,4 +16,5 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
   [AUDIT_ACTIONS.invitationAccessChanged]: 'Masa akses diubah',
 }
 
-export const isKnownAction = (action: string): action is AuditAction => action in ACTION_LABELS
+export const isKnownAction = (action: string): action is AuditAction =>
+  Object.hasOwn(ACTION_LABELS, action)

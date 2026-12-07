@@ -10,7 +10,7 @@ import { Button } from '@/shared/ui/button'
 
 // Page 1 stays out of the URL; search and action filter are shareable links.
 const searchSchema = auditListSchema.extend({
-  page: z.number().int().min(1).optional().catch(undefined),
+  page: z.number().int().min(1).max(10_000).optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/admin/audit')({
@@ -34,11 +34,17 @@ function AuditPage() {
         description="Catatan tindakan penting, terbaru di atas. Catatan tidak dapat diubah atau dihapus."
       />
       <AuditFilters
-        key={`${q ?? ''}|${action ?? ''}`}
         q={q}
         action={action}
         onChange={(filters) => void navigate({ to: '/admin/audit', search: filters })}
       />
+      {q || action ? (
+        <p className="sr-only" aria-live="polite">
+          {entries.length > 0
+            ? `${entries.length}${hasMore ? '+' : ''} catatan ditemukan.`
+            : 'Tidak ada catatan yang cocok.'}
+        </p>
+      ) : null}
       <AuditTable entries={entries} page={page} filtered={Boolean(q || action)} />
       {page > 1 || hasMore ? (
         <nav aria-label="Halaman audit log" className="flex items-center justify-between gap-3">

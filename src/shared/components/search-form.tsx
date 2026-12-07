@@ -12,7 +12,10 @@ type SearchFormProps = {
   onSearch: (query: string | undefined) => void
 }
 
-/** A search landmark with one text field; submits on Enter. Lists keep the query in the URL. */
+/**
+ * A search landmark with one text field: submits on Enter, and clearing the field shows
+ * everything again. Lists keep the query in the URL.
+ */
 export function SearchForm({ label, placeholder, defaultValue, onSearch }: SearchFormProps) {
   const inputId = useId()
   return (
@@ -39,8 +42,15 @@ export function SearchForm({ label, placeholder, defaultValue, onSearch }: Searc
             defaultValue={defaultValue}
             placeholder={placeholder}
             className="pl-9"
+            onInput={(event) => {
+              // The field's own clear (✕) button empties it: show everything again.
+              if (event.currentTarget.value === '' && defaultValue) onSearch(undefined)
+            }}
           />
         </div>
+        <button type="submit" className="sr-only">
+          Cari
+        </button>
       </form>
     </search>
   )

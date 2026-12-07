@@ -188,6 +188,7 @@ describe('listAuditEntries (admin audit view)', () => {
         actor: SYSTEM,
         action: AUDIT_ACTIONS.customerRenamed,
         target: { type: 'user', id: target.id },
+        metadata: { urutan: index },
       })
     }
     const first = await listAuditEntries({ page: 1, search: 'halaman-audit' })
@@ -197,7 +198,8 @@ describe('listAuditEntries (admin audit view)', () => {
     expect(first.hasMore).toBe(true)
     expect(second.entries).toHaveLength(1)
     expect(second.hasMore).toBe(false)
-    const firstIds = new Set(first.entries.map((entry) => entry.id))
-    expect(firstIds.has(second.entries[0]?.id ?? '')).toBe(false)
+    // Newest first, even within the same millisecond (rowid breaks the tie).
+    const order = [...first.entries, ...second.entries].map((entry) => entry.metadata?.urutan)
+    expect(order).toEqual(Array.from({ length: 51 }, (_, index) => 50 - index))
   })
 })

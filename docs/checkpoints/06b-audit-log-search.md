@@ -17,3 +17,4 @@ Keep the audit log on in production (PRD ADM-07). Fetch only recent entries: pag
 ## Log
 | Date | Note | Commit |
 |---|---|---|
+| 2026-12-07 | Implemented; code-review (approve after 1 required) + ui-audit fixed: only the search field remounts (select keeps keyboard focus), clearing the field resets, results announced, grouped actions, paging test proves newest-first order. Mutation: owner join, LIKE escaping, action filter killed; rowid tie-break survives (SQLite's created_at index already yields rowid order; kept as a guarantee) | 89b6343 + fixes |
