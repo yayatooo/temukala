@@ -390,8 +390,17 @@ describe('attacks on the upload URL and the upload window', () => {
     const get = (range: string) =>
       serveMedia(new Request(`http://localhost/api/media/${key}`, { headers: { range } }), key)
 
-    expect((await get('bytes=-100')).headers.get('content-range')).toBe('bytes 900-999/1000')
-    expect((await get('bytes=100-')).headers.get('content-range')).toBe('bytes 100-999/1000')
+    for (const [range, contentRange, length] of [
+      ['bytes=-100', 'bytes 900-999/1000', 100],
+      ['bytes=100-', 'bytes 100-999/1000', 900],
+      ['Bytes=0-9', 'bytes 0-9/1000', 10],
+    ] as const) {
+      const part = await get(range)
+      expect(part.status).toBe(206)
+      expect(part.headers.get('content-range')).toBe(contentRange)
+      expect(part.headers.get('content-length')).toBe(String(length))
+      expect((await part.arrayBuffer()).byteLength).toBe(length)
+    }
     const whole = await get('bytes=0-')
     expect(whole.status).toBe(200)
     const impossible = await get('bytes=5000-6000')

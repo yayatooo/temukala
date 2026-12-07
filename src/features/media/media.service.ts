@@ -364,7 +364,8 @@ export function parseByteRange(
   header: string | null,
   size: number,
 ): { offset: number; length: number } | 'full' | 'unsatisfiable' {
-  const match = header ? /^bytes=(\d*)-(\d*)$/.exec(header.trim()) : null
+  // The unit name is case-insensitive (RFC 9110).
+  const match = header ? /^bytes=(\d*)-(\d*)$/i.exec(header.trim()) : null
   if (!match) return 'full'
   const [, startText = '', endText = ''] = match
   if (startText === '' && endText === '') return 'full'
