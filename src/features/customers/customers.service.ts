@@ -211,9 +211,14 @@ async function removeUnfinishedAccount(customerId: string) {
  * meantime, that is the real answer: "already onboarded", not "slug taken".
  */
 async function slugTakenError(email: string) {
-  const target = await classifyOnboardingTarget(email)
-  const onboardedMeanwhile = target.kind === 'taken' && target.reason === 'onboarded'
-  return new CustomerError(onboardedMeanwhile ? 'email_onboarded' : 'slug_taken')
+  try {
+    const target = await classifyOnboardingTarget(email)
+    const onboardedMeanwhile = target.kind === 'taken' && target.reason === 'onboarded'
+    return new CustomerError(onboardedMeanwhile ? 'email_onboarded' : 'slug_taken')
+  } catch {
+    // The lookup only refines the message; never replace the slug answer with a DB error.
+    return new CustomerError('slug_taken')
+  }
 }
 
 async function toOnboardingError(
