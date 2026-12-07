@@ -1,6 +1,16 @@
 # media
 
-Customer media on R2 (binding MEDIA): upload, preview, replace, delete, pilot limits, and content references. Media mutations must be authorized server-side; binaries never go into D1.
+Customer photos and background music on R2 (binding `MEDIA`); binaries never go into D1. ADR draft: media uploads with presigned R2 URLs.
+
+- **Upload (3 steps):** `requestUpload` (customer's own invitation, quota incl. pending, `pending` row, presigned PUT URL valid 5 min via `aws4fetch`) → browser PUTs to R2 → `confirmUpload` reads the object through the binding: real size = declared size and magic bytes match (JPEG, WebP, MP3), else object + row are deleted. Unconfirmed uploads older than 15 min are removed on the next request of that invitation.
+- **Browser side** (`components/prepare-image.ts`, `upload-media.ts`): photos resized to ≤ 2048 px, WebP (JPEG fallback); MP3 needs the rights checkbox.
+- **Limits** (`MEDIA_LIMITS` in `media.schema.ts`): 40 photos ≤ 2 MB, 1 MP3 ≤ 10 MB, 100 MB total per invitation.
+- **Ownership:** every query is scoped to the customer's invitation; another customer's media is `not_found`.
+- **Delete:** refused while the draft or published snapshot references the file (`getReferencedMediaIds` in `features/content`).
+- **Public page:** `resolveInvitationMedia` returns only ready media of that invitation referenced by the content.
+- **Serving:** `GET /api/media/<key>` (`serveMedia`): ready media only, stored MIME, `nosniff`, Range, immutable cache.
+- **UI:** `/dashboard/media` (library: upload, preview, delete). Choosing photos for cover/couple/gallery happens in the editor (M7).
+- **Setup:** dev bucket, CORS, API token and `wrangler login`: `docs/runbook.md` §3e.
 
 ## File anatomy
 

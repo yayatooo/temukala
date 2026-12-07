@@ -12,3 +12,4 @@ Managed with the `decision-record` skill. Drafts are `draft-<slug>.md`; the numb
 | draft | [Public invitation availability (single eligibility function)](draft-public-invitation-availability-single-eligibility-function.md) | Accepted (provisional, reconcile with 0002) |
 | draft | [Wedding slug policy](draft-wedding-slug-policy.md) | Accepted (provisional, reconcile with 0005) |
 | 0013 | [Onboarding resumes unfinished customers instead of relying on compensation alone](0013-onboarding-resumes-unfinished-customers.md) | Accepted |
+| draft | [Media uploads with presigned R2 URLs, verified on confirm, served immutable](draft-media-uploads-presigned-urls-and-immutable-serving.md) | Accepted |

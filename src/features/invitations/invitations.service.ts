@@ -98,7 +98,7 @@ export function getInvitationState(input: {
 
 /** What a guest may see at `/$weddingSlug`. Never contains content unless available. */
 export type PublicInvitation =
-  | { state: 'available'; themeId: string; content: InvitationContent }
+  | { state: 'available'; invitationId: string; themeId: string; content: InvitationContent }
   | { state: 'ended' }
   | { state: 'unavailable' }
 
@@ -130,7 +130,7 @@ export async function getPublicInvitationBySlug(
 
   const themeId = row.invitation.publishedThemeId
   if (!themeId || !findTheme(themeId) || !publishedContent) return { state: 'unavailable' }
-  return { state: 'available', themeId, content: publishedContent }
+  return { state: 'available', invitationId: row.invitation.id, themeId, content: publishedContent }
 }
 
 // ---------------------------------------------------------------------------------------

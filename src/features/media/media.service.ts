@@ -1,0 +1,372 @@
+// Customer media in R2 (M6). Server-only. ADR: media uploads (presigned URLs, verified on
+// confirm, unguessable keys served with an immutable cache).
+//
+// Upload flow:
+//   1. requestUpload: ownership + quota checks, a `pending` row, a presigned PUT URL (5 min).
+//   2. The browser PUTs the file straight to R2. The signature cannot fix size or type, so:
+//   3. confirmUpload: reads the stored object (real size, magic bytes). Valid → `ready`;
+//      anything else is deleted. Pending uploads never confirmed are removed after 15 minutes,
+//      the next time that invitation requests an upload (no scheduled jobs).
+import { AwsClient } from 'aws4fetch'
+import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm'
+import { AUDIT_ACTIONS } from '@/features/audit/audit.schema'
+import { auditInsert } from '@/features/audit/audit.service'
+import { parseStoredContent } from '@/features/content/content.schema'
+import { getReferencedMediaIds } from '@/features/content/content-media'
+import { invitation } from '@/features/invitations/invitations.table'
+import { getDb } from '@/server/db'
+import { env } from '@/server/env'
+import type { ResolvedMedia } from '@/themes/types'
+import { MEDIA_LIMITS, type RequestUploadInput } from './media.schema'
+import { type Media, media } from './media.table'
+
+export const UPLOAD_URL_TTL_SECONDS = 5 * 60
+export const STALE_PENDING_MS = 15 * 60 * 1000
+
+const EXTENSION: Record<string, string> = {
+  'image/webp': 'webp',
+  'image/jpeg': 'jpg',
+  'audio/mpeg': 'mp3',
+}
+
+export type MediaErrorCode =
+  | 'no_invitation'
+  | 'not_found'
+  | 'quota_images'
+  | 'quota_audio'
+  | 'quota_bytes'
+  | 'upload_missing'
+  | 'invalid_file'
+  | 'in_use'
+
+export class MediaError extends Error {
+  constructor(readonly code: MediaErrorCode) {
+    super(code)
+  }
+}
+
+// ---------------------------------------------------------------------------------------
+// Ownership
+// ---------------------------------------------------------------------------------------
+
+/** The customer's (only) invitation; media always belongs to it. */
+async function getOwnInvitation(ownerId: string) {
+  const [row] = await getDb()
+    .select({
+      id: invitation.id,
+      draftContent: invitation.draftContent,
+      publishedContent: invitation.publishedContent,
+    })
+    .from(invitation)
+    .where(eq(invitation.ownerId, ownerId))
+    .limit(1)
+  if (!row) throw new MediaError('no_invitation')
+  return row
+}
+
+/** A media row of the customer's own invitation, or `not_found` (never another customer's). */
+async function getOwnMedia(ownerId: string, mediaId: string) {
+  const own = await getOwnInvitation(ownerId)
+  const [row] = await getDb()
+    .select()
+    .from(media)
+    .where(and(eq(media.id, mediaId), eq(media.invitationId, own.id)))
+    .limit(1)
+  if (!row) throw new MediaError('not_found')
+  return { own, row }
+}
+
+/** Ids used by the draft or the published snapshot: such media must not be deleted. */
+function referencedIds(own: { draftContent: unknown; publishedContent: unknown }) {
+  const ids = new Set(getReferencedMediaIds(parseStoredContent(own.draftContent)))
+  if (own.publishedContent) {
+    for (const id of getReferencedMediaIds(parseStoredContent(own.publishedContent))) ids.add(id)
+  }
+  return ids
+}
+
+// ---------------------------------------------------------------------------------------
+// Upload
+// ---------------------------------------------------------------------------------------
+
+function newObjectKey(mime: string) {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return `${hex}.${EXTENSION[mime] ?? 'bin'}`
+}
+
+/** A PUT URL for this one object, valid for a few minutes (signed with the R2 API token). */
+export async function presignUploadUrl(key: string) {
+  const client = new AwsClient({
+    accessKeyId: env.R2_ACCESS_KEY_ID,
+    secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+    service: 's3',
+    region: 'auto',
+  })
+  const url = new URL(
+    `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${env.R2_BUCKET_NAME}/${key}`,
+  )
+  url.searchParams.set('X-Amz-Expires', String(UPLOAD_URL_TTL_SECONDS))
+  const signed = await client.sign(new Request(url, { method: 'PUT' }), {
+    aws: { signQuery: true },
+  })
+  return signed.url
+}
+
+/** Removes uploads that were never confirmed (abandoned or failed), objects first. */
+async function removeStalePending(invitationId: string, now: Date) {
+  const cutoff = new Date(now.getTime() - STALE_PENDING_MS)
+  const stale = await getDb()
+    .select({ id: media.id, key: media.key })
+    .from(media)
+    .where(
+      and(
+        eq(media.invitationId, invitationId),
+        eq(media.status, 'pending'),
+        lt(media.createdAt, cutoff),
+      ),
+    )
+  if (stale.length === 0) return
+  await env.MEDIA.delete(stale.map((row) => row.key))
+  await getDb()
+    .delete(media)
+    .where(
+      inArray(
+        media.id,
+        stale.map((row) => row.id),
+      ),
+    )
+}
+
+/** Counts pending uploads too, so parallel requests cannot pass the quota together. */
+async function checkQuota(invitationId: string, upload: RequestUploadInput) {
+  const [usage] = await getDb()
+    .select({
+      images: sql<number>`count(case when ${media.kind} = 'image' then 1 end)`,
+      audios: sql<number>`count(case when ${media.kind} = 'audio' then 1 end)`,
+      bytes: sql<number>`coalesce(sum(${media.size}), 0)`,
+    })
+    .from(media)
+    .where(eq(media.invitationId, invitationId))
+  const current = usage ?? { images: 0, audios: 0, bytes: 0 }
+  if (upload.kind === 'image' && current.images >= MEDIA_LIMITS.images) {
+    throw new MediaError('quota_images')
+  }
+  if (upload.kind === 'audio' && current.audios >= MEDIA_LIMITS.audios) {
+    throw new MediaError('quota_audio')
+  }
+  if (current.bytes + upload.size > MEDIA_LIMITS.totalBytes) throw new MediaError('quota_bytes')
+}
+
+export async function requestUpload(input: {
+  ownerId: string
+  upload: RequestUploadInput
+  now: Date
+}) {
+  const own = await getOwnInvitation(input.ownerId)
+  await removeStalePending(own.id, input.now)
+  await checkQuota(own.id, input.upload)
+
+  const id = crypto.randomUUID()
+  const key = newObjectKey(input.upload.mime)
+  await getDb()
+    .insert(media)
+    .values({
+      id,
+      invitationId: own.id,
+      key,
+      kind: input.upload.kind,
+      mime: input.upload.mime,
+      size: input.upload.size,
+      width: input.upload.kind === 'image' ? input.upload.width : null,
+      height: input.upload.kind === 'image' ? input.upload.height : null,
+      rightsConfirmedAt: input.upload.kind === 'audio' ? input.now : null,
+      createdAt: input.now,
+    })
+  return { mediaId: id, uploadUrl: await presignUploadUrl(key), contentType: input.upload.mime }
+}
+
+/** Does the start of the file match its declared type? (Never trust the browser's label.) */
+export function hasExpectedSignature(mime: string, head: Uint8Array) {
+  const ascii = (from: number, text: string) =>
+    [...text].every((char, index) => head[from + index] === char.charCodeAt(0))
+  if (mime === 'image/jpeg') return head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff
+  if (mime === 'image/webp') return ascii(0, 'RIFF') && ascii(8, 'WEBP')
+  if (mime === 'audio/mpeg') {
+    // An ID3 tag, or an MPEG audio frame header (11 sync bits).
+    const frameSync = head[0] === 0xff && ((head[1] ?? 0) & 0xe0) === 0xe0
+    return ascii(0, 'ID3') || frameSync
+  }
+  return false
+}
+
+/** Discards an upload that failed the checks: object and row. */
+async function rejectUpload(row: Media) {
+  await env.MEDIA.delete(row.key)
+  await getDb().delete(media).where(eq(media.id, row.id))
+}
+
+export async function confirmUpload(input: { ownerId: string; mediaId: string; now: Date }) {
+  const { row } = await getOwnMedia(input.ownerId, input.mediaId)
+  if (row.status === 'ready') return toLibraryItem(row, false)
+
+  const stored = await env.MEDIA.get(row.key, { range: { offset: 0, length: 12 } })
+  if (!stored) throw new MediaError('upload_missing')
+  const head = new Uint8Array(await stored.arrayBuffer())
+  // The signed URL cannot limit size or type: the stored object is the truth.
+  if (stored.size !== row.size || !hasExpectedSignature(row.mime, head)) {
+    await rejectUpload(row)
+    throw new MediaError('invalid_file')
+  }
+
+  await getDb().batch([
+    getDb().update(media).set({ status: 'ready', readyAt: input.now }).where(eq(media.id, row.id)),
+    auditInsert({
+      actor: { type: 'user', userId: input.ownerId },
+      action: AUDIT_ACTIONS.mediaUploaded,
+      target: { type: 'media', id: row.id },
+      metadata: row.kind === 'audio' ? { kind: 'audio', rightsConfirmed: true } : { kind: 'image' },
+    }),
+  ])
+  return toLibraryItem({ ...row, status: 'ready', readyAt: input.now }, false)
+}
+
+// ---------------------------------------------------------------------------------------
+// Library and delete
+// ---------------------------------------------------------------------------------------
+
+export function mediaUrl(key: string) {
+  return `/api/media/${key}`
+}
+
+function toLibraryItem(row: Media, inUse: boolean) {
+  return {
+    id: row.id,
+    kind: row.kind,
+    url: mediaUrl(row.key),
+    mime: row.mime,
+    size: row.size,
+    width: row.width,
+    height: row.height,
+    createdAt: row.createdAt,
+    inUse,
+  }
+}
+
+export type MediaLibraryItem = ReturnType<typeof toLibraryItem>
+
+/** The customer's ready media, newest first, with usage by draft or published content. */
+export async function listMedia(input: { ownerId: string }) {
+  const own = await getOwnInvitation(input.ownerId)
+  const rows = await getDb()
+    .select()
+    .from(media)
+    .where(and(eq(media.invitationId, own.id), eq(media.status, 'ready')))
+    .orderBy(desc(media.createdAt))
+  const inUse = referencedIds(own)
+  const items = rows.map((row) => toLibraryItem(row, inUse.has(row.id)))
+  return {
+    items,
+    usage: {
+      images: items.filter((item) => item.kind === 'image').length,
+      audios: items.filter((item) => item.kind === 'audio').length,
+      bytes: items.reduce((total, item) => total + item.size, 0),
+    },
+  }
+}
+
+export async function deleteMedia(input: { ownerId: string; mediaId: string }) {
+  const { own, row } = await getOwnMedia(input.ownerId, input.mediaId)
+  if (referencedIds(own).has(row.id)) throw new MediaError('in_use')
+
+  await getDb().batch([
+    getDb().delete(media).where(eq(media.id, row.id)),
+    auditInsert({
+      actor: { type: 'user', userId: input.ownerId },
+      action: AUDIT_ACTIONS.mediaDeleted,
+      target: { type: 'media', id: row.id },
+      metadata: { kind: row.kind },
+    }),
+  ])
+  // After the row: a leftover object without a row is never served (serving needs the row).
+  try {
+    await env.MEDIA.delete(row.key)
+  } catch (error) {
+    console.error('Media: object could not be deleted from R2.', {
+      mediaId: row.id,
+      error: error instanceof Error ? error.message : String(error),
+    })
+  }
+}
+
+// ---------------------------------------------------------------------------------------
+// Public invitation and serving
+// ---------------------------------------------------------------------------------------
+
+/**
+ * Media for the public page: only ready files of this invitation that the content uses. A
+ * content reference to another invitation's media id resolves to nothing.
+ */
+export async function resolveInvitationMedia(input: {
+  invitationId: string
+  content: Parameters<typeof getReferencedMediaIds>[0]
+}): Promise<Record<string, ResolvedMedia>> {
+  const ids = getReferencedMediaIds(input.content)
+  if (ids.length === 0) return {}
+  const rows = await getDb()
+    .select()
+    .from(media)
+    .where(
+      and(
+        eq(media.invitationId, input.invitationId),
+        eq(media.status, 'ready'),
+        inArray(media.id, ids),
+      ),
+    )
+  return Object.fromEntries(
+    rows.map((row) => [
+      row.id,
+      { url: mediaUrl(row.key), width: row.width ?? 0, height: row.height ?? 0, alt: '' },
+    ]),
+  )
+}
+
+const KEY_PATTERN = /^[0-9a-f]{32}\.(webp|jpg|mp3)$/
+
+const notFound = () =>
+  new Response('Tidak ditemukan', { status: 404, headers: { 'cache-control': 'no-store' } })
+
+/**
+ * GET /api/media/<key>. Only ready media is served. Keys are random and never change, so the
+ * response may be cached forever (ADR: media uploads). Supports Range for audio seeking.
+ */
+export async function serveMedia(request: Request, key: string) {
+  if (!KEY_PATTERN.test(key)) return notFound()
+  const [row] = await getDb()
+    .select({ mime: media.mime })
+    .from(media)
+    .where(and(eq(media.key, key), eq(media.status, 'ready')))
+    .limit(1)
+  if (!row) return notFound()
+
+  const object = await env.MEDIA.get(key, { range: request.headers })
+  if (!object) return notFound()
+
+  const headers = new Headers({
+    'content-type': row.mime,
+    'cache-control': 'public, max-age=31536000, immutable',
+    'x-content-type-options': 'nosniff',
+    'accept-ranges': 'bytes',
+    etag: object.httpEtag,
+  })
+  // R2 reports a range even for a full read: only answer 206 when one was asked for.
+  const range = request.headers.has('range') ? object.range : undefined
+  if (range && 'offset' in range && range.offset !== undefined && range.length !== undefined) {
+    const end = range.offset + range.length - 1
+    headers.set('content-range', `bytes ${range.offset}-${end}/${object.size}`)
+    headers.set('content-length', String(range.length))
+    return new Response(object.body, { status: 206, headers })
+  }
+  headers.set('content-length', String(object.size))
+  return new Response(object.body, { status: 200, headers })
+}
