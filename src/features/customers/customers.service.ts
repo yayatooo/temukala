@@ -2,7 +2,7 @@
 // Every function assumes the caller already passed requireAdmin (customers.fn.ts).
 
 import { APIError } from 'better-auth/api'
-import { and, desc, eq, or, sql } from 'drizzle-orm'
+import { and, desc, eq, or } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
 import { AUDIT_ACTIONS, type AuditActor } from '@/features/audit/audit.schema'
 import { auditInsert } from '@/features/audit/audit.service'
@@ -23,6 +23,7 @@ import { invitation } from '@/features/invitations/invitations.table'
 import { auth } from '@/server/auth'
 import { getDb } from '@/server/db'
 import { getUniqueViolation, isForeignKeyViolation } from '@/server/db-errors'
+import { containsText } from '@/server/text-search'
 import { findTheme } from '@/themes/registry'
 import type { CreateCustomerInput } from './customers.schema'
 
@@ -272,11 +273,6 @@ export async function changeInvitationAccess(input: {
   })
 }
 
-/** LIKE pattern for user input: `%`, `_` and `\` match literally. */
-function containsPattern(search: string) {
-  return `%${search.replace(/[\\%_]/g, (char) => `\\${char}`)}%`
-}
-
 // The customer's password login, if they have set one (Better Auth keeps at most one
 // credential account per user, so joining it never duplicates rows).
 const passwordAccount = alias(account, 'password_account')
@@ -368,9 +364,9 @@ export async function listCustomers(input: { search?: string; now: Date }) {
   const search = input.search?.trim().toLowerCase()
   const matches = search
     ? or(
-        sql`lower(${user.name}) like ${containsPattern(search)} escape '\\'`,
-        sql`lower(${user.email}) like ${containsPattern(search)} escape '\\'`,
-        sql`${invitation.slug} like ${containsPattern(search)} escape '\\'`,
+        containsText(user.name, search),
+        containsText(user.email, search),
+        containsText(invitation.slug, search),
       )
     : undefined
   const rows = await selectCustomers()

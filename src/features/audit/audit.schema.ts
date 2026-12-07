@@ -60,4 +60,9 @@ export const auditTargetSchema = z.object({
 
 export type AuditMetadata = z.infer<typeof auditMetadataSchema>
 
-export const auditPageSchema = z.object({ page: z.number().int().min(1).max(10_000).catch(1) })
+/** Admin audit view: page, free-text search and one action type. Bad values fall back. */
+export const auditListSchema = z.object({
+  page: z.number().int().min(1).max(10_000).catch(1),
+  q: z.string().trim().max(100).optional().catch(undefined),
+  action: z.enum(AUDIT_ACTIONS).optional().catch(undefined),
+})

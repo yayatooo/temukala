@@ -1,12 +1,13 @@
 import { env } from 'cloudflare:workers'
 import { eq } from 'drizzle-orm'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { bootstrapFirstAdmin, createPasswordLink } from '@/features/auth/auth.service'
 import { user } from '@/features/auth/auth.table'
 import { createUser, SYSTEM, tokenFrom } from '@/features/auth/auth.test-helpers'
+import { createInvitation } from '@/features/invitations/invitations.service'
 import { getDb } from '@/server/db'
 import { AUDIT_ACTIONS } from './audit.schema'
-import { auditInsert, recordAudit } from './audit.service'
+import { auditInsert, listAuditEntries, recordAudit } from './audit.service'
 import { auditLog } from './audit.table'
 
 async function entriesFor(targetId: string) {
@@ -115,5 +116,88 @@ describe('audited account actions (retro-fit of M1)', () => {
         ['system', AUDIT_ACTIONS.passwordLinkCreated],
       ]),
     )
+  })
+})
+
+describe('listAuditEntries (admin audit view)', () => {
+  // D1 is shared by the tests in this file: every name, email and slug here is unique.
+  async function customerWithHistory() {
+    // Not an admin: another test in this file needs a database without admins. The search
+    // treats every actor the same, whatever the role.
+    const admin = await createUser('pelaku-penelusur@example.com')
+    const rina = await createUser('rina-cari@example.com')
+    await getDb().update(user).set({ name: 'Rina Pencarian' }).where(eq(user.id, rina.id))
+    const { id: invitationId } = await createInvitation({
+      ownerId: rina.id,
+      themeId: 'classic',
+      actor: SYSTEM,
+      slug: 'undangan-rina-x',
+    })
+    const adminActor = { type: 'user', userId: admin.id } as const
+    await recordAudit({
+      actor: adminActor,
+      action: AUDIT_ACTIONS.customerCreated,
+      target: { type: 'user', id: rina.id },
+    })
+    await recordAudit({
+      actor: { type: 'user', userId: rina.id },
+      action: AUDIT_ACTIONS.invitationPublished,
+      target: { type: 'invitation', id: invitationId },
+    })
+    const other = await createUser('orang-lain-audit@example.com')
+    await recordAudit({
+      actor: SYSTEM,
+      action: AUDIT_ACTIONS.customerSuspended,
+      target: { type: 'user', id: other.id },
+    })
+  }
+
+  const actionsFor = async (input: Parameters<typeof listAuditEntries>[0]) =>
+    (await listAuditEntries(input)).entries.map((entry) => entry.action).sort()
+
+  // Shared history for the search tests, created once so each test stands alone in any order.
+  beforeAll(customerWithHistory)
+
+  it("finds every entry about a customer by name or email, including their invitation's", async () => {
+    const aboutRina = ['customer.created', 'invitation.created', 'invitation.published']
+
+    expect(await actionsFor({ page: 1, search: 'RINA pencarian' })).toEqual(aboutRina)
+    expect(await actionsFor({ page: 1, search: 'rina-cari@' })).toEqual(aboutRina)
+    // The slug only matches entries about the invitation itself.
+    expect(await actionsFor({ page: 1, search: 'undangan-rina' })).toEqual([
+      'invitation.created',
+      'invitation.published',
+    ])
+    // Whoever acted is searchable too.
+    expect(await actionsFor({ page: 1, search: 'pelaku-penelusur' })).toEqual(['customer.created'])
+  })
+
+  it('filters by action type, alone or with a search, and treats % literally', async () => {
+    expect(
+      await actionsFor({ page: 1, search: 'rina', action: AUDIT_ACTIONS.invitationPublished }),
+    ).toEqual(['invitation.published'])
+    const suspensions = await actionsFor({ page: 1, action: AUDIT_ACTIONS.customerSuspended })
+    expect(new Set(suspensions)).toEqual(new Set(['customer.suspended']))
+    expect(await actionsFor({ page: 1, search: '%' })).toEqual([])
+  })
+
+  it('pages search results 50 at a time, newest first', async () => {
+    const target = await createUser('halaman-audit@example.com')
+    for (let index = 0; index < 51; index++) {
+      await recordAudit({
+        actor: SYSTEM,
+        action: AUDIT_ACTIONS.customerRenamed,
+        target: { type: 'user', id: target.id },
+      })
+    }
+    const first = await listAuditEntries({ page: 1, search: 'halaman-audit' })
+    const second = await listAuditEntries({ page: 2, search: 'halaman-audit' })
+
+    expect(first.entries).toHaveLength(50)
+    expect(first.hasMore).toBe(true)
+    expect(second.entries).toHaveLength(1)
+    expect(second.hasMore).toBe(false)
+    const firstIds = new Set(first.entries.map((entry) => entry.id))
+    expect(firstIds.has(second.entries[0]?.id ?? '')).toBe(false)
   })
 })

@@ -1,0 +1,19 @@
+# 06b · Audit log search
+
+- **Status:** 🟡 Implemented, awaiting review + Yato UAT · branch `feat/audit-search`
+- **Lane:** A · **Depends on:** M5, M5a · **Before:** M6
+
+## Requirement (Yato, 2026-12-07)
+Keep the audit log on in production (PRD ADM-07). Fetch only recent entries: pagination (50 per page, already since M5) plus a search bar, so admins find what they need without loading old entries.
+
+## Tasks
+- [x] Search by the target customer's name or email, the actor's name or email, the target invitation's owner, or the invitation slug (case-insensitive; `%` and `_` literal)
+- [x] Filter by one action type; combinable with search
+- [x] Search, filter and page in the URL (shareable); a changed filter starts at page 1; invalid values fall back
+- [x] Shared `SearchForm` (customers and audit), `containsText` (LIKE escaping) shared by both services
+- [x] Tests: search by name/email/slug/actor, owner-of-invitation matches, action filter, `%` literal, pagination of search results
+- [ ] Review · Yato UAT · merge
+
+## Log
+| Date | Note | Commit |
+|---|---|---|

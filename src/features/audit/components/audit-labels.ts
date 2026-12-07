@@ -1,0 +1,19 @@
+// Indonesian names of audited actions (audit table and its filter).
+import { AUDIT_ACTIONS, type AuditAction } from '../audit.schema'
+
+export const ACTION_LABELS: Record<AuditAction, string> = {
+  [AUDIT_ACTIONS.firstAdminCreated]: 'Admin pertama dibuat',
+  [AUDIT_ACTIONS.passwordLinkCreated]: 'Link kata sandi dibuat',
+  [AUDIT_ACTIONS.invitationCreated]: 'Undangan dibuat',
+  [AUDIT_ACTIONS.invitationPublished]: 'Undangan diterbitkan',
+  [AUDIT_ACTIONS.invitationUnpublished]: 'Undangan ditarik',
+  [AUDIT_ACTIONS.customerCreated]: 'Customer dibuat',
+  [AUDIT_ACTIONS.customerRenamed]: 'Nama customer diubah',
+  [AUDIT_ACTIONS.customerSuspended]: 'Akun ditangguhkan',
+  [AUDIT_ACTIONS.customerActivated]: 'Akun diaktifkan',
+  [AUDIT_ACTIONS.invitationSuspended]: 'Undangan ditangguhkan',
+  [AUDIT_ACTIONS.invitationActivated]: 'Undangan diaktifkan',
+  [AUDIT_ACTIONS.invitationAccessChanged]: 'Masa akses diubah',
+}
+
+export const isKnownAction = (action: string): action is AuditAction => action in ACTION_LABELS
