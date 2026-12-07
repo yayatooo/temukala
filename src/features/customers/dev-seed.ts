@@ -2,7 +2,7 @@
 // the state a failed onboarding leaves behind. Lets the admin try "resume onboarding" by
 // onboarding this email again. Exposed only through the DEV-only /api/dev/seed route.
 import { and, eq } from 'drizzle-orm'
-import { account, user } from '@/features/auth/auth.table'
+import { account, session, user, verification } from '@/features/auth/auth.table'
 import { ROLES } from '@/features/auth/roles'
 import { invitation } from '@/features/invitations/invitations.table'
 import { auth } from '@/server/auth'
@@ -15,14 +15,22 @@ export const DEV_UNFINISHED_CUSTOMER = {
 
 /** Recreates the unfinished state, also after it was resumed during manual testing. */
 export async function seedDevUnfinishedCustomer() {
-  const ctx = await auth.$context
   const { email, name } = DEV_UNFINISHED_CUSTOMER
-  let customer = (await ctx.internalAdapter.findUserByEmail(email))?.user
-  if (!customer) {
-    customer = (await auth.api.createUser({ body: { email, name, role: ROLES.customer } })).user
+  const [existing] = await getDb()
+    .select({ id: user.id, role: user.role })
+    .from(user)
+    .where(eq(user.email, email))
+    .limit(1)
+  if (existing && existing.role !== ROLES.customer) {
+    throw new Error(`${email} is not a customer account`)
   }
+  const customer =
+    existing ?? (await auth.api.createUser({ body: { email, name, role: ROLES.customer } })).user
   await getDb().batch([
     getDb().delete(invitation).where(eq(invitation.ownerId, customer.id)),
+    // Earlier activation links and sessions must not work on the reset state.
+    getDb().delete(verification).where(eq(verification.value, customer.id)),
+    getDb().delete(session).where(eq(session.userId, customer.id)),
     getDb()
       .delete(account)
       .where(and(eq(account.userId, customer.id), eq(account.providerId, 'credential'))),

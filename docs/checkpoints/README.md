@@ -13,6 +13,7 @@ Status: ⬜ Not started · 🔵 In progress · 🟡 In review · ✅ Done
 | 04 | [M3 Content contract + Theme #1](04-M3-content-contract-theme-1.md) | ✅ |
 | 05 | [M4 Invitations core](05-M4-invitations-core.md) | ✅ |
 | 06 | [M5 Admin onboarding](06-M5-admin-onboarding.md) | ✅ |
+| 06a | [M5a Onboarding yang bisa di-retry (idempotent)](06a-M5a-onboarding-idempotent.md) | 🟡 |
 | 07 | [M6 Media](07-M6-media.md) | ⬜ |
 | 08 | [M7 Customer editor & publish](08-M7-customer-editor-publish.md) | ⬜ |
 | 09 | [M8 Guests & share](09-M8-guests-share.md) | ⬜ |

@@ -4,7 +4,7 @@
 - **Status:** Accepted (Yato, 2026-12-07, option 2 of the M5a task)
 - **Supersedes:** None
 - **Superseded by:** None
-- **Related:** M5a task (`docs/decision/0013-M5a-onboarding-idempotent.md`), migration 0004 (unique `invitation.owner_id`), ADR 0012 (email salts the password key)
+- **Related:** M5a task (`docs/checkpoints/06a-M5a-onboarding-idempotent.md`), migration 0004 (unique `invitation.owner_id`), ADR 0012 (email salts the password key)
 
 ## Context
 
@@ -31,5 +31,7 @@ Admin onboarding (`createCustomerWithInvitation`) writes in two systems that can
 ## Consequences
 
 - Retrying a failed onboarding always works for unfinished customers, including after a Worker crash between the two steps.
+- Order of checks: classify the email first, then the slug, so a repeated submit hears "already onboarded" instead of "slug taken".
+- Accepted tiny windows (between classification and the resume batch): if an admin suspends the account meanwhile, the invitation is still created but the ban stays; if another request removes the unfinished account meanwhile, the insert fails on the foreign key and the admin sees "baru saja diproses".
 - An unfinished customer is invisible in the customer list as such (no badge); it shows as "Belum aktivasi" without an invitation until resumed. Revisit if UAT shows it is needed.
 - Tests: `customers.onboarding-resume.test.ts` (classification, resume, double submit) and `customers.onboarding-race.test.ts` (clean-up, failed clean-up via a SQLite trigger, resume never deletes).

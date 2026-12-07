@@ -22,7 +22,7 @@ import {
 import { invitation } from '@/features/invitations/invitations.table'
 import { auth } from '@/server/auth'
 import { getDb } from '@/server/db'
-import { getUniqueViolation } from '@/server/db-errors'
+import { getUniqueViolation, isForeignKeyViolation } from '@/server/db-errors'
 import { findTheme } from '@/themes/registry'
 import type { CreateCustomerInput } from './customers.schema'
 
@@ -121,10 +121,11 @@ export async function createCustomerWithInvitation(
 ) {
   if (!findTheme(input.themeId)) throw new CustomerError('theme_unavailable')
   const accessExpiresAt = accessEndsOnToDate(input.accessEndsOn, input.now)
-  if (await isSlugTaken(input.slug)) throw new CustomerError('slug_taken')
 
   const target = await classifyOnboardingTarget(input.email)
   if (target.kind === 'taken') throw new CustomerError(TAKEN_ERRORS[target.reason])
+  // After the email: a repeated submit must hear "already onboarded", not "slug taken".
+  if (await isSlugTaken(input.slug)) throw new CustomerError('slug_taken')
   const resumed = target.kind === 'resume'
   const customerId = resumed ? target.userId : await createCustomerAccount(input.email, input.name)
 
@@ -209,20 +210,30 @@ async function removeUnfinishedAccount(customerId: string) {
 async function toOnboardingError(error: unknown, customerId: string, slug: string) {
   if (error instanceof InvitationError && error.code === 'slug_taken') {
     // A double submit: the same request already got this slug for this very customer.
+    const holderId = await findSlugHolder(slug)
+    return new CustomerError(holderId === customerId ? 'onboarding_in_progress' : 'slug_taken')
+  }
+  // Another request onboarded this customer at the same time, or removed the unfinished
+  // account it was about to resume (the invitation insert then fails on the foreign key).
+  const concurrent =
+    (error instanceof InvitationError && error.code === 'owner_has_invitation') ||
+    isForeignKeyViolation(error)
+  if (concurrent) return new CustomerError('onboarding_in_progress')
+  return error
+}
+
+/** Null when the lookup itself fails: then the caller keeps reporting `slug_taken`. */
+async function findSlugHolder(slug: string) {
+  try {
     const [holder] = await getDb()
       .select({ ownerId: invitation.ownerId })
       .from(invitation)
       .where(eq(invitation.slug, slug))
       .limit(1)
-    return new CustomerError(
-      holder?.ownerId === customerId ? 'onboarding_in_progress' : 'slug_taken',
-    )
+    return holder?.ownerId ?? null
+  } catch {
+    return null
   }
-  // Another request onboarded this customer at the same time.
-  if (error instanceof InvitationError && error.code === 'owner_has_invitation') {
-    return new CustomerError('onboarding_in_progress')
-  }
-  return error
 }
 
 /** Admin changes when free pilot access ends; `accessEndsOn` is a WIB day or '' (no end). */

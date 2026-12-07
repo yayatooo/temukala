@@ -206,3 +206,25 @@ describe('dev seed', () => {
     })
   })
 })
+
+describe('repeated submits and the safety net behind races', () => {
+  it('T11b: a repeat after the first submit finished hears "already onboarded"', async () => {
+    await startOnboarding({ email: 'berulang@example.com', slug: 'berulang' })
+
+    await expect(
+      startOnboarding({ email: 'berulang@example.com', slug: 'berulang' }),
+    ).rejects.toMatchObject({ code: 'email_onboarded' })
+  })
+
+  it('T15: an account that owns an invitation can never be deleted (protects a race winner)', async () => {
+    // A losing request may try to remove an account a concurrent request just resumed;
+    // ON DELETE RESTRICT on invitation.owner_id must refuse it.
+    const { customerId } = await startOnboarding({
+      email: 'pemenang@example.com',
+      slug: 'pemenang',
+    })
+
+    await expect(getDb().delete(user).where(eq(user.id, customerId))).rejects.toThrow()
+    expect(await accountsWithEmail('pemenang@example.com')).toHaveLength(1)
+  })
+})
