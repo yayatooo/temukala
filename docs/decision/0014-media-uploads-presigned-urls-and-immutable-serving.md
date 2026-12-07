@@ -1,4 +1,4 @@
-# NNNN: Media uploads with presigned R2 URLs, verified on confirm, served immutable
+# 0014: Media uploads with presigned R2 URLs, verified on confirm, served immutable
 
 - **Date:** 2026-12-07
 - **Status:** Accepted (Yato, 2026-12-07)

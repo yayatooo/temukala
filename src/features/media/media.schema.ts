@@ -1,5 +1,5 @@
 // Media rules shared by the browser (resize, early checks) and the server (the real checks).
-// Pilot limits per invitation (Yato, 2026-12-07; ADR: media uploads).
+// Pilot limits per invitation (Yato, 2026-12-07; ADR 0014).
 import { z } from 'zod'
 
 const MB = 1024 * 1024

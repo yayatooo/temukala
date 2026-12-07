@@ -1,6 +1,6 @@
 # media
 
-Customer photos and background music on R2 (binding `MEDIA`); binaries never go into D1. ADR draft: media uploads with presigned R2 URLs.
+Customer photos and background music on R2 (binding `MEDIA`); binaries never go into D1. ADR 0014 (media uploads with presigned R2 URLs).
 
 - **Upload (3 steps):** `requestUpload` (customer's own invitation, quota incl. pending, `pending` row, presigned PUT URL valid 5 min via `aws4fetch`, signing content-type and content-length) → browser PUTs to R2 → `confirmUpload` reads the object through the binding: real size = declared size and magic bytes match (JPEG, WebP, MP3), else object + row are deleted; the object's etag is pinned and only that exact object is served. Expired uploads cannot be confirmed; unconfirmed uploads older than 15 min are removed when that invitation uploads or lists its media.
 - **Browser side** (`components/prepare-image.ts`, `upload-media.ts`): photos resized to ≤ 2048 px, WebP (JPEG fallback); MP3 needs the rights checkbox.

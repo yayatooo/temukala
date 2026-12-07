@@ -1,4 +1,4 @@
-// Customer media in R2 (M6). Server-only. ADR: media uploads (presigned URLs, verified on
+// Customer media in R2 (M6). Server-only. ADR 0014 (presigned URLs, verified on
 // confirm, unguessable keys served with an immutable cache).
 //
 // Upload flow:
@@ -427,7 +427,7 @@ export function parseByteRange(
 /**
  * GET /api/media/<images|audio>/<name>. Only ready media, and only the exact object that passed the checks
  * (pinned etag). Keys are random and never change, so the response may be cached forever
- * (ADR: media uploads). Supports one byte range for audio seeking.
+ * (ADR 0014). Supports one byte range for audio seeking.
  */
 export async function serveMedia(request: Request, publicPath: string) {
   if (!PUBLIC_PATH_PATTERN.test(publicPath)) return notFound()
