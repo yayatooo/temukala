@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Copy, Eye, Images, PencilLine } from 'lucide-react'
+import { Copy, Eye, Images, PencilLine, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { formatEventDate, getMainEvent } from '@/features/content/event-time'
 import { Badge } from '@/shared/ui/badge'
@@ -32,7 +32,15 @@ function calendarDaysUntil(date: string, timeZone: string, now: Date) {
 }
 
 /** The customer's dashboard: where their invitation stands and what to do next. */
-export function InvitationOverview({ state, now }: { state: EditorState; now: Date }) {
+export function InvitationOverview({
+  state,
+  activeGuests,
+  now,
+}: {
+  state: EditorState
+  activeGuests: number
+  now: Date
+}) {
   const status = CUSTOMER_INVITATION_STATE[state.state]
   const mainEvent = getMainEvent(state.draft.events)
   const daysLeft = mainEvent ? calendarDaysUntil(mainEvent.date, mainEvent.timeZone, now) : null
@@ -90,6 +98,12 @@ export function InvitationOverview({ state, now }: { state: EditorState; now: Da
                 Media
               </Link>
             </Button>
+            <Button asChild variant="ghost">
+              <Link to="/dashboard/guests">
+                <Users aria-hidden="true" />
+                Tamu
+              </Link>
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -112,6 +126,12 @@ export function InvitationOverview({ state, now }: { state: EditorState; now: Da
           ) : daysLeft === 0 ? (
             <p className="text-lg font-semibold">Hari ini</p>
           ) : null}
+          <p>
+            <Link to="/dashboard/guests" className="underline underline-offset-4">
+              <span className="tabular-nums">{activeGuests.toLocaleString('id-ID')}</span> tamu
+              terdaftar
+            </Link>
+          </p>
           <p className="text-muted-foreground">
             {state.accessExpiresAt
               ? `Akses pilot sampai ${dateFormat.format(new Date(state.accessExpiresAt.getTime() - 1))}.`
