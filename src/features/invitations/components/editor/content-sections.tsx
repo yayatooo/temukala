@@ -99,7 +99,7 @@ function OnOffBadge({ on }: { on: boolean }) {
   return <Badge variant={on ? 'secondary' : 'muted'}>{on ? 'Aktif' : 'Nonaktif'}</Badge>
 }
 
-/** Removing an item that has content asks first (it would be autosaved right away). */
+/** Removing an event, story or account always asks first (it is autosaved right away). */
 function RemoveItemButton({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
     <ConfirmDialog

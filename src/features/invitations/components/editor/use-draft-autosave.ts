@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { type InvitationContent, invitationContentSchema } from '@/features/content/content.schema'
 import { saveDraftFn } from '../../invitations.fn'
 import { EDITOR_ERRORS, UNEXPECTED_ERROR } from './editor-labels'
@@ -102,7 +103,14 @@ export function useDraftAutosave(initialRevision: number, onSaved: () => void) {
   const flushRef = useRef(flush)
   flushRef.current = flush
   // Syncs with the browser: save pending changes when the editor unmounts (e.g. sidebar link).
-  useEffect(() => () => void flushRef.current(), [])
+  // The editor is gone by then, so a failure is reported with a toast.
+  useEffect(
+    () => () =>
+      void flushRef.current().then((saved) => {
+        if (!saved && !stopped.current) toast.error('Perubahan terakhir di editor belum tersimpan.')
+      }),
+    [],
+  )
 
   const unsaved = status.kind !== 'saved' && status.kind !== 'conflict'
   // Syncs with the browser: warn before closing the tab while a change is not saved yet.

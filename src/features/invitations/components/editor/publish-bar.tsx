@@ -80,7 +80,7 @@ export function PublishBar({
     try {
       // Never publish an older draft: save what was just typed first.
       if (!(await flush())) {
-        throw new ConfirmActionError('Simpan dulu perubahan Anda, lalu coba lagi.')
+        throw new ConfirmActionError('Perubahan belum tersimpan. Periksa koneksi, lalu coba lagi.')
       }
       const result = await publishInvitationFn({ data: { invitationId: state.invitationId } })
       if (!result.ok) {
@@ -109,10 +109,13 @@ export function PublishBar({
   async function openPreview() {
     // Opened right away (a later window.open is blocked as a popup), filled once saved.
     const preview = window.open('', '_blank')
+    if (!preview) {
+      toast.error('Browser memblokir tab baru. Izinkan pop-up untuk Temukala, lalu coba lagi.')
+      return
+    }
     const saved = await flush()
     if (!saved) toast.error('Pratinjau menampilkan versi terakhir yang tersimpan.')
-    if (preview) preview.location.href = '/preview'
-    else window.location.href = '/preview'
+    if (!preview.closed) preview.location.href = '/preview'
   }
 
   return (
@@ -162,11 +165,24 @@ export function PublishBar({
                 )}
                 {publishLabel}
               </Button>
+            ) : blocked || issues.length > 0 ? (
+              // Nothing to confirm yet: show what stops publishing instead of opening the dialog.
+              <Button
+                size="sm"
+                aria-disabled={blocked}
+                onClick={() => {
+                  if (issues.length > 0) revealIssues()
+                  else toast.error(SAVE_STATUS_TEXT[saveStatus.kind])
+                }}
+              >
+                <Send aria-hidden="true" />
+                {publishLabel}
+              </Button>
             ) : (
               // The first publish fixes the address for good, so it is confirmed.
               <ConfirmDialog
                 trigger={
-                  <Button size="sm" aria-disabled={blocked}>
+                  <Button size="sm">
                     <Send aria-hidden="true" />
                     {publishLabel}
                   </Button>

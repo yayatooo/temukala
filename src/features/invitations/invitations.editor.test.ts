@@ -238,12 +238,14 @@ describe('theme, slug and link expiry', () => {
 })
 
 describe('editor edge cases', () => {
-  it('accepts an event without an end time (cleared to empty)', async () => {
+  it('accepts and publishes an event without an end time (cleared to empty)', async () => {
     const { ownerId } = await customer('tanpa-jam-selesai@example.com')
     const content = sampleContent()
     content.events = content.events.map((event) => ({ ...event, endTime: '' }))
     await expect(saveDraft({ ownerId, content, baseRevision: 0 })).resolves.toEqual({
       draftRevision: 1,
     })
+    const { invitationId } = await getEditorState({ ownerId, now: NOW })
+    await expect(publishInvitation({ invitationId, ownerId, now: NOW })).resolves.toBeUndefined()
   })
 })
