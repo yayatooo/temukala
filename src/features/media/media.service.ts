@@ -478,13 +478,16 @@ export async function findUnusableMediaRefs(input: {
   invitationId: string
   content: InvitationContent
 }): Promise<string[]> {
-  const wanted = new Map<string, 'image' | 'audio'>()
-  for (const id of getReferencedMediaIds({ ...input.content, music: { enabled: false } })) {
-    wanted.set(id, 'image')
-  }
-  const track = input.content.music.track?.mediaId
-  if (track) wanted.set(track, 'audio')
-  if (wanted.size === 0) return []
+  // Each slot with the kind it needs (the same id may sit in two slots with different needs).
+  const content = input.content
+  const slots: { id: string; kind: 'image' | 'audio' }[] = [
+    ...getReferencedMediaIds({ ...content, music: { enabled: false } }).map((id) => ({
+      id,
+      kind: 'image' as const,
+    })),
+    ...(content.music.track ? [{ id: content.music.track.mediaId, kind: 'audio' as const }] : []),
+  ]
+  if (slots.length === 0) return []
 
   const rows = await getDb()
     .select({ id: media.id, kind: media.kind })
@@ -493,9 +496,11 @@ export async function findUnusableMediaRefs(input: {
       and(
         eq(media.invitationId, input.invitationId),
         eq(media.status, 'ready'),
-        inArray(media.id, [...wanted.keys()]),
+        inArray(media.id, [...new Set(slots.map((slot) => slot.id))]),
       ),
     )
-  const usable = new Set(rows.filter((row) => wanted.get(row.id) === row.kind).map((row) => row.id))
-  return [...wanted.keys()].filter((id) => !usable.has(id))
+  const kindOf = new Map(rows.map((row) => [row.id, row.kind]))
+  return [
+    ...new Set(slots.filter((slot) => kindOf.get(slot.id) !== slot.kind).map((slot) => slot.id)),
+  ]
 }

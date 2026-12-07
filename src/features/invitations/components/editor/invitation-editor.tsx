@@ -20,8 +20,6 @@ import { PublishBar } from './publish-bar'
 import { SettingsPanel } from './settings-panel'
 import { useDraftAutosave } from './use-draft-autosave'
 
-const AUTOSAVE_DELAY_MS = 1200
-
 export function InvitationEditor({
   state,
   library,
@@ -34,10 +32,8 @@ export function InvitationEditor({
   const form = useAppForm({
     ...editorFormOptions,
     defaultValues: state.draft,
-    listeners: {
-      onChange: ({ formApi }) => autosave.save(formApi.state.values),
-      onChangeDebounceMs: AUTOSAVE_DELAY_MS,
-    },
+    // Every change goes to the autosave at once (it marks "pending" and debounces itself).
+    listeners: { onChange: ({ formApi }) => autosave.schedule(formApi.state.values) },
   })
   const theme = findTheme(state.themeId)
   const sectionProps = {
@@ -56,13 +52,22 @@ export function InvitationEditor({
             state={state}
             values={values}
             saveStatus={autosave.status}
+            flush={autosave.flush}
             hasUnpublishedChanges={unpublished || state.hasUnpublishedChanges}
             onPublished={() => setUnpublished(false)}
           />
         )}
       </form.Subscribe>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <form noValidate className="space-y-4" onSubmit={(event) => event.preventDefault()}>
+        {/* First on phones (theme and address are first decisions); right column on desktop. */}
+        <div className="lg:col-start-2 lg:row-start-1">
+          <SettingsPanel state={state} />
+        </div>
+        <form
+          noValidate
+          className="space-y-4 lg:col-start-1 lg:row-start-1"
+          onSubmit={(event) => event.preventDefault()}
+        >
           <CoverSection form={form} {...sectionProps} />
           <CoupleSection form={form} {...sectionProps} />
           <EventsSection form={form} {...sectionProps} />
@@ -74,7 +79,6 @@ export function InvitationEditor({
           <MusicSection form={form} {...sectionProps} />
           <ClosingSection form={form} {...sectionProps} />
         </form>
-        <SettingsPanel state={state} />
       </div>
     </div>
   )

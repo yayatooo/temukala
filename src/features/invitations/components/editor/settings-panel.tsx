@@ -202,7 +202,7 @@ function LinkExpiryCard({ state }: { state: EditorState }) {
       if (!result.ok) toast.error(EDITOR_ERRORS[result.code])
       else {
         await router.invalidate()
-        toast.success('Masa berlaku link berhasil disimpan.')
+        toast.success('Masa berlaku tautan berhasil disimpan.')
       }
     } catch {
       toast.error(UNEXPECTED_ERROR)
@@ -215,10 +215,10 @@ function LinkExpiryCard({ state }: { state: EditorState }) {
     <Card id="bagian-masa-link" className="scroll-mt-28">
       <CardHeader>
         <CardTitle>
-          <h2>Masa berlaku link</h2>
+          <h2>Masa berlaku tautan</h2>
         </CardTitle>
         <CardDescription>
-          Setelah acara terakhir, link undangan tetap bisa dibuka selama beberapa hari, lalu
+          Setelah acara terakhir, tautan undangan tetap bisa dibuka selama beberapa hari, lalu
           menampilkan ucapan terima kasih.
         </CardDescription>
       </CardHeader>
@@ -238,9 +238,9 @@ function LinkExpiryCard({ state }: { state: EditorState }) {
         </NativeSelect>
         <p className="text-sm text-muted-foreground">
           {ended
-            ? 'Masa berlaku link sudah berakhir.'
+            ? 'Masa berlaku tautan sudah berakhir.'
             : state.linkExpiresAt
-              ? `Link berakhir pada ${dateFormat.format(new Date(state.linkExpiresAt.getTime() - 1))}, pukul 23.59 waktu acara.`
+              ? `Tautan berakhir pada ${dateFormat.format(new Date(state.linkExpiresAt.getTime() - 1))}, pukul 23.59 waktu acara.`
               : 'Tanggal berakhir muncul setelah Anda menambahkan acara.'}
         </p>
       </CardContent>
@@ -273,7 +273,7 @@ function UnpublishCard({ state }: { state: EditorState }) {
             </Button>
           }
           title="Tarik undangan dari tamu?"
-          description="Semua link undangan langsung tidak bisa dibuka. Anda bisa menerbitkannya lagi kapan saja."
+          description="Semua tautan undangan langsung tidak bisa dibuka. Anda bisa menerbitkannya lagi kapan saja."
           confirmLabel="Tarik undangan"
           tone="destructive"
           onConfirm={async () => {

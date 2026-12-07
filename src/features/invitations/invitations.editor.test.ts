@@ -53,7 +53,7 @@ async function customer(email: string, content = sampleContent()) {
 async function readyMedia(
   invitationId: string,
   kind: 'image' | 'audio',
-  status = 'ready' as const,
+  status: 'ready' | 'pending' = 'ready',
 ) {
   const id = crypto.randomUUID()
   await getDb()
@@ -107,11 +107,21 @@ describe('autosave (saveDraft)', () => {
     const foreignPhoto = await readyMedia(a.invitationId, 'image')
     const ownPhoto = await readyMedia(b.invitationId, 'image')
     const ownTrack = await readyMedia(b.invitationId, 'audio')
+    const ownPending = await readyMedia(b.invitationId, 'image', 'pending')
 
     const attempts: [string, (content: InvitationContent) => void][] = [
       ['foreign', (c) => (c.cover.photo = { mediaId: foreignPhoto })],
       ['audio as photo', (c) => (c.gallery.photos = [{ mediaId: ownTrack }])],
       ['photo as music', (c) => (c.music = { enabled: true, track: { mediaId: ownPhoto } })],
+      ['not ready yet', (c) => (c.cover.photo = { mediaId: ownPending })],
+      // One id in two slots: fine as music, not as a photo.
+      [
+        'audio used as photo and music',
+        (c) => {
+          c.cover.photo = { mediaId: ownTrack }
+          c.music = { enabled: true, track: { mediaId: ownTrack } }
+        },
+      ],
     ]
     for (const [, change] of attempts) {
       const content = sampleContent()
@@ -224,5 +234,16 @@ describe('theme, slug and link expiry', () => {
       await getDb().select().from(invitation).where(eq(invitation.ownerId, lonely.id)),
     ).toHaveLength(0)
     expect(await getDb().select().from(user).where(eq(user.id, lonely.id))).toHaveLength(1)
+  })
+})
+
+describe('editor edge cases', () => {
+  it('accepts an event without an end time (cleared to empty)', async () => {
+    const { ownerId } = await customer('tanpa-jam-selesai@example.com')
+    const content = sampleContent()
+    content.events = content.events.map((event) => ({ ...event, endTime: '' }))
+    await expect(saveDraft({ ownerId, content, baseRevision: 0 })).resolves.toEqual({
+      draftRevision: 1,
+    })
   })
 })

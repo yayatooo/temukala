@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Copy, Eye, Images, PencilLine } from 'lucide-react'
 import { toast } from 'sonner'
-import { formatEventDate, getEventStart, getMainEvent } from '@/features/content/event-time'
+import { formatEventDate, getMainEvent } from '@/features/content/event-time'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
@@ -16,24 +16,26 @@ const dateFormat = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'Asia/Jakarta',
 })
 
-/** The full URL is built on click: during server rendering there is no browser origin. */
 async function copyLink(url: string) {
   try {
     await navigator.clipboard.writeText(url)
-    toast.success('Link berhasil disalin.')
+    toast.success('Tautan berhasil disalin.')
   } catch {
-    toast.error('Gagal menyalin. Salin link secara manual.')
+    toast.error('Gagal menyalin. Salin tautan secara manual.')
   }
+}
+
+/** Whole calendar days from today (in the event's time zone) to `date`; 0 on the day itself. */
+function calendarDaysUntil(date: string, timeZone: string, now: Date) {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(now)
+  return Math.round((Date.parse(date) - Date.parse(today)) / DAY_MS)
 }
 
 /** The customer's dashboard: where their invitation stands and what to do next. */
 export function InvitationOverview({ state, now }: { state: EditorState; now: Date }) {
   const status = CUSTOMER_INVITATION_STATE[state.state]
-  const publicPath = `/${state.slug}`
   const mainEvent = getMainEvent(state.draft.events)
-  const daysLeft = mainEvent
-    ? Math.ceil((getEventStart(mainEvent).getTime() - now.getTime()) / DAY_MS)
-    : null
+  const daysLeft = mainEvent ? calendarDaysUntil(mainEvent.date, mainEvent.timeZone, now) : null
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -51,16 +53,16 @@ export function InvitationOverview({ state, now }: { state: EditorState; now: Da
           <div className="space-y-1">
             <p className="text-sm text-muted-foreground">Alamat undangan</p>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-sm break-all">{publicPath}</span>
+              <span className="font-mono text-sm break-all">{state.publicUrl}</span>
               {state.state === 'live' ? (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => copyLink(`${window.location.origin}${publicPath}`)}
+                  onClick={() => copyLink(state.publicUrl)}
                 >
                   <Copy aria-hidden="true" />
-                  Salin link
+                  Salin tautan
                 </Button>
               ) : null}
             </div>
@@ -107,6 +109,8 @@ export function InvitationOverview({ state, now }: { state: EditorState; now: Da
             <p>
               <span className="text-3xl font-semibold tabular-nums">{daysLeft}</span> hari lagi
             </p>
+          ) : daysLeft === 0 ? (
+            <p className="text-lg font-semibold">Hari ini</p>
           ) : null}
           <p className="text-muted-foreground">
             {state.accessExpiresAt

@@ -16,6 +16,14 @@ const FN_FILES: Record<string, string> = import.meta.glob('/src/**/*.fn.ts', {
   eager: true,
 })
 
+// Everything else in src: a server function there would escape the checks above.
+const ALL_SOURCES: Record<string, string> = import.meta.glob('/src/**/*.{ts,tsx}', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+})
+const CREATE_SERVER_FN = ['createServer', 'Fn('].join('')
+
 type ServerFunction = { file: string; name: string; firstStatement: string }
 
 function serverFunctions(): ServerFunction[] {
@@ -54,6 +62,19 @@ describe('server function access', () => {
       expect(fn.firstStatement).toMatch(GUARD)
     },
   )
+
+  it('sees every server function: none outside *.fn.ts, none it could not read', () => {
+    const outside = Object.entries(ALL_SOURCES)
+      // Tests only read server-function source; they never define one.
+      .filter(([file]) => !file.endsWith('.fn.ts') && !file.endsWith('.test.ts'))
+      .filter(([, source]) => source.includes(CREATE_SERVER_FN))
+      .map(([file]) => file)
+    expect(outside).toEqual([])
+    for (const [file, source] of Object.entries(FN_FILES)) {
+      const created = source.split(CREATE_SERVER_FN).length - 1
+      expect(functions.filter((fn) => fn.file === file)).toHaveLength(created)
+    }
+  })
 
   it('lists only public functions that still exist', () => {
     const names = new Set(functions.map((fn) => fn.name))

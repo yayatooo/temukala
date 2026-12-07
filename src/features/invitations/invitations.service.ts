@@ -3,7 +3,7 @@
 import { and, eq, isNull, like, or } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import { AUDIT_ACTIONS, type AuditActor } from '@/features/audit/audit.schema'
-import { auditInsert } from '@/features/audit/audit.service'
+import { auditInsert, recordAudit } from '@/features/audit/audit.service'
 import { user } from '@/features/auth/auth.table'
 import {
   createEmptyContent,
@@ -515,28 +515,32 @@ export async function changeSlug(input: { ownerId: string; slug: string }) {
   if (row.publishedAt) throw new InvitationError('slug_locked')
   if (row.slug === input.slug) return
   if (!slugSchema.safeParse(input.slug).success) throw new InvitationError('slug_invalid')
+  let changed: { id: string }[]
   try {
-    await getDb().batch([
-      getDb()
-        .update(invitation)
-        .set({ slug: input.slug })
-        .where(
-          and(
-            eq(invitation.id, row.id),
-            eq(invitation.ownerId, input.ownerId),
-            isNull(invitation.publishedAt),
-          ),
+    // The publish check is part of the update itself, so a publish landing in between wins.
+    changed = await getDb()
+      .update(invitation)
+      .set({ slug: input.slug })
+      .where(
+        and(
+          eq(invitation.id, row.id),
+          eq(invitation.ownerId, input.ownerId),
+          isNull(invitation.publishedAt),
         ),
-      auditInsert({
-        actor: { type: 'user', userId: input.ownerId },
-        action: AUDIT_ACTIONS.invitationSlugChanged,
-        target: { type: 'invitation', id: row.id },
-      }),
-    ])
+      )
+      .returning({ id: invitation.id })
   } catch (error) {
     if (getUniqueViolation(error) === 'invitation.slug') throw new InvitationError('slug_taken')
     throw error
   }
+  if (changed.length === 0) throw new InvitationError('slug_locked')
+  // After the change (not batched, so a refused change is never audited); if this fails the
+  // request fails and the admin sees no entry for a change that did happen: acceptable here.
+  await recordAudit({
+    actor: { type: 'user', userId: input.ownerId },
+    action: AUDIT_ACTIONS.invitationSlugChanged,
+    target: { type: 'invitation', id: row.id },
+  })
 }
 
 /** 2–7 days after the last event; changeable while the link has not ended yet (Yato, M4). */

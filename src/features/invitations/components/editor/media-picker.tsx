@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import { cn } from 'cn'
 import { Check, ImagePlus, Music, X } from 'lucide-react'
 import { useState } from 'react'
@@ -84,14 +83,20 @@ export function MediaPicker({
         {items.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             Belum ada {kind === 'image' ? 'foto' : 'musik'}.{' '}
-            <Link to="/dashboard/media" className="underline underline-offset-4">
+            <a
+              href="/dashboard/media"
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-4"
+            >
               Unggah di halaman Media
-            </Link>
+              <span className="sr-only"> (buka di tab baru)</span>
+            </a>
             .
           </p>
         ) : kind === 'image' ? (
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {items.map((item) => {
+            {items.map((item, itemIndex) => {
               const position = choice.indexOf(item.id)
               const chosen = position >= 0
               return (
@@ -99,6 +104,7 @@ export function MediaPicker({
                   <button
                     type="button"
                     aria-pressed={chosen}
+                    aria-label={`Foto ${itemIndex + 1}${multiple && chosen ? `, urutan ${position + 1}` : ''}`}
                     onClick={() => toggle(item.id)}
                     className={cn(
                       'relative block aspect-square w-full overflow-hidden rounded-lg bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -106,7 +112,6 @@ export function MediaPicker({
                     )}
                   >
                     <img src={item.url} alt="" loading="lazy" className="size-full object-cover" />
-                    <span className="sr-only">Foto {chosen ? '(dipilih)' : ''}</span>
                     {chosen ? (
                       <span className="absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
                         {multiple ? position + 1 : <Check className="size-4" aria-hidden="true" />}
@@ -118,24 +123,21 @@ export function MediaPicker({
             })}
           </ul>
         ) : (
-          <ul className="space-y-2">
-            {items.map((item) => (
-              <li key={item.id}>
-                <button
+          <ul className="space-y-3">
+            {items.map((item, itemIndex) => (
+              <li key={item.id} className="space-y-2 rounded-lg border p-3">
+                {/* biome-ignore lint/a11y/useMediaCaption: background music has no spoken content */}
+                <audio controls preload="none" src={item.url} className="w-full" />
+                <Button
                   type="button"
+                  size="sm"
+                  variant={choice.includes(item.id) ? 'default' : 'outline'}
                   aria-pressed={choice.includes(item.id)}
                   onClick={() => toggle(item.id)}
-                  className={cn(
-                    'flex w-full items-center gap-3 rounded-lg border p-3 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    choice.includes(item.id) && 'border-primary bg-primary/5',
-                  )}
                 >
-                  <Music className="size-4 shrink-0" aria-hidden="true" />
-                  <span>Musik diunggah {item.createdAt.toLocaleDateString('id-ID')}</span>
-                  {choice.includes(item.id) ? (
-                    <Check className="ml-auto size-4" aria-hidden="true" />
-                  ) : null}
-                </button>
+                  {choice.includes(item.id) ? <Check aria-hidden="true" /> : null}
+                  {choice.includes(item.id) ? 'Dipilih' : `Pilih musik ${itemIndex + 1}`}
+                </Button>
               </li>
             ))}
           </ul>

@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeaders } from '@tanstack/react-start/server'
 import { resolveInvitationMedia } from '@/features/media/media.service'
 import { requireCustomer } from '@/server/auth-guard'
+import { env } from '@/server/env'
 import {
   changeSlugSchema,
   changeThemeSchema,
@@ -95,7 +96,11 @@ async function runAction<T extends object>(action: () => Promise<T>): Promise<Ac
 
 export const getEditorStateFn = createServerFn({ method: 'GET' }).handler(async () => {
   const customer = await requireCustomer(getRequestHeaders())
-  return runAction(() => getEditorState({ ownerId: customer.id, now: new Date() }))
+  return runAction(async () => {
+    const state = await getEditorState({ ownerId: customer.id, now: new Date() })
+    // Built on the server: the browser origin is not known while rendering on the server.
+    return { ...state, publicUrl: `${env.BETTER_AUTH_URL}/${state.slug}` }
+  })
 })
 
 export const saveDraftFn = createServerFn({ method: 'POST' })

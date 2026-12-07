@@ -1,7 +1,8 @@
 // The content sections of the editor (one TanStack Form, split with withForm).
+
+import { cn } from 'cn'
 import { ChevronDown, Plus, Trash2 } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { useId } from 'react'
+import { type ReactNode, useEffect, useId, useState } from 'react'
 import {
   CONTENT_LIMITS,
   EVENT_TIME_ZONES,
@@ -9,12 +10,18 @@ import {
   type OptionalSection,
 } from '@/features/content/content.schema'
 import { TIME_ZONE_LABEL } from '@/features/content/event-time'
+import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Label } from '@/shared/ui/label'
 import { Switch } from '@/shared/ui/switch'
 import { editorFormOptions, withForm } from './editor-form'
-import { EDITOR_SECTION_LABELS, type EditorSection, sectionAnchor } from './editor-labels'
+import {
+  EDITOR_SECTION_LABELS,
+  type EditorSection,
+  OPEN_SECTION_EVENT,
+  sectionAnchor,
+} from './editor-labels'
 import { ChosenPhoto, type LibraryItem, MediaPicker } from './media-picker'
 
 type SectionProps = { library: LibraryItem[]; unsupported: OptionalSection[] }
@@ -23,7 +30,10 @@ const sectionProps: SectionProps = { library: [], unsupported: [] }
 const urlOf = (library: LibraryItem[], mediaId: string) =>
   library.find((item) => item.id === mediaId)?.url
 
-/** A collapsible section; content stays mounted so nothing typed is lost when closed. */
+/**
+ * A collapsible section (heading + disclosure button). Content stays mounted while closed, so
+ * nothing typed is lost; links from the missing-items list open it (OPEN_SECTION_EVENT).
+ */
 function SectionShell({
   section,
   description,
@@ -37,25 +47,76 @@ function SectionShell({
   defaultOpen?: boolean
   children: ReactNode
 }) {
+  const [open, setOpen] = useState(defaultOpen)
+  const contentId = useId()
+  // Syncs with a browser event: "open this section" from the missing-items list.
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail === section) setOpen(true)
+    }
+    window.addEventListener(OPEN_SECTION_EVENT, onOpen)
+    return () => window.removeEventListener(OPEN_SECTION_EVENT, onOpen)
+  }, [section])
+
   return (
-    <details
+    <section
       id={sectionAnchor(section)}
-      open={defaultOpen}
-      className="group scroll-mt-28 rounded-xl bg-card ring-1 ring-foreground/10"
+      className="scroll-mt-28 rounded-xl bg-card ring-1 ring-foreground/10"
     >
-      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-        <div className="min-w-0 flex-1">
-          <h2 className="font-semibold text-foreground">{EDITOR_SECTION_LABELS[section]}</h2>
-          <p className="text-sm text-muted-foreground">{description}</p>
-        </div>
-        {badge}
-        <ChevronDown
-          className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
-          aria-hidden="true"
-        />
-      </summary>
-      <div className="space-y-4 border-t p-4">{children}</div>
-    </details>
+      <h2>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={contentId}
+          onClick={() => setOpen(!open)}
+          className="flex w-full items-center gap-3 rounded-xl p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-foreground">
+              {EDITOR_SECTION_LABELS[section]}
+            </span>
+            <span className="block text-sm font-normal text-muted-foreground">{description}</span>
+          </span>
+          {badge}
+          <ChevronDown
+            className={cn(
+              'size-4 shrink-0 text-muted-foreground transition-transform',
+              open && 'rotate-180',
+            )}
+            aria-hidden="true"
+          />
+        </button>
+      </h2>
+      <div id={contentId} hidden={!open} className="space-y-4 border-t p-4">
+        {children}
+      </div>
+    </section>
+  )
+}
+
+/** "Aktif" / "Nonaktif" so a closed optional section still shows its state. */
+function OnOffBadge({ on }: { on: boolean }) {
+  return <Badge variant={on ? 'secondary' : 'muted'}>{on ? 'Aktif' : 'Nonaktif'}</Badge>
+}
+
+/** Removing an item that has content asks first (it would be autosaved right away). */
+function RemoveItemButton({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <ConfirmDialog
+      trigger={
+        <Button type="button" variant="ghost" size="sm" className="text-destructive">
+          <Trash2 aria-hidden="true" />
+          <span>
+            Hapus<span className="sr-only"> {label}</span>
+          </span>
+        </Button>
+      }
+      title={`Hapus ${label}?`}
+      description="Isinya ikut terhapus dari draf."
+      confirmLabel="Hapus"
+      tone="destructive"
+      onConfirm={onRemove}
+    />
   )
 }
 
@@ -117,7 +178,7 @@ export const CoverSection = withForm({
     return (
       <SectionShell section="cover" description="Judul dan foto pembuka undangan." defaultOpen>
         <form.AppField name="cover.title">
-          {(field) => <field.TextField label="Judul" placeholder="The Wedding of" />}
+          {(field) => <field.TextField label="Judul" placeholder="Undangan Pernikahan" />}
         </form.AppField>
         <form.Field name="cover.photo">
           {(field) => (
@@ -224,16 +285,10 @@ export const EventsSection = withForm({
                 >
                   <div className="flex items-center justify-between gap-3">
                     <legend className="text-sm font-semibold">Acara {index + 1}</legend>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive"
-                      onClick={() => events.removeValue(index)}
-                    >
-                      <Trash2 aria-hidden="true" />
-                      Hapus acara
-                    </Button>
+                    <RemoveItemButton
+                      label={`acara ${index + 1}`}
+                      onRemove={() => events.removeValue(index)}
+                    />
                   </div>
                   <form.AppField name={`events[${index}].name`}>
                     {(field) => <field.TextField label="Nama acara" placeholder="Akad Nikah" />}
@@ -298,7 +353,14 @@ export const CountdownSection = withForm({
       <SectionShell
         section="countdown"
         description="Hitung mundur menuju acara pertama."
-        badge={<UnsupportedBadge section="countdown" unsupported={unsupported} />}
+        badge={
+          <>
+            <form.Subscribe selector={(formState) => formState.values.countdown.enabled}>
+              {(on) => <OnOffBadge on={on} />}
+            </form.Subscribe>
+            <UnsupportedBadge section="countdown" unsupported={unsupported} />
+          </>
+        }
       >
         <form.Field name="countdown.enabled">
           {(field) => (
@@ -322,7 +384,14 @@ export const LoveStorySection = withForm({
       <SectionShell
         section="loveStory"
         description={`Perjalanan cerita Anda (maksimal ${CONTENT_LIMITS.loveStoryItems}).`}
-        badge={<UnsupportedBadge section="loveStory" unsupported={unsupported} />}
+        badge={
+          <>
+            <form.Subscribe selector={(formState) => formState.values.loveStory.enabled}>
+              {(on) => <OnOffBadge on={on} />}
+            </form.Subscribe>
+            <UnsupportedBadge section="loveStory" unsupported={unsupported} />
+          </>
+        }
       >
         <form.Field name="loveStory.enabled">
           {(field) => (
@@ -344,16 +413,10 @@ export const LoveStorySection = withForm({
                 >
                   <div className="flex items-center justify-between gap-3">
                     <legend className="text-sm font-semibold">Cerita {index + 1}</legend>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive"
-                      onClick={() => items.removeValue(index)}
-                    >
-                      <Trash2 aria-hidden="true" />
-                      Hapus cerita
-                    </Button>
+                    <RemoveItemButton
+                      label={`cerita ${index + 1}`}
+                      onRemove={() => items.removeValue(index)}
+                    />
                   </div>
                   <form.AppField name={`loveStory.items[${index}].date`}>
                     {(field) => (
@@ -394,7 +457,14 @@ export const GallerySection = withForm({
       <SectionShell
         section="gallery"
         description={`Foto-foto pilihan (maksimal ${CONTENT_LIMITS.galleryPhotos}).`}
-        badge={<UnsupportedBadge section="gallery" unsupported={unsupported} />}
+        badge={
+          <>
+            <form.Subscribe selector={(formState) => formState.values.gallery.enabled}>
+              {(on) => <OnOffBadge on={on} />}
+            </form.Subscribe>
+            <UnsupportedBadge section="gallery" unsupported={unsupported} />
+          </>
+        }
       >
         <form.Field name="gallery.enabled">
           {(field) => (
@@ -450,7 +520,14 @@ export const GiftSection = withForm({
       <SectionShell
         section="gift"
         description={`Amplop digital (maksimal ${CONTENT_LIMITS.giftAccounts} rekening).`}
-        badge={<UnsupportedBadge section="gift" unsupported={unsupported} />}
+        badge={
+          <>
+            <form.Subscribe selector={(formState) => formState.values.gift.enabled}>
+              {(on) => <OnOffBadge on={on} />}
+            </form.Subscribe>
+            <UnsupportedBadge section="gift" unsupported={unsupported} />
+          </>
+        }
       >
         <form.Field name="gift.enabled">
           {(field) => (
@@ -472,16 +549,10 @@ export const GiftSection = withForm({
                 >
                   <div className="flex items-center justify-between gap-3">
                     <legend className="text-sm font-semibold">Rekening {index + 1}</legend>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive"
-                      onClick={() => accounts.removeValue(index)}
-                    >
-                      <Trash2 aria-hidden="true" />
-                      Hapus rekening
-                    </Button>
+                    <RemoveItemButton
+                      label={`rekening ${index + 1}`}
+                      onRemove={() => accounts.removeValue(index)}
+                    />
                   </div>
                   <form.AppField name={`gift.accounts[${index}].bankName`}>
                     {(field) => <field.TextField label="Bank / dompet digital" placeholder="BCA" />}
@@ -521,8 +592,15 @@ export const RsvpSection = withForm({
     return (
       <SectionShell
         section="rsvp"
-        description="Konfirmasi kehadiran tamu (formulir tersedia di modul berikutnya)."
-        badge={<UnsupportedBadge section="rsvp" unsupported={unsupported} />}
+        description="Konfirmasi kehadiran dan ucapan dari tamu."
+        badge={
+          <>
+            <form.Subscribe selector={(formState) => formState.values.rsvp.enabled}>
+              {(on) => <OnOffBadge on={on} />}
+            </form.Subscribe>
+            <UnsupportedBadge section="rsvp" unsupported={unsupported} />
+          </>
+        }
       >
         <form.Field name="rsvp.enabled">
           {(field) => (
@@ -555,7 +633,14 @@ export const MusicSection = withForm({
       <SectionShell
         section="music"
         description="Musik latar yang diputar setelah undangan dibuka."
-        badge={<UnsupportedBadge section="music" unsupported={unsupported} />}
+        badge={
+          <>
+            <form.Subscribe selector={(formState) => formState.values.music.enabled}>
+              {(on) => <OnOffBadge on={on} />}
+            </form.Subscribe>
+            <UnsupportedBadge section="music" unsupported={unsupported} />
+          </>
+        }
       >
         <form.Field name="music.enabled">
           {(field) => (
@@ -570,8 +655,14 @@ export const MusicSection = withForm({
           {(field) => (
             <div className="space-y-2">
               {field.state.value ? (
-                <div className="flex items-center gap-3 text-sm">
-                  <span>Musik dipilih.</span>
+                <div className="flex flex-wrap items-center gap-3 text-sm">
+                  {/* biome-ignore lint/a11y/useMediaCaption: background music has no spoken content */}
+                  <audio
+                    controls
+                    preload="none"
+                    src={urlOf(library, field.state.value.mediaId)}
+                    className="w-full"
+                  />
                   <Button
                     type="button"
                     variant="ghost"
@@ -605,7 +696,14 @@ export const ClosingSection = withForm({
       <SectionShell
         section="closing"
         description="Ucapan terima kasih di akhir undangan."
-        badge={<UnsupportedBadge section="closing" unsupported={unsupported} />}
+        badge={
+          <>
+            <form.Subscribe selector={(formState) => formState.values.closing.enabled}>
+              {(on) => <OnOffBadge on={on} />}
+            </form.Subscribe>
+            <UnsupportedBadge section="closing" unsupported={unsupported} />
+          </>
+        }
       >
         <form.Field name="closing.enabled">
           {(field) => (

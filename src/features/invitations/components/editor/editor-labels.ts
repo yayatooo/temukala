@@ -38,7 +38,7 @@ export function describeIssuePath(path: readonly PropertyKey[]) {
   const section = String(path[0] ?? '')
   const known = EDITOR_SECTIONS.find((candidate) => candidate === section)
   const label = known ? EDITOR_SECTION_LABELS[known] : section
-  for (let index = 1; index < path.length - 1; index++) {
+  for (let index = 0; index < path.length - 1; index++) {
     const key = String(path[index])
     const position = path[index + 1]
     if (ITEM_LABELS[key] && typeof position === 'number') {
@@ -55,7 +55,7 @@ export const EDITOR_ERRORS: Record<EditorErrorCode, string> = {
   slug_locked: 'Alamat undangan tidak bisa diubah setelah pernah diterbitkan.',
   owner_has_invitation: 'Anda sudah memiliki undangan.',
   link_expiry_invalid: 'Pilih 2 sampai 7 hari.',
-  link_ended: 'Masa berlaku link sudah berakhir dan tidak bisa diubah lagi.',
+  link_ended: 'Masa berlaku tautan sudah berakhir dan tidak bisa diubah lagi.',
   theme_unavailable: 'Tema ini tidak tersedia.',
   suspended: 'Undangan sedang ditangguhkan. Hubungi admin Temukala.',
   access_ended: 'Masa akses pilot sudah berakhir. Hubungi admin Temukala.',
@@ -65,3 +65,10 @@ export const EDITOR_ERRORS: Record<EditorErrorCode, string> = {
 }
 
 export const UNEXPECTED_ERROR = 'Terjadi kesalahan. Coba lagi beberapa saat lagi.'
+
+/** Browser event a collapsed section listens to (links from the missing-items list). */
+export const OPEN_SECTION_EVENT = 'temukala:buka-bagian'
+
+export function openSection(section: string) {
+  window.dispatchEvent(new CustomEvent<string>(OPEN_SECTION_EVENT, { detail: section }))
+}
