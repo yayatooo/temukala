@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
@@ -16,19 +16,28 @@ type SearchFormProps = {
 
 /**
  * A search landmark with one text field: Enter searches, and while a query is active a clear
- * button shows everything again. (The browser's own clear icon is hidden: it only empties the
- * field without searching, and cannot be told apart from Backspace reliably.)
+ * button shows everything again. The field is never remounted, so focus stays in it. (The
+ * browser's own clear icon is hidden: it only empties the field without searching.)
  */
 export function SearchForm({ label, placeholder, defaultValue, onSearch }: SearchFormProps) {
   const inputId = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [text, setText] = useState(defaultValue ?? '')
+  // Follow the URL when it changes from outside (e.g. back/forward): adjust state during
+  // render instead of syncing in an effect.
+  const [shownQuery, setShownQuery] = useState(defaultValue)
+  if (defaultValue !== shownQuery) {
+    setShownQuery(defaultValue)
+    setText(defaultValue ?? '')
+  }
+
   return (
     <search className="block w-full max-w-sm">
       <form
         className="flex gap-2"
         onSubmit={(event) => {
           event.preventDefault()
-          const value = new FormData(event.currentTarget).get('q')
-          onSearch(typeof value === 'string' && value.trim() ? value.trim() : undefined)
+          onSearch(text.trim() || undefined)
         }}
       >
         <Label htmlFor={inputId} className="sr-only">
@@ -40,12 +49,14 @@ export function SearchForm({ label, placeholder, defaultValue, onSearch }: Searc
             aria-hidden="true"
           />
           <Input
+            ref={inputRef}
             id={inputId}
             name="q"
             type="search"
-            defaultValue={defaultValue}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
             placeholder={placeholder}
-            className="pl-9 [&::-webkit-search-cancel-button]:appearance-none"
+            className="pl-9 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-cancel-button]:[-webkit-appearance:none]"
           />
         </div>
         {defaultValue ? (
@@ -55,7 +66,12 @@ export function SearchForm({ label, placeholder, defaultValue, onSearch }: Searc
             size="icon"
             className="shrink-0"
             aria-label="Hapus pencarian"
-            onClick={() => onSearch(undefined)}
+            onClick={() => {
+              setText('')
+              // The button disappears once the search is cleared; keep focus in the field.
+              inputRef.current?.focus()
+              onSearch(undefined)
+            }}
           >
             <X aria-hidden="true" />
           </Button>

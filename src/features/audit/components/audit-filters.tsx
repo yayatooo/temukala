@@ -28,10 +28,7 @@ export function AuditFilters({ q, action, onChange }: AuditFiltersProps) {
   const actionId = useId()
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-      {/* Keyed so the uncontrolled field shows the URL's query after navigation; the select is
-          controlled and keeps its focus while the user moves through the options. */}
       <SearchForm
-        key={q ?? ''}
         label="Cari audit log"
         placeholder="Cari nama, email, atau alamat undangan"
         defaultValue={q}

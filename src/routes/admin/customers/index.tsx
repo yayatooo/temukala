@@ -32,7 +32,7 @@ function CustomersPage() {
           </Button>
         }
       />
-      <CustomerSearch key={q ?? ''} search={q} />
+      <CustomerSearch search={q} />
       <CustomerTable customers={customers} search={q} />
       {truncated ? (
         <p className="text-sm text-muted-foreground">
