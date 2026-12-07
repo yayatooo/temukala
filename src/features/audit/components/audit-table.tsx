@@ -43,6 +43,7 @@ function formatTime(value: string) {
 /** Known metadata in Indonesian; unknown keys are left out rather than shown in English. */
 function describeMetadata(metadata: NonNullable<AuditEntry['metadata']>) {
   const parts: string[] = []
+  if (metadata.resumed === true) parts.push('Onboarding tertunda dilanjutkan')
   if (typeof metadata.purpose === 'string') {
     parts.push(`Jenis: ${PURPOSE_LABELS[metadata.purpose] ?? metadata.purpose}`)
   }

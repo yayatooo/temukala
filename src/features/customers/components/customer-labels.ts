@@ -47,7 +47,13 @@ export const INVITATION_STATE: Record<
 
 export const ACTION_ERRORS: Record<AdminActionErrorCode, string> = {
   not_found: 'Data tidak ditemukan. Muat ulang halaman.',
-  email_taken: 'Email ini sudah terdaftar.',
+  email_onboarded:
+    'Customer dengan email ini sudah punya undangan. Buka detail customer untuk membuat link baru.',
+  email_admin: 'Email ini dipakai akun admin.',
+  email_banned: 'Customer ini sedang ditangguhkan. Aktifkan dulu dari detail customer.',
+  email_activated:
+    'Customer ini sudah aktivasi akun tetapi belum punya undangan. Hubungi developer untuk dicek.',
+  onboarding_in_progress: 'Onboarding customer ini baru saja diproses. Muat ulang halaman.',
   slug_taken: 'Alamat undangan ini sudah dipakai.',
   slug_invalid: 'Alamat undangan tidak valid.',
   theme_unavailable: 'Tema tidak tersedia.',
