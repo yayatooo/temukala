@@ -4,7 +4,7 @@
 // only ever matches a row of that invitation, so another customer's guest is `not_found`.
 // Guest changes are not audited on purpose: the audit log is for platform actions, and guest
 // names are personal data we keep out of logs (PRD §10, privacy).
-import { and, count, desc, eq, isNotNull, isNull } from 'drizzle-orm'
+import { and, count, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import { invitation } from '@/features/invitations/invitations.table'
 import { summarizeRsvp } from '@/features/rsvp/rsvp.schema'
 import { rsvp } from '@/features/rsvp/rsvp.table'
@@ -121,15 +121,31 @@ export async function createGuest(input: { ownerId: string; guest: GuestInput })
   return created
 }
 
+/**
+ * Refused with `below_rsvp` when the new limit is below the people the guest already confirmed:
+ * the answer would otherwise count more people than the guest may bring.
+ */
 export async function updateGuest(input: { ownerId: string; guestId: string; guest: GuestInput }) {
   const invitationId = await getOwnInvitationId(input.ownerId)
+  const row = toRow(input.guest)
+  // The answer is checked inside the same statement, so a new answer cannot slip in between.
   const [updated] = await getDb()
     .update(guest)
-    .set(toRow(input.guest))
-    .where(ownGuest(invitationId, input.guestId))
+    .set(row)
+    .where(
+      and(
+        ownGuest(invitationId, input.guestId),
+        sql`not exists (select 1 from ${rsvp} where ${rsvp.guestId} = ${guest.id} and ${rsvp.attendees} > ${row.maxAttendees})`,
+      ),
+    )
     .returning(GUEST_COLUMNS)
-  if (!updated) throw new GuestError('not_found')
-  return updated
+  if (updated) return updated
+  const [exists] = await getDb()
+    .select({ id: guest.id })
+    .from(guest)
+    .where(ownGuest(invitationId, input.guestId))
+    .limit(1)
+  throw new GuestError(exists ? 'below_rsvp' : 'not_found')
 }
 
 /** Archive hides the guest and stops their link from personalizing; restore undoes it. */

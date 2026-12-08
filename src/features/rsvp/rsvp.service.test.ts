@@ -10,6 +10,7 @@ import {
   deleteGuest,
   getGuestSummary,
   setGuestArchived,
+  updateGuest,
 } from '@/features/guests/guests.service'
 import {
   createInvitation,
@@ -188,6 +189,32 @@ describe('who cannot answer', () => {
 })
 
 describe('customer side', () => {
+  it('the attendee limit cannot go below what the guest confirmed', async () => {
+    const { ownerId, slug } = await liveInvitation('rsvp-turun@example.com')
+    const guest = await addGuest(ownerId, 5)
+    await submitRsvp({ slug, guestKey: guest.guestKey, answer: coming(4), now: NOW })
+    const edit = (maxAttendees: number) =>
+      updateGuest({
+        ownerId,
+        guestId: guest.id,
+        guest: { name: guest.name, group: '', maxAttendees },
+      })
+
+    await expect(edit(3)).rejects.toMatchObject({ code: 'below_rsvp' })
+    await expect(edit(4)).resolves.toMatchObject({ maxAttendees: 4 })
+  })
+
+  it('archiving keeps the answer out of the counts; restoring brings it back', async () => {
+    const { ownerId, slug } = await liveInvitation('rsvp-pulih@example.com')
+    const guest = await addGuest(ownerId, 3)
+    await submitRsvp({ slug, guestKey: guest.guestKey, answer: coming(3), now: NOW })
+
+    await setGuestArchived({ ownerId, guestId: guest.id, archived: true, now: NOW })
+    expect(await getGuestSummary({ ownerId })).toMatchObject({ guests: 0, attendingPeople: 0 })
+    await setGuestArchived({ ownerId, guestId: guest.id, archived: false, now: NOW })
+    expect(await getGuestSummary({ ownerId })).toMatchObject({ guests: 1, attendingPeople: 3 })
+  })
+
   it('a guest who answered cannot be deleted; archived guests leave the counts', async () => {
     const { ownerId, slug } = await liveInvitation('rsvp-hapus@example.com')
     const answered = await addGuest(ownerId, 5)
@@ -253,13 +280,11 @@ describe('rate limit (ADR: rate-limit public RSVP)', () => {
     expect(limiters.guest.limit).not.toHaveBeenCalled()
   })
 
-  it('the configured guest binding allows 10 answers a minute per key', async () => {
+  it('both bindings are configured (a first request is allowed)', async () => {
+    // Only wiring: counting windows are Cloudflare's (and Miniflare's) business, and they follow
+    // the clock minute, so a counting test here could not be deterministic.
     const key = `rsvp:uji-binding:${crypto.randomUUID()}`
-    const results: boolean[] = []
-    for (let attempt = 0; attempt < 11; attempt++) {
-      results.push((await env.RSVP_GUEST_LIMITER.limit({ key })).success)
-    }
-    expect(results.slice(0, 10).every(Boolean)).toBe(true)
-    expect(results[10]).toBe(false)
+    expect(await env.RSVP_GUEST_LIMITER.limit({ key })).toMatchObject({ success: true })
+    expect(await env.RSVP_INVITATION_LIMITER.limit({ key })).toMatchObject({ success: true })
   })
 })

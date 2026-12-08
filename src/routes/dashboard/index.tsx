@@ -24,8 +24,10 @@ function DashboardHome() {
       <PageHeader title="Ringkasan" description={`Selamat datang, ${user.name}.`} />
       {result.ok ? (
         <div className="space-y-4">
-          {guestSummary ? <RsvpSummaryCards summary={guestSummary} /> : null}
           <InvitationOverview state={result} now={now} />
+          {guestSummary && guestSummary.guests > 0 ? (
+            <RsvpSummaryCards summary={guestSummary} />
+          ) : null}
         </div>
       ) : (
         <EmptyState

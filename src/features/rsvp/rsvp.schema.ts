@@ -32,6 +32,16 @@ export type RsvpAnswer = { attending: boolean; attendees: number }
 
 export type RsvpErrorCode = 'unavailable' | 'rate_limited' | 'too_many_attendees'
 
+/** "1.000" */
+export function formatCount(value: number) {
+  return value.toLocaleString('id-ID')
+}
+
+/** "4 orang" */
+export function formatPeople(count: number) {
+  return `${formatCount(count)} orang`
+}
+
 export const RSVP_STATUSES = ['pending', 'attending', 'declined'] as const
 export const rsvpStatusSchema = z.enum(RSVP_STATUSES)
 export type RsvpStatus = z.infer<typeof rsvpStatusSchema>

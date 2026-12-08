@@ -20,6 +20,7 @@ import { useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { CUSTOMER_INVITATION_STATE } from '@/features/invitations/components/invitation-state-labels'
 import {
+  formatPeople,
   RSVP_STATUS_LABELS,
   RSVP_STATUSES,
   type RsvpAnswer,
@@ -281,7 +282,7 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
           <EmptyState
             icon={Users}
             title="Tidak ada tamu yang cocok"
-            description="Ubah kata kunci atau pilih grup lain."
+            description="Ubah kata kunci atau filter lainnya."
             action={
               <Button
                 type="button"
@@ -563,8 +564,9 @@ function GuestItem({
 function RsvpBadge({ answer }: { answer: RsvpAnswer | null }) {
   const status = rsvpStatus(answer)
   const label = RSVP_STATUS_LABELS[status]
+  // Quiet colours: the row's actions keep the accent; "Belum menjawab" stands out by its outline.
   if (status === 'attending' && answer) {
-    return <Badge>{`${label} · ${answer.attendees.toLocaleString('id-ID')} orang`}</Badge>
+    return <Badge variant="secondary">{`${label} · ${formatPeople(answer.attendees)}`}</Badge>
   }
-  return <Badge variant={status === 'declined' ? 'secondary' : 'outline'}>{label}</Badge>
+  return <Badge variant={status === 'declined' ? 'muted' : 'outline'}>{label}</Badge>
 }

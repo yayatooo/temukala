@@ -1,11 +1,10 @@
 import { CircleCheck, CircleHelp, CircleX, Users } from 'lucide-react'
 import { StatCard } from '@/shared/components/stat-card'
-import { RSVP_STATUS_LABELS, type RsvpSummary } from '../rsvp.schema'
-import { formatCount, formatPeople } from './rsvp-labels'
+import { formatCount, RSVP_STATUS_LABELS, type RsvpSummary } from '../rsvp.schema'
 
 /**
  * Registered guests and confirmed people, counted separately (PRD §9). Used on the guest page
- * and the dashboard.
+ * and the dashboard, only once there are guests.
  */
 export function RsvpSummaryCards({ summary }: { summary: RsvpSummary }) {
   return (
@@ -13,8 +12,8 @@ export function RsvpSummaryCards({ summary }: { summary: RsvpSummary }) {
       <StatCard label="Tamu terdaftar" value={formatCount(summary.guests)} icon={Users} />
       <StatCard
         label={RSVP_STATUS_LABELS.attending}
-        value={formatPeople(summary.attendingPeople)}
-        description={`dari ${formatCount(summary.attending)} tamu`}
+        value={formatCount(summary.attendingPeople)}
+        description={`orang · dari ${formatCount(summary.attending)} tamu`}
         icon={CircleCheck}
       />
       <StatCard

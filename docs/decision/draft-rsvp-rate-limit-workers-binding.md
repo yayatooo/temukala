@@ -14,8 +14,9 @@ Guests answer the RSVP without an account, on their personal link (ADR 0015: the
 
 - Use the **Cloudflare Workers Rate Limiting binding** (`ratelimits` in `wrangler.jsonc`), checked in the server function before any database work.
 - Two limits, keyed by the invitation and the guest, **not by IP** (Cloudflare advises against IP keys; guests at one venue or office share an address):
-  - `RSVP_GUEST_LIMITER`: 10 submissions per 60 s per guest key (`<invitation id>:<public id>`).
-  - `RSVP_INVITATION_LIMITER`: 120 submissions per 60 s per invitation (also counts wrong keys).
+  - `RSVP_GUEST_LIMITER`: 10 submissions per 60 s per guest link (`rsvp:<wedding slug>:<public id>`).
+  - `RSVP_INVITATION_LIMITER`: 600 submissions per 60 s per invitation (`rsvp:<wedding slug>`; also counts wrong and malformed keys).
+  - Keys use the slug, not the invitation id, so the check runs before any database read.
 - A refused request gets a plain "coba lagi sebentar lagi" answer; nothing is written.
 - Counting is not stored anywhere; the answer itself is an upsert on `guest_id`, so a retry that does get through never duplicates (AC-07).
 
@@ -28,6 +29,7 @@ Guests answer the RSVP without an account, on their personal link (ADR 0015: the
 ## Consequences
 
 - Limits are approximate and per Cloudflare location (eventually consistent): a burst may pass a few requests over the limit. Accepted: the goal is to stop floods, not to meter.
+- **Residual risk:** the wedding slug is public, so someone sending more than ~10 requests per second with junk keys can exhaust one invitation's limit and delay its real guests for that minute. The invitation limit is set high (600/min) to make this costly; random keys and slugs each start a fresh guest bucket and still cost a D1 read. Revisit in P13 (e.g. Cloudflare WAF rules) if it is ever observed.
 - `wrangler.jsonc` gains two bindings (hotspot, dedicated commit); tests and local dev use Miniflare's implementation.
 - **Risk to verify at deploy (P13):** the docs do not state plan availability explicitly. If the binding is not available on the Free plan, fall back to a D1 counter behind the same check function.
 - `namespace_id` values must stay unique in the Cloudflare account; M10 adds its own bindings.

@@ -65,6 +65,8 @@ export type GuestErrorCode =
   | 'not_archived'
   /** The guest answered the RSVP: deleting would lose that history (CUS-05). */
   | 'has_rsvp'
+  /** The new "Jumlah orang maksimal" is below the people the guest already confirmed. */
+  | 'below_rsvp'
 
 export const guestIdSchema = z.object({ guestId: z.string().min(1).max(100) })
 

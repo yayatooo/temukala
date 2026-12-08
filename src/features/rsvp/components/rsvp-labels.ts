@@ -7,12 +7,3 @@ export const RSVP_ERRORS: Record<RsvpErrorCode, string> = {
 }
 
 export const RSVP_UNEXPECTED_ERROR = 'Konfirmasi belum terkirim. Periksa koneksi, lalu coba lagi.'
-
-const number = (value: number) => value.toLocaleString('id-ID')
-
-/** "4 orang" */
-export function formatPeople(count: number) {
-  return `${number(count)} orang`
-}
-
-export { number as formatCount }

@@ -3,7 +3,7 @@ import { useRouter } from '@tanstack/react-router'
 import { Loader2 } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { RSVP_LIMITS } from '@/features/rsvp/rsvp.schema'
+import { formatPeople, RSVP_LIMITS } from '@/features/rsvp/rsvp.schema'
 import { FormField } from '@/shared/components/form-field'
 import { focusFirstInvalidField } from '@/shared/lib/focus-first-invalid-field'
 import { Button } from '@/shared/ui/button'
@@ -179,7 +179,7 @@ function GuestForm({
                 {Array.from({ length: RSVP_LIMITS.maxAttendees }, (_, index) => index + 1).map(
                   (count) => (
                     <option key={count} value={count}>
-                      {count} orang
+                      {formatPeople(count)}
                     </option>
                   ),
                 )}

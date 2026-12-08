@@ -26,10 +26,7 @@ function GuestsPage() {
         description="Daftar tamu dan tautan personalnya. Bagikan lewat WhatsApp, atau lewat menu ⋯ untuk Instagram dan aplikasi lain."
       />
       {result.ok ? (
-        <div className="space-y-6">
-          <RsvpSummaryCards summary={summarizeRsvp(result.guests)} />
-          <GuestList data={result} search={search} />
-        </div>
+        <GuestsWithSummary data={result} search={search} />
       ) : (
         <EmptyState
           icon={MailOpen}
@@ -37,6 +34,23 @@ function GuestsPage() {
           description="Tamu bisa ditambahkan setelah admin Temukala menyiapkan undangan Anda."
         />
       )}
+    </div>
+  )
+}
+
+function GuestsWithSummary({
+  data,
+  search,
+}: {
+  data: Extract<ReturnType<typeof Route.useLoaderData>, { ok: true }>
+  search: ReturnType<typeof Route.useSearch>
+}) {
+  const summary = summarizeRsvp(data.guests)
+  return (
+    <div className="space-y-6">
+      {/* No row of zeros above the empty state. */}
+      {summary.guests > 0 ? <RsvpSummaryCards summary={summary} /> : null}
+      <GuestList data={data} search={search} />
     </div>
   )
 }
