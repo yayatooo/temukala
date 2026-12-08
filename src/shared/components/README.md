@@ -16,4 +16,3 @@ Search here before building a new one. Primitives come from `src/shared/ui` (sha
 | `SearchForm` | One-field search landmark (submit on Enter); lists keep the query in the URL (`?q=`) |
 
 A feature-only component lives in `src/features/<x>/components/` and moves here only when a second feature needs it.
-While it exists, `/` renders a review page with every component (`src/routes/-review/p1-review.tsx`); AppShell is previewed full-page at `/review/app-shell/ringkasan`.

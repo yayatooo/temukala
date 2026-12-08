@@ -1,48 +1,48 @@
 {
   "cover": {
-    "url": "/review/theme/cover.svg",
+    "url": "/demo/cover.svg",
     "width": 800,
     "height": 1000,
     "alt": "Foto sampul"
   },
   "partner-1": {
-    "url": "/review/theme/partner-1.svg",
+    "url": "/demo/partner-1.svg",
     "width": 800,
     "height": 1000,
     "alt": "Foto Anindya"
   },
   "partner-2": {
-    "url": "/review/theme/partner-2.svg",
+    "url": "/demo/partner-2.svg",
     "width": 800,
     "height": 1000,
     "alt": "Foto Aditya"
   },
   "gallery-1": {
-    "url": "/review/theme/gallery-1.svg",
+    "url": "/demo/gallery-1.svg",
     "width": 1200,
     "height": 800,
     "alt": "Foto galeri 1"
   },
   "gallery-2": {
-    "url": "/review/theme/gallery-2.svg",
+    "url": "/demo/gallery-2.svg",
     "width": 800,
     "height": 1000,
     "alt": "Foto galeri 2"
   },
   "gallery-3": {
-    "url": "/review/theme/gallery-3.svg",
+    "url": "/demo/gallery-3.svg",
     "width": 800,
     "height": 1000,
     "alt": "Foto galeri 3"
   },
   "gallery-4": {
-    "url": "/review/theme/gallery-4.svg",
+    "url": "/demo/gallery-4.svg",
     "width": 1200,
     "height": 800,
     "alt": "Foto galeri 4"
   },
   "music": {
-    "url": "/review/theme/tone.wav",
+    "url": "/demo/tone.wav",
     "width": 0,
     "height": 0,
     "alt": "Musik contoh"
