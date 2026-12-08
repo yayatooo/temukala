@@ -21,7 +21,7 @@ Status: ⬜ Not started · 🔵 In progress · 🟡 In review · ✅ Done
 | 09a | [M8a Pesan share kustom & Instagram](09a-M8a-share-message.md) | ✅ |
 | 10 | [M9 RSVP](10-M9-rsvp.md) | ✅ |
 | 11 | [M10 Wishes](11-M10-wishes.md) | ✅ |
-| 11a | [UX polish admin + customer](11a-ux-customer-polish.md) | 🟡 |
+| 11a | [UX polish admin + customer](11a-ux-customer-polish.md) | ✅ |
 | 12 | [M11 Theme #2](12-M11-theme-2.md) | ⬜ |
 | 13 | [M12 Landing + theme catalog](13-M12-landing-theme-catalog.md) | ⬜ |
 | 14 | [P13 Hardening & launch](14-P13-hardening-launch.md) | ⬜ |

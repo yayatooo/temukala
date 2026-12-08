@@ -1,6 +1,6 @@
 # 11a · UX polish (admin + customer)
 
-- **Status:** 🟡 Implemented, in review · branch `feat/ux-customer-polish`
+- **Status:** ✅ Done · merged to `main`
 - **Lane:** A · **Depends on:** M10 · Requested by Yato (2026-12-08) before M11
 - **Scope:** UI/UX only; no backend logic, schema or server-function changes.
 
@@ -20,7 +20,7 @@
 - [x] Login password visibility toggle
 - [x] Editor side column (sticky) with countdown / RSVP / music; compact settings panels
 - [x] Dashboard: latest-guests table, summary without "Belum menjawab"
-- [ ] Milestone: Yato UAT on phone + desktop
+- [x] Milestone: Yato UAT on phone + desktop
 
 ## Log
 | Date | Note | Commit |
@@ -29,3 +29,4 @@
 | 2026-12-08 | Implemented the five requests | 076441b, e107e8e, cf9f1d0, d94c06d |
 | 2026-12-08 | Code review of the first four commits approved (optional notes applied); UI audit fixes: phone-friendly dashboard table, Back/leave guard on the activation link, side column from xl with on/off sections first, phone order settings → content → extras, theme select, dependent toggles hidden while off, password toggle inside the field | e9ae0b7 |
 | 2026-12-08 | Re-review of e9ae0b7 asked for one fix (closing the dialog could prompt twice and lose the link); fixed with phone reading order, theme select and Ucapan card follow-ups; re-review approved | 1eca461 |
+| 2026-12-08 | Yato UAT passed; strict gate green; merged to `main` (no ADR) | merge commit |
