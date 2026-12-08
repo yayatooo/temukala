@@ -27,22 +27,28 @@ export class WishError extends Error {
 }
 
 /**
- * Flood protection before any database work (ADR: rate-limit public wishes by sender). The
- * sender is the link key on a personal link and the IP on the general link; the IP is only a
- * counting key and is never stored.
+ * Flood protection before any database work (ADR: rate-limit public wishes by sender), from
+ * the narrowest key to the widest, so a refused sender never uses up the invitation's budget:
+ * 1. per IP (generous; every request, so made-up link keys cannot dodge it),
+ * 2. per sender (the link key on a personal link, the IP on the general link),
+ * 3. per invitation.
+ * The IP is only a counting key and is never stored.
  */
 export async function checkWishRateLimit(input: {
   slug: string
   guestKey: string | undefined
   ip: string | null
-  limiters: { sender: RateLimiter; invitation: RateLimiter }
+  limiters: { ip: RateLimiter; sender: RateLimiter; invitation: RateLimiter }
 }) {
-  const invitationOk = await input.limiters.invitation.limit({ key: `wish:${input.slug}` })
-  if (!invitationOk.success) throw new WishError('rate_limited')
+  const ipKey = `ip:${input.ip ?? 'unknown'}`
+  const ipOk = await input.limiters.ip.limit({ key: `wish:${input.slug}:${ipKey}` })
+  if (!ipOk.success) throw new WishError('rate_limited')
   const publicId = input.guestKey ? parseGuestKey(input.guestKey) : null
-  const sender = publicId ? publicId : `ip:${input.ip ?? 'unknown'}`
+  const sender = publicId ?? ipKey
   const senderOk = await input.limiters.sender.limit({ key: `wish:${input.slug}:${sender}` })
   if (!senderOk.success) throw new WishError('rate_limited')
+  const invitationOk = await input.limiters.invitation.limit({ key: `wish:${input.slug}` })
+  if (!invitationOk.success) throw new WishError('rate_limited')
 }
 
 /** The invitation, if it is available and its published content shows wishes. */
@@ -81,8 +87,12 @@ export async function submitWish(input: {
   guestKey: string | undefined
   name: string | undefined
   message: string
+  /** The hidden honeypot field; people leave it empty. */
+  honeypot?: string
   now: Date
-}): Promise<PublicWish> {
+}): Promise<PublicWish | null> {
+  // A filled honeypot is a bot: answer like a success (null) so it learns nothing; store nothing.
+  if (input.honeypot) return null
   const found = await findWishInvitation(input.slug, input.now)
   if (!found) throw new WishError('unavailable')
   const message = wishMessageSchema.parse(input.message)
@@ -174,6 +184,21 @@ export async function listPublicWishes(input: {
     wishes: rows.slice(0, WISH_LIMITS.pageSize),
     hasMore: rows.length > WISH_LIMITS.pageSize,
   }
+}
+
+/** Visible and hidden wishes of the customer's invitation, for the dashboard. */
+export async function countOwnWishes(input: { ownerId: string }) {
+  const invitationId = await getOwnInvitationId(input.ownerId)
+  const [row] = await getDb()
+    .select({
+      total: count(),
+      hidden: count(wish.hiddenAt),
+    })
+    .from(wish)
+    .where(eq(wish.invitationId, invitationId))
+  const total = row?.total ?? 0
+  const hidden = row?.hidden ?? 0
+  return { visible: total - hidden, hidden }
 }
 
 /** The guest's own wish, to prefill the form on their personal page. */

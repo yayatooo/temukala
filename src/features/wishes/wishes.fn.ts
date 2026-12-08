@@ -7,6 +7,7 @@ import { env } from '@/server/env'
 import { listWishesSchema, setWishHiddenSchema, submitWishSchema } from './wishes.schema'
 import {
   checkWishRateLimit,
+  countOwnWishes,
   listOwnWishes,
   listPublicWishes,
   setWishHidden,
@@ -38,16 +39,19 @@ export const submitWishFn = createServerFn({ method: 'POST' })
         guestKey: data.guestKey,
         // Only a counting key for the general link; never stored or logged.
         ip: headers.get('cf-connecting-ip'),
-        limiters: { sender: env.WISH_SENDER_LIMITER, invitation: env.WISH_INVITATION_LIMITER },
+        limiters: {
+          ip: env.WISH_IP_LIMITER,
+          sender: env.WISH_SENDER_LIMITER,
+          invitation: env.WISH_INVITATION_LIMITER,
+        },
       })
-      // Honeypot filled: a bot. Answer like a success so it learns nothing; store nothing.
-      if (data.website) return { wish: null }
       return {
         wish: await submitWish({
           slug: data.slug,
           guestKey: data.guestKey,
           name: data.name,
           message: data.message,
+          honeypot: data.website,
           now: new Date(),
         }),
       }
@@ -59,6 +63,12 @@ export const listWishesFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) =>
     runAction(() => listPublicWishes({ slug: data.slug, before: data.before, now: new Date() })),
   )
+
+/** Visible / hidden counts for the dashboard. */
+export const countOwnWishesFn = createServerFn({ method: 'GET' }).handler(async () => {
+  const customer = await requireCustomer(getRequestHeaders())
+  return runAction(async () => ({ counts: await countOwnWishes({ ownerId: customer.id }) }))
+})
 
 export const listOwnWishesFn = createServerFn({ method: 'GET' }).handler(async () => {
   const customer = await requireCustomer(getRequestHeaders())

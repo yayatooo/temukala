@@ -7,7 +7,7 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { type listOwnWishesFn, setWishHiddenFn } from '../wishes.fn'
 import type { WishListSearch } from '../wishes.schema'
-import { WISH_ERRORS, WISH_UNEXPECTED_ERROR } from './wish-labels'
+import { WISH_ERRORS, WISH_TOGGLE_ERROR } from './wish-labels'
 
 export type OwnWishesData = Extract<Awaited<ReturnType<typeof listOwnWishesFn>>, { ok: true }>
 type OwnWish = OwnWishesData['wishes'][number]
@@ -97,7 +97,7 @@ function WishItem({ wish, onMoved }: { wish: OwnWish; onMoved: () => void }) {
       toast.success(isHidden ? 'Ucapan ditampilkan lagi.' : 'Ucapan disembunyikan dari tamu.')
       onMoved()
     } catch {
-      toast.error(WISH_UNEXPECTED_ERROR)
+      toast.error(WISH_TOGGLE_ERROR)
       setPending(false)
     }
   }
@@ -106,7 +106,7 @@ function WishItem({ wish, onMoved }: { wish: OwnWish; onMoved: () => void }) {
     <li className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start">
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="font-medium break-words">{wish.name}</p>
+          <p className="min-w-0 font-medium wrap-anywhere">{wish.name}</p>
           <Badge variant="muted">{wish.fromPersonalLink ? 'Tautan personal' : 'Tautan umum'}</Badge>
         </div>
         <p className="text-sm break-words whitespace-pre-line text-pretty">{wish.message}</p>

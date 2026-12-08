@@ -216,7 +216,7 @@ export async function seedDevInvitations(now = new Date()) {
     ['Akun Promo', 'Dapatkan diskon besar di toko kami!'],
   ] as const) {
     const created = await submitWish({ slug: live.slug, guestKey: undefined, name, message, now })
-    if (name === 'Akun Promo') {
+    if (name === 'Akun Promo' && created) {
       await setWishHidden({ ownerId: liveOwner.id, wishId: created.id, hidden: true, now })
     }
   }

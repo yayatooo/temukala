@@ -16,6 +16,7 @@ import sample from '@/themes/fixtures/sample-invitation.json'
 import { WISH_LIMITS } from './wishes.schema'
 import {
   checkWishRateLimit,
+  countOwnWishes,
   getGuestWish,
   listOwnWishes,
   listPublicWishes,
@@ -48,8 +49,12 @@ async function addGuest(ownerId: string, name = 'Budi Santoso') {
   return { ...created, guestKey: buildGuestKey(created.name, created.publicId) }
 }
 
-const general = (slug: string, name: string, message: string, now = NOW) =>
-  submitWish({ slug, guestKey: undefined, name, message, now })
+/** A general-link wish that must be stored (no honeypot here). */
+async function general(slug: string, name: string, message: string, now = NOW) {
+  const stored = await submitWish({ slug, guestKey: undefined, name, message, now })
+  if (!stored) throw new Error('expected a stored wish')
+  return stored
+}
 
 const publicNames = async (slug: string) =>
   (await listPublicWishes({ slug, now: NOW })).wishes.map((row) => row.name)
@@ -83,6 +88,7 @@ describe('personal link', () => {
       submitWish({ slug, guestKey: guest.guestKey, name: 'Nama Palsu', message, now })
 
     await send('Selamat!', NOW)
+    expect(await publicNames(slug)).toEqual(['Budi Santoso'])
     await send('Selamat menempuh hidup baru!', LATER)
 
     const rows = await getDb().select().from(wish).where(eq(wish.guestId, guest.id))
@@ -106,6 +112,7 @@ describe('personal link', () => {
       message: 'Promo!',
       now: NOW,
     })
+    if (!saved) throw new Error('expected a stored wish')
     await setWishHidden({ ownerId, wishId: saved.id, hidden: true, now: NOW })
     await submitWish({
       slug,
@@ -145,6 +152,23 @@ describe('personal link', () => {
   })
 })
 
+describe('honeypot', () => {
+  it('a filled honeypot looks like a success and stores nothing', async () => {
+    const { ownerId, slug } = await liveInvitation('ucapan-honeypot@example.com')
+    expect(
+      await submitWish({
+        slug,
+        guestKey: undefined,
+        name: 'Bot',
+        message: 'Beli sekarang!',
+        honeypot: 'https://spam.example',
+        now: NOW,
+      }),
+    ).toBeNull()
+    expect((await listOwnWishes({ ownerId })).wishes).toEqual([])
+  })
+})
+
 describe('visibility', () => {
   it('hidden wishes are never public; the customer sees them and can show them again', async () => {
     const { ownerId, slug } = await liveInvitation('ucapan-tampil@example.com')
@@ -153,6 +177,7 @@ describe('visibility', () => {
 
     await setWishHidden({ ownerId, wishId: spam.id, hidden: true, now: NOW })
     expect(await publicNames(slug)).toEqual(['Rina'])
+    expect(await countOwnWishes({ ownerId })).toEqual({ visible: 1, hidden: 1 })
     const own = await listOwnWishes({ ownerId })
     expect(own.wishes.map((row) => [row.name, row.hiddenAt !== null])).toEqual([
       ['Promo', true],
@@ -239,8 +264,8 @@ describe('rate limit (ADR: wishes by sender)', () => {
   const allow = (): RateLimiter => ({ limit: vi.fn(async () => ({ success: true })) })
   const refuse = (): RateLimiter => ({ limit: vi.fn(async () => ({ success: false })) })
 
-  it('personal links count per link key; the general link per IP', async () => {
-    const personal = { invitation: allow(), sender: allow() }
+  it('personal links count per link key; the general link per IP; every request per IP', async () => {
+    const personal = { ip: allow(), invitation: allow(), sender: allow() }
     await checkWishRateLimit({
       slug: 'anin-adit',
       guestKey: 'budi-k7fq2xp9m3',
@@ -249,8 +274,9 @@ describe('rate limit (ADR: wishes by sender)', () => {
     })
     expect(personal.invitation.limit).toHaveBeenCalledWith({ key: 'wish:anin-adit' })
     expect(personal.sender.limit).toHaveBeenCalledWith({ key: 'wish:anin-adit:k7fq2xp9m3' })
+    expect(personal.ip.limit).toHaveBeenCalledWith({ key: 'wish:anin-adit:ip:203.0.113.7' })
 
-    const anonymous = { invitation: allow(), sender: allow() }
+    const anonymous = { ip: allow(), invitation: allow(), sender: allow() }
     await checkWishRateLimit({
       slug: 'anin-adit',
       guestKey: undefined,
@@ -260,14 +286,33 @@ describe('rate limit (ADR: wishes by sender)', () => {
     expect(anonymous.sender.limit).toHaveBeenCalledWith({ key: 'wish:anin-adit:ip:203.0.113.7' })
   })
 
-  it('refuses when either limit is reached', async () => {
+  it('refuses when any limit is reached', async () => {
     for (const limiters of [
-      { invitation: refuse(), sender: allow() },
-      { invitation: allow(), sender: refuse() },
+      { ip: refuse(), invitation: allow(), sender: allow() },
+      { ip: allow(), invitation: allow(), sender: refuse() },
+      { ip: allow(), invitation: refuse(), sender: allow() },
     ]) {
       await expect(
         checkWishRateLimit({ slug: 'anin-adit', guestKey: undefined, ip: null, limiters }),
       ).rejects.toMatchObject({ code: 'rate_limited' })
+    }
+  })
+
+  it("a refused IP or sender never uses up the invitation's budget", async () => {
+    for (const limiters of [
+      { ip: refuse(), invitation: allow(), sender: allow() },
+      { ip: allow(), invitation: allow(), sender: refuse() },
+    ]) {
+      await expect(
+        checkWishRateLimit({
+          slug: 'anin-adit',
+          // A made-up but well-formed key: still counted under the IP first.
+          guestKey: 'x-k7fq2xp9m3',
+          ip: '203.0.113.7',
+          limiters,
+        }),
+      ).rejects.toMatchObject({ code: 'rate_limited' })
+      expect(limiters.invitation.limit).not.toHaveBeenCalled()
     }
   })
 })

@@ -7,6 +7,11 @@ import { listWishesFn, submitWishFn } from '../wishes.fn'
 import { type PublicWish, WISH_LIMITS } from '../wishes.schema'
 import { WISH_ERRORS, WISH_UNEXPECTED_ERROR } from './wish-labels'
 
+const LOAD_ERROR = 'Ucapan belum termuat. Periksa koneksi, lalu coba lagi.'
+
+/** Moves focus to an element when it appears. */
+const focusOnMount = (node: HTMLElement | null) => node?.focus()
+
 // Rendered inside a public theme (slots.wishes), so it uses the theme's --theme-* colours.
 const fieldClass =
   'w-full rounded-2xl bg-(--theme-surface) px-4 text-base ring-1 ring-(--theme-muted) outline-none focus-visible:ring-2 focus-visible:ring-(--theme-fg)'
@@ -35,6 +40,8 @@ export function WishesSection({ slug, guest, initial }: WishesSectionProps) {
   const [more, setMore] = useState<{ wishes: PublicWish[]; hasMore: boolean } | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  /** The first wish a "Tampilkan lebih banyak" added: focus moves there (the button may go). */
+  const [firstNewId, setFirstNewId] = useState<string | null>(null)
   const shown = [...initial.wishes, ...(more?.wishes ?? [])]
   const hasMore = more ? more.hasMore : initial.hasMore
 
@@ -48,12 +55,13 @@ export function WishesSection({ slug, guest, initial }: WishesSectionProps) {
         data: { slug, before: { createdAt: last.createdAt.getTime(), id: last.id } },
       })
       if (!result.ok) {
-        setLoadError(WISH_ERRORS[result.code])
+        setLoadError(LOAD_ERROR)
         return
       }
+      setFirstNewId(result.wishes[0]?.id ?? null)
       setMore({ wishes: [...(more?.wishes ?? []), ...result.wishes], hasMore: result.hasMore })
     } catch {
-      setLoadError('Ucapan belum termuat. Periksa koneksi, lalu coba lagi.')
+      setLoadError(LOAD_ERROR)
     } finally {
       setLoadingMore(false)
     }
@@ -62,14 +70,23 @@ export function WishesSection({ slug, guest, initial }: WishesSectionProps) {
   return (
     <div className="mx-auto max-w-md space-y-8 text-left">
       {/* After sending, the list is reloaded from the start (more pages are dropped). */}
-      <WishForm slug={slug} guest={guest} onSent={() => setMore(null)} />
+      <WishForm
+        slug={slug}
+        guest={guest}
+        onSent={() => {
+          setMore(null)
+          setFirstNewId(null)
+        }}
+      />
 
       {shown.length > 0 ? (
         <ul className="space-y-3" aria-label="Ucapan dari tamu">
           {shown.map((wish) => (
             <li
               key={wish.id}
-              className="space-y-1 rounded-2xl bg-(--theme-surface) p-4 ring-1 ring-(--theme-line)"
+              ref={wish.id === firstNewId ? focusOnMount : undefined}
+              tabIndex={wish.id === firstNewId ? -1 : undefined}
+              className="space-y-1 rounded-2xl bg-(--theme-surface) p-4 ring-1 ring-(--theme-line) outline-none focus-visible:ring-2 focus-visible:ring-(--theme-fg)"
             >
               <p className="font-medium break-words">{wish.name}</p>
               <p className="break-words whitespace-pre-line text-pretty">{wish.message}</p>
@@ -120,19 +137,25 @@ function WishForm({
   const errorId = useId()
   const [formError, setFormError] = useState<string | null>(null)
   const [sent, setSent] = useState<string | null>(null)
+  const [invalidField, setInvalidField] = useState<'name' | 'message' | null>(null)
   const editing = Boolean(guest?.message)
+  const describedBy = (field: 'name' | 'message', extra?: string) =>
+    [extra, invalidField === field ? errorId : undefined].filter(Boolean).join(' ') || undefined
 
   const form = useForm({
     defaultValues: { name: '', message: guest?.message ?? '', website: '' },
     onSubmit: async ({ value, formApi }) => {
       setFormError(null)
       setSent(null)
+      setInvalidField(null)
       if (!guest && !value.name.trim()) {
+        setInvalidField('name')
         setFormError('Isi nama Anda terlebih dahulu.')
         document.getElementById(nameId)?.focus()
         return
       }
       if (!value.message.trim()) {
+        setInvalidField('message')
         setFormError('Tulis ucapan terlebih dahulu.')
         document.getElementById(messageId)?.focus()
         return
@@ -174,10 +197,15 @@ function WishForm({
       }}
     >
       {guest ? (
-        <p className="text-center text-(--theme-muted)">
-          Mengirim sebagai{' '}
-          <span className="font-medium text-(--theme-fg)">{guest.displayName}</span>
-        </p>
+        <div className="space-y-1 text-center text-(--theme-muted)">
+          <p className="break-words">
+            Mengirim sebagai{' '}
+            <span className="font-medium text-(--theme-fg)">{guest.displayName}</span>
+          </p>
+          {editing ? (
+            <p className="text-sm">Ucapan Anda sudah terkirim. Anda bisa mengubahnya di bawah.</p>
+          ) : null}
+        </div>
       ) : (
         <form.Field name="name">
           {(field) => (
@@ -190,8 +218,13 @@ function WishForm({
                 className={cn(fieldClass, 'h-12')}
                 autoComplete="name"
                 maxLength={WISH_LIMITS.nameMax}
+                aria-invalid={invalidField === 'name' || undefined}
+                aria-describedby={describedBy('name')}
                 value={field.state.value}
-                onChange={(event) => field.handleChange(event.target.value)}
+                onChange={(event) => {
+                  if (invalidField === 'name') setInvalidField(null)
+                  field.handleChange(event.target.value)
+                }}
               />
             </div>
           )}
@@ -202,20 +235,26 @@ function WishForm({
         {(field) => (
           <div className="space-y-2">
             <label htmlFor={messageId} className="block text-sm font-medium">
-              Ucapan &amp; doa
+              Tulis ucapan Anda
             </label>
             <textarea
               id={messageId}
               rows={4}
               className={cn(fieldClass, 'min-h-28 py-3')}
               maxLength={WISH_LIMITS.messageMax}
-              aria-describedby={[`${messageId}-count`, formError ? errorId : '']
-                .filter(Boolean)
-                .join(' ')}
+              aria-invalid={invalidField === 'message' || undefined}
+              aria-describedby={describedBy('message', `${messageId}-count`)}
               value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
+              onChange={(event) => {
+                if (invalidField === 'message') setInvalidField(null)
+                setSent(null)
+                field.handleChange(event.target.value)
+              }}
             />
-            <p id={`${messageId}-count`} className="text-right text-xs text-(--theme-muted)">
+            <p
+              id={`${messageId}-count`}
+              className="text-right text-xs text-(--theme-muted) tabular-nums"
+            >
               {field.state.value.length.toLocaleString('id-ID')} /{' '}
               {WISH_LIMITS.messageMax.toLocaleString('id-ID')}
             </p>
@@ -226,12 +265,15 @@ function WishForm({
       {/* Honeypot: hidden from people and assistive tech; bots tend to fill every field. */}
       <form.Field name="website">
         {(field) => (
-          <div aria-hidden="true" className="absolute -left-[9999px] size-px overflow-hidden">
+          // inert: out of the focus order (also iOS field navigation) and of assistive tech.
+          <div inert aria-hidden="true" className="absolute -left-[9999px] size-px overflow-hidden">
             <label>
               Kosongkan kolom ini
               <input
                 tabIndex={-1}
                 autoComplete="off"
+                data-1p-ignore
+                data-lpignore="true"
                 value={field.state.value}
                 onChange={(event) => field.handleChange(event.target.value)}
               />

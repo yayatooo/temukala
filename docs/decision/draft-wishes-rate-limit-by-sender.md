@@ -12,11 +12,14 @@ Wishes (M10) can be sent from the general link, where the sender has no account 
 
 ## Decision
 
-- Same mechanism as ADR 0016 (Workers Rate Limiting binding, checked before any database work), with two new bindings:
-  - `WISH_SENDER_LIMITER`: 5 wishes per 60 s per sender. The sender is the link key on a personal link (`wish:<slug>:<public id>`) and the client IP on the general link (`wish:<slug>:ip:<CF-Connecting-IP>`).
-  - `WISH_INVITATION_LIMITER`: 120 wishes per 60 s per invitation (`wish:<slug>`).
+- Same mechanism as ADR 0016 (Workers Rate Limiting binding, checked before any database work), with three new bindings, checked from the narrowest key to the widest so a refused sender never uses up the invitation's budget:
+  1. `WISH_IP_LIMITER`: 30 per 60 s per IP and invitation (`wish:<slug>:ip:<CF-Connecting-IP>`), on every request. Made-up link keys cannot dodge it; generous because guests at one venue share an IP.
+  2. `WISH_SENDER_LIMITER`: 5 per 60 s per sender: the link key on a personal link (`wish:<slug>:<public id>`), the IP on the general link (same key as above).
+  3. `WISH_INVITATION_LIMITER`: 600 per 60 s per invitation (`wish:<slug>`), high for the same reason as ADR 0016 (the slug is public).
+- One IP can therefore send at most 30 requests a minute to an invitation, far below its 600 budget: blocking a wedding's wishes needs many addresses.
 - The IP is used only as a rate-limit key: it is never stored, logged, or shown.
 - Further protection: a honeypot field (a filled honeypot is answered like a success and nothing is stored), length limits, and at most 1,000 wishes per invitation. The customer can hide any wish.
+- `wrangler.jsonc` gains three bindings in dedicated commits.
 
 ## Alternatives Considered
 
@@ -26,6 +29,6 @@ Wishes (M10) can be sent from the general link, where the sender has no account 
 
 ## Consequences
 
-- Guests sharing one IP (venue WiFi) share 5 wishes a minute; generous enough for a wedding, and personal links are not affected.
+- Guests sharing one IP (venue WiFi) share 5 general-link wishes and 30 requests in total a minute; generous enough for a wedding.
 - Without the `CF-Connecting-IP` header (local development) all general-link senders share one bucket.
-- `wrangler.jsonc` gains two bindings (dedicated commit). The plan-availability risk recorded in ADR 0016 applies here too.
+- The plan-availability risk recorded in ADR 0016 applies here too.
