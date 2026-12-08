@@ -1,6 +1,6 @@
 # 10 · M9 — RSVP
 
-- **Status:** 🟡 Implemented, in review · branch `feat/m9-rsvp`
+- **Status:** ✅ Done · merged to `main`
 - **Lane:** A · **Depends on:** M8, M8a
 - **Decided before start:** rate-limit mechanism (ADR draft `docs/decision/draft-rsvp-rate-limit-workers-binding.md`)
 
@@ -24,7 +24,7 @@ Proposed details (reported to Yato): answers accepted while the invitation is av
 - [x] Public submit (eligibility → rate limit → guest by key → validate → upsert); personal page shows the form and the current answer
 - [x] Guest page/dashboard monitoring; max attendees in the guest form; delete refused with an answer
 - [x] Tests: upsert idempotent / retries never duplicate (AC-07, AC-09), general link and wrong/archived/other-invitation keys cannot answer, attendee limit, unavailable invitation or disabled section refused, counts exclude archived, isolation, rate-limit decisions
-- [ ] Milestone: Yato UAT on phone + desktop
+- [x] Milestone: Yato UAT on phone + desktop
 
 ## Done when
 Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on phone + desktop · merged to `main`. See `docs/phase-plan.md` §1.
@@ -35,3 +35,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 | 2026-12-08 | Decisions recorded; branch created | — |
 | 2026-12-08 | Implemented: migration 0009, rate-limit bindings, public submit + form, guest page/dashboard monitoring, max attendees | dcba52c, 2d0682e, 7617d73 |
 | 2026-12-08 | Code review (one required: non-deterministic binding test) and UI audit (focus, contrast, copy) fixed; invitation limit raised to 600/min, `below_rsvp` rule; mutation checks 17/17 killed; shuffled stress 5/5 | 41e3f23, 73f1990, 00c1a04, b94260b (re-review approved; 00c1a04 alone fails lint, fixed in b94260b) |
+| 2026-12-08 | Yato UAT passed; ADR numbered at merge; strict gate green; merged to `main` | merge commit |
