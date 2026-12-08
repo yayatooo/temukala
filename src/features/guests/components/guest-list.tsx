@@ -2,13 +2,16 @@ import { Link, useNavigate, useRouter } from '@tanstack/react-router'
 import {
   Archive,
   ArchiveRestore,
+  ClipboardCopy,
   Copy,
   Info,
   Link2,
   Loader2,
   MessageCircle,
+  MessageSquareText,
   MoreHorizontal,
   PencilLine,
+  Share2,
   Trash2,
   UserPlus,
   Users,
@@ -37,13 +40,15 @@ import {
   setGuestArchivedFn,
 } from '../guests.fn'
 import { GUEST_LIMITS, type GuestErrorCode, type GuestListSearch } from '../guests.schema'
+import { renderShareMessage } from '../share-message'
 import { GuestFormDialog } from './guest-form-dialog'
 import { GUEST_ERRORS, GUEST_UNEXPECTED_ERROR } from './guest-labels'
-import { guestLink, whatsAppMessage, whatsAppUrl } from './guest-share'
+import { copyText, guestLink, shareElsewhere, whatsAppUrl } from './guest-share'
+import { ShareMessageDialog } from './share-message-dialog'
 
 type GuestListData = Extract<Awaited<ReturnType<typeof listGuestsFn>>, { ok: true }>
 type GuestRow = GuestListData['guests'][number]
-type ShareInfo = Pick<GuestListData, 'invitationUrl' | 'coupleNames'>
+type ShareInfo = Pick<GuestListData, 'invitationUrl' | 'coupleNames' | 'shareMessage'>
 
 /**
  * A dialog opened for one guest. Kept outside the rows (archiving or deleting removes the row),
@@ -76,6 +81,7 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
   const addButtonRef = useRef<HTMLButtonElement>(null)
   const resultsRef = useRef<HTMLElement>(null)
   const [adding, setAdding] = useState(false)
+  const [editingMessage, setEditingMessage] = useState(false)
   const [action, setAction] = useState<GuestAction | null>(null)
   const view = search.view ?? 'active'
   const active = data.guests.filter((guest) => !guest.archivedAt)
@@ -164,8 +170,14 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
             </Link>
           ))}
         </nav>
-        {/* Only one "Tambah tamu" at a time: the empty state shows its own. */}
-        {data.guests.length > 0 ? <div className="ml-auto">{addButton}</div> : null}
+        <div className="ml-auto flex flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={() => setEditingMessage(true)}>
+            <MessageSquareText aria-hidden="true" />
+            Atur pesan
+          </Button>
+          {/* Only one "Tambah tamu" at a time: the empty state shows its own. */}
+          {data.guests.length > 0 ? addButton : null}
+        </div>
       </div>
 
       {data.guests.length > 0 ? (
@@ -262,6 +274,14 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
         )}
       </section>
 
+      <ShareMessageDialog
+        open={editingMessage}
+        onOpenChange={setEditingMessage}
+        message={data.shareMessage}
+        coupleNames={data.coupleNames}
+        sample={active[0] ?? null}
+        invitationUrl={data.invitationUrl}
+      />
       <GuestFormDialog
         open={adding}
         onOpenChange={setAdding}
@@ -342,15 +362,6 @@ function InvitationStateNotice({ state }: { state: GuestListData['state'] }) {
   )
 }
 
-async function copyGuestLink(guest: GuestRow, share: ShareInfo) {
-  try {
-    await navigator.clipboard.writeText(guestLink(share.invitationUrl, guest))
-    toast.success(`Tautan untuk ${guest.name} berhasil disalin.`)
-  } catch {
-    toast.error('Gagal menyalin. Salin tautan secara manual.')
-  }
-}
-
 function GuestItem({
   guest,
   share,
@@ -366,6 +377,12 @@ function GuestItem({
 }) {
   const [restoring, setRestoring] = useState(false)
   const forGuest = <span className="sr-only"> untuk {guest.name}</span>
+  const link = guestLink(share.invitationUrl, guest)
+  const message = renderShareMessage(share.shareMessage, {
+    guestName: guest.name,
+    link,
+    coupleNames: share.coupleNames,
+  })
 
   async function restore() {
     setRestoring(true)
@@ -430,24 +447,14 @@ function GuestItem({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => void copyGuestLink(guest, share)}
+            onClick={() => void copyText(link, `Tautan untuk ${guest.name} berhasil disalin.`)}
           >
             <Copy aria-hidden="true" />
             Salin tautan
             {forGuest}
           </Button>
           <Button asChild size="sm">
-            <a
-              href={whatsAppUrl(
-                whatsAppMessage({
-                  guestName: guest.name,
-                  link: guestLink(share.invitationUrl, guest),
-                  coupleNames: share.coupleNames,
-                }),
-              )}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a href={whatsAppUrl(message)} target="_blank" rel="noreferrer">
               <MessageCircle aria-hidden="true" />
               <span className="sr-only sm:not-sr-only">Bagikan via </span>
               WhatsApp
@@ -468,6 +475,19 @@ function GuestItem({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-auto min-w-48">
+              <DropdownMenuItem onSelect={() => void shareElsewhere(message)}>
+                <Share2 aria-hidden="true" />
+                Bagikan ke Instagram & lainnya
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={() =>
+                  void copyText(message, `Pesan untuk ${guest.name} berhasil disalin.`)
+                }
+              >
+                <ClipboardCopy aria-hidden="true" />
+                Salin pesan
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => onAction('edit')}>
                 <PencilLine aria-hidden="true" />
                 Ubah
