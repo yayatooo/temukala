@@ -42,7 +42,9 @@
     {
       "name": "RSVP_INVITATION_LIMITER",
       "namespace_id": "1102",
-      "simple": { "limit": 120, "period": 60 }
+      // High on purpose: the slug is public, so a low limit would let anyone block a
+      // wedding's RSVPs with junk keys (ADR). Floods above this are left to Cloudflare.
+      "simple": { "limit": 600, "period": 60 }
     }
   ]
 }
