@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { OPTIONAL_SECTIONS } from '@/features/content/content.schema'
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
 import { findTheme } from '@/themes/registry'
 import {
   ClosingSection,
@@ -58,25 +59,40 @@ export function InvitationEditor({
           />
         )}
       </form.Subscribe>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        {/* First on phones (theme and address are first decisions); right column on desktop. */}
-        <div className="lg:col-start-2 lg:row-start-1">
-          <SettingsPanel state={state} />
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        {/*
+          Side column from xl (narrower screens keep one readable column). It stays in view while
+          the long form scrolls, with the often-used on/off sections on top. On phones and tablets
+          it dissolves into the page order: settings, then the content, then the extra sections.
+        */}
+        <div className="contents xl:sticky xl:top-24 xl:col-start-2 xl:row-start-1 xl:flex xl:max-h-[calc(100dvh-7rem)] xl:flex-col xl:gap-4 xl:overflow-y-auto xl:overscroll-contain xl:pb-2">
+          <div className="order-1">
+            <SettingsPanel state={state} />
+          </div>
+          <Card className="order-3 gap-0 py-0 xl:order-first">
+            <CardHeader className="border-b py-4">
+              <CardTitle>
+                <h2>Bagian tambahan</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="divide-y px-4 py-4">
+              <CountdownSection form={form} {...sectionProps} />
+              <RsvpSection form={form} {...sectionProps} />
+              <MusicSection form={form} {...sectionProps} />
+            </CardContent>
+          </Card>
         </div>
         <form
           noValidate
-          className="space-y-4 lg:col-start-1 lg:row-start-1"
+          className="order-2 space-y-4 xl:col-start-1 xl:row-start-1"
           onSubmit={(event) => event.preventDefault()}
         >
           <CoverSection form={form} {...sectionProps} />
           <CoupleSection form={form} {...sectionProps} />
           <EventsSection form={form} {...sectionProps} />
-          <CountdownSection form={form} {...sectionProps} />
           <LoveStorySection form={form} {...sectionProps} />
           <GallerySection form={form} {...sectionProps} />
           <GiftSection form={form} {...sectionProps} />
-          <RsvpSection form={form} {...sectionProps} />
-          <MusicSection form={form} {...sectionProps} />
           <ClosingSection form={form} {...sectionProps} />
         </form>
       </div>

@@ -94,6 +94,33 @@ function SectionShell({
   )
 }
 
+/**
+ * A short optional section for the side column (on/off and little else): always open, so the
+ * switch is one tap away. Keeps the section anchor for the missing-items list.
+ */
+function SideSection({
+  section,
+  badge,
+  children,
+}: {
+  section: EditorSection
+  badge?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <section
+      id={sectionAnchor(section)}
+      className="scroll-mt-28 space-y-2 py-4 first:pt-0 last:pb-0"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="mr-auto text-sm font-semibold">{EDITOR_SECTION_LABELS[section]}</h3>
+        {badge}
+      </div>
+      {children}
+    </section>
+  )
+}
+
 /** "Aktif" / "Nonaktif" so a closed optional section still shows its state. */
 function OnOffBadge({ on }: { on: boolean }) {
   return <Badge variant={on ? 'secondary' : 'muted'}>{on ? 'Aktif' : 'Nonaktif'}</Badge>
@@ -350,17 +377,9 @@ export const CountdownSection = withForm({
   props: sectionProps,
   render: function CountdownSection({ form, unsupported }) {
     return (
-      <SectionShell
+      <SideSection
         section="countdown"
-        description="Hitung mundur menuju acara pertama."
-        badge={
-          <>
-            <form.Subscribe selector={(formState) => formState.values.countdown.enabled}>
-              {(on) => <OnOffBadge on={on} />}
-            </form.Subscribe>
-            <UnsupportedBadge section="countdown" unsupported={unsupported} />
-          </>
-        }
+        badge={<UnsupportedBadge section="countdown" unsupported={unsupported} />}
       >
         <form.Field name="countdown.enabled">
           {(field) => (
@@ -371,7 +390,7 @@ export const CountdownSection = withForm({
             />
           )}
         </form.Field>
-      </SectionShell>
+      </SideSection>
     )
   },
 })
@@ -590,17 +609,9 @@ export const RsvpSection = withForm({
   props: sectionProps,
   render: function RsvpSection({ form, unsupported }) {
     return (
-      <SectionShell
+      <SideSection
         section="rsvp"
-        description="Konfirmasi kehadiran dan ucapan dari tamu."
-        badge={
-          <>
-            <form.Subscribe selector={(formState) => formState.values.rsvp.enabled}>
-              {(on) => <OnOffBadge on={on} />}
-            </form.Subscribe>
-            <UnsupportedBadge section="rsvp" unsupported={unsupported} />
-          </>
-        }
+        badge={<UnsupportedBadge section="rsvp" unsupported={unsupported} />}
       >
         <form.Field name="rsvp.enabled">
           {(field) => (
@@ -611,16 +622,23 @@ export const RsvpSection = withForm({
             />
           )}
         </form.Field>
-        <form.Field name="rsvp.showWishes">
-          {(field) => (
-            <SectionToggle
-              checked={field.state.value}
-              onChange={field.handleChange}
-              label="Tampilkan ucapan tamu"
-            />
-          )}
-        </form.Field>
-      </SectionShell>
+        {/* Wishes live in the RSVP section: the choice only matters while RSVP is on. */}
+        <form.Subscribe selector={(formState) => formState.values.rsvp.enabled}>
+          {(rsvpOn) =>
+            rsvpOn ? (
+              <form.Field name="rsvp.showWishes">
+                {(field) => (
+                  <SectionToggle
+                    checked={field.state.value}
+                    onChange={field.handleChange}
+                    label="Tampilkan ucapan tamu"
+                  />
+                )}
+              </form.Field>
+            ) : null
+          }
+        </form.Subscribe>
+      </SideSection>
     )
   },
 })
@@ -630,17 +648,9 @@ export const MusicSection = withForm({
   props: sectionProps,
   render: function MusicSection({ form, library, unsupported }) {
     return (
-      <SectionShell
+      <SideSection
         section="music"
-        description="Musik latar yang diputar setelah undangan dibuka."
-        badge={
-          <>
-            <form.Subscribe selector={(formState) => formState.values.music.enabled}>
-              {(on) => <OnOffBadge on={on} />}
-            </form.Subscribe>
-            <UnsupportedBadge section="music" unsupported={unsupported} />
-          </>
-        }
+        badge={<UnsupportedBadge section="music" unsupported={unsupported} />}
       >
         <form.Field name="music.enabled">
           {(field) => (
@@ -651,39 +661,50 @@ export const MusicSection = withForm({
             />
           )}
         </form.Field>
-        <form.Field name="music.track">
-          {(field) => (
-            <div className="space-y-2">
-              {field.state.value ? (
-                <div className="flex flex-wrap items-center gap-3 text-sm">
-                  {/* biome-ignore lint/a11y/useMediaCaption: background music has no spoken content */}
-                  <audio
-                    controls
-                    preload="none"
-                    src={urlOf(library, field.state.value.mediaId)}
-                    className="w-full"
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => field.handleChange(undefined)}
-                  >
-                    Hapus pilihan
-                  </Button>
-                </div>
-              ) : null}
-              <MediaPicker
-                kind="audio"
-                library={library}
-                selected={field.state.value ? [field.state.value.mediaId] : []}
-                triggerLabel={field.state.value ? 'Ganti musik' : 'Pilih musik'}
-                onConfirm={([mediaId]) => field.handleChange(mediaId ? { mediaId } : undefined)}
-              />
-            </div>
-          )}
-        </form.Field>
-      </SectionShell>
+        {/* The song is only chosen while music is on (a chosen song is kept when off). */}
+        <form.Subscribe selector={(formState) => formState.values.music.enabled}>
+          {(musicOn) =>
+            musicOn ? (
+              <form.Field name="music.track">
+                {(field) => (
+                  <div className="space-y-2">
+                    {field.state.value ? (
+                      // biome-ignore lint/a11y/useMediaCaption: background music has no spoken content
+                      <audio
+                        controls
+                        preload="none"
+                        src={urlOf(library, field.state.value.mediaId)}
+                        className="w-full"
+                      />
+                    ) : null}
+                    <div className="flex flex-wrap gap-2">
+                      <MediaPicker
+                        kind="audio"
+                        library={library}
+                        selected={field.state.value ? [field.state.value.mediaId] : []}
+                        triggerLabel={field.state.value ? 'Ganti musik' : 'Pilih musik'}
+                        onConfirm={([mediaId]) =>
+                          field.handleChange(mediaId ? { mediaId } : undefined)
+                        }
+                      />
+                      {field.state.value ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => field.handleChange(undefined)}
+                        >
+                          Hapus pilihan
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                )}
+              </form.Field>
+            ) : null
+          }
+        </form.Subscribe>
+      </SideSection>
     )
   },
 })

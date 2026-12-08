@@ -30,7 +30,7 @@ function AdminOverview() {
         description={`Kondisi per ${formatDateTime(overview.asOf)} WIB.`}
         actions={
           <Button asChild>
-            <Link to="/admin/customers/new">
+            <Link to="/admin/customers" search={{ create: true }}>
               <UserPlus aria-hidden="true" />
               Tambah customer
             </Link>

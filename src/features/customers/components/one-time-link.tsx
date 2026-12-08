@@ -48,7 +48,7 @@ export function OneTimeLink({ label, url, expiresAt }: OneTimeLinkProps) {
       </div>
       <p className="text-xs text-muted-foreground">
         Berlaku sampai {formatDateTime(expiresAt)} WIB dan hanya bisa dipakai sekali. Link ini tidak
-        ditampilkan lagi setelah halaman ditutup.
+        ditampilkan lagi setelah ditutup.
       </p>
     </div>
   )

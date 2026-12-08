@@ -125,7 +125,7 @@ The condition only matches an admin that never set a password. Audit entries are
 
 ## 3c-2. Onboarding a pilot customer
 
-As admin, open `/admin/customers/new` and fill in name, email, invitation address (slug), theme and
+As admin, open **Customer → Tambah customer** (a dialog on `/admin/customers`) and fill in name, email, invitation address (slug), theme and
 optionally the last day of pilot access (WIB). Copy the activation link shown once and send it to
 the customer (e.g. WhatsApp); it works once, for 72 hours. Lost or expired? Open the customer and
 use "Buat link aktivasi" (or "Buat link atur ulang" once they have a password). The email cannot be
@@ -159,7 +159,7 @@ today, so they stay valid):
 | `/contoh-berakhir` | "Undangan ini sudah berakhir" (link expired) |
 
 It also recreates `onboarding-tertunda@temukala.test`: a customer account without password or
-invitation (what a failed onboarding leaves behind). Onboard that email in `/admin/customers/new`
+invitation (what a failed onboarding leaves behind). Onboard that email with **Tambah customer** on `/admin/customers`
 to see the onboarding resume.
 
 ## 4. Migrations

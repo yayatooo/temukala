@@ -11,6 +11,7 @@ import { Label } from '@/shared/ui/label'
 import { setPasswordSchema } from '../auth.schema'
 import { authClient } from '../auth-client'
 import { derivePasswordKey, PASSWORD_MIN_LENGTH } from '../password-key'
+import { PasswordInput } from './password-input'
 
 const TOO_MANY_ATTEMPTS = 'Terlalu banyak percobaan. Coba lagi dalam satu menit.'
 const SERVER_ERROR = 'Kata sandi belum tersimpan. Coba lagi beberapa saat lagi.'
@@ -88,9 +89,8 @@ export function SetPasswordForm({ email, token }: SetPasswordFormProps) {
             description={`Minimal ${PASSWORD_MIN_LENGTH} karakter.`}
           >
             {(control) => (
-              <Input
+              <PasswordInput
                 {...control}
-                type="password"
                 autoComplete="new-password"
                 value={field.state.value}
                 onBlur={field.handleBlur}
@@ -104,9 +104,8 @@ export function SetPasswordForm({ email, token }: SetPasswordFormProps) {
         {(field) => (
           <FormField field={field} label="Ulangi kata sandi">
             {(control) => (
-              <Input
+              <PasswordInput
                 {...control}
-                type="password"
                 autoComplete="new-password"
                 value={field.state.value}
                 onBlur={field.handleBlur}
