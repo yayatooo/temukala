@@ -1,9 +1,10 @@
 // Local development only: an unfinished customer (account, but no password and no invitation),
 // the state a failed onboarding leaves behind. Lets the admin try "resume onboarding" by
 // onboarding this email again. Exposed only through the DEV-only /api/dev/seed route.
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { account, session, user, verification } from '@/features/auth/auth.table'
 import { ROLES } from '@/features/auth/roles'
+import { guest } from '@/features/guests/guests.table'
 import { invitation } from '@/features/invitations/invitations.table'
 import { auth } from '@/server/auth'
 import { getDb } from '@/server/db'
@@ -26,7 +27,13 @@ export async function seedDevUnfinishedCustomer() {
   }
   const customer =
     existing ?? (await auth.api.createUser({ body: { email, name, role: ROLES.customer } })).user
+  const ownInvitations = getDb()
+    .select({ id: invitation.id })
+    .from(invitation)
+    .where(eq(invitation.ownerId, customer.id))
   await getDb().batch([
+    // Guests block deleting their invitation (FK RESTRICT), e.g. after testing a resumed onboarding.
+    getDb().delete(guest).where(inArray(guest.invitationId, ownInvitations)),
     getDb().delete(invitation).where(eq(invitation.ownerId, customer.id)),
     // Earlier activation links and sessions must not work on the reset state.
     getDb().delete(verification).where(eq(verification.value, customer.id)),

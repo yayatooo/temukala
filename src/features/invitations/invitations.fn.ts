@@ -1,5 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeaders } from '@tanstack/react-start/server'
+import { findGuestForPublicLink } from '@/features/guests/guests.service'
 import { resolveInvitationMedia } from '@/features/media/media.service'
 import { requireCustomer } from '@/server/auth-guard'
 import { env } from '@/server/env'
@@ -24,7 +25,11 @@ import {
   unpublishInvitation,
 } from './invitations.service'
 
-/** Public (no sign-in): what a guest may see at `/$weddingSlug`, with the media it uses. */
+/**
+ * Public (no sign-in): what a guest may see at `/$weddingSlug` or `/$weddingSlug/$guestKey`,
+ * with the media it uses. The guest is looked up only after the eligibility function allowed
+ * the invitation, and only among that invitation's guests.
+ */
 export const getPublicInvitation = createServerFn({ method: 'GET' })
   .validator(publicSlugSchema)
   .handler(async ({ data }) => {
@@ -33,7 +38,10 @@ export const getPublicInvitation = createServerFn({ method: 'GET' })
     const { invitationId, ...visible } = result
     // Internal ids stay on the server; guests get the content and media URLs only.
     const media = await resolveInvitationMedia({ invitationId, content: visible.content })
-    return { ...visible, media }
+    const guest = data.guestKey
+      ? await findGuestForPublicLink({ invitationId, guestKey: data.guestKey })
+      : null
+    return { ...visible, media, guest }
   })
 
 type PublishResult = { ok: true } | { ok: false; code: InvitationError['code']; issues: string[] }
