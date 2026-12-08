@@ -2,7 +2,7 @@
 
 - **Status:** ✅ Done · merged to `main`
 - **Lane:** A · **Depends on:** M8, M8a
-- **Decided before start:** rate-limit mechanism (ADR draft `docs/decision/draft-rsvp-rate-limit-workers-binding.md`)
+- **Decided before start:** rate-limit mechanism (ADR 0016, `docs/decision/0016-rsvp-rate-limit-workers-binding.md`)
 
 ## Expected output
 - **Guest (personal link only):** the RSVP section shows a form: Hadir / Tidak hadir and, when attending, the number of people (1 up to the guest's limit). Sending again updates the same answer; the page shows the current answer and lets the guest change it while the invitation is available. The general link shows no form, only a note to use the personal link.
@@ -35,4 +35,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 | 2026-12-08 | Decisions recorded; branch created | — |
 | 2026-12-08 | Implemented: migration 0009, rate-limit bindings, public submit + form, guest page/dashboard monitoring, max attendees | dcba52c, 2d0682e, 7617d73 |
 | 2026-12-08 | Code review (one required: non-deterministic binding test) and UI audit (focus, contrast, copy) fixed; invitation limit raised to 600/min, `below_rsvp` rule; mutation checks 17/17 killed; shuffled stress 5/5 | 41e3f23, 73f1990, 00c1a04, b94260b (re-review approved; 00c1a04 alone fails lint, fixed in b94260b) |
-| 2026-12-08 | Yato UAT passed; ADR numbered at merge; strict gate green; merged to `main` | merge commit |
+| 2026-12-08 | Yato UAT passed; ADR 0016 (RSVP rate limit); strict gate green; merged to `main` | merge commit |

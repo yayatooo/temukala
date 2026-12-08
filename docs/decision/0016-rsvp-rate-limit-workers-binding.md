@@ -1,4 +1,4 @@
-# NNNN: Rate-limit public RSVP with the Workers Rate Limiting binding
+# 0016: Rate-limit public RSVP with the Workers Rate Limiting binding
 
 - **Date:** 2026-12-08
 - **Status:** Accepted (Yato, 2026-12-08)

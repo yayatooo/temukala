@@ -31,7 +31,7 @@
       "remote": true
     }
   ],
-  // Public RSVP (M9, ADR draft-rsvp-rate-limit-workers-binding): approximate, per location,
+  // Public RSVP (M9, ADR 0016): approximate, per location,
   // keyed by guest / invitation (never by IP). namespace_id must be unique in the account.
   "ratelimits": [
     {

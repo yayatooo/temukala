@@ -14,4 +14,4 @@ Managed with the `decision-record` skill. Drafts are `draft-<slug>.md`; the numb
 | 0013 | [Onboarding resumes unfinished customers instead of relying on compensation alone](0013-onboarding-resumes-unfinished-customers.md) | Accepted |
 | 0014 | [Media uploads with presigned R2 URLs, verified on confirm, served immutable](0014-media-uploads-presigned-urls-and-immutable-serving.md) | Accepted |
 | 0015 | [Guest personal links use a random key with a decorative name](0015-guest-personal-links-random-key.md) | Accepted |
-| draft | [Rate-limit public RSVP with the Workers Rate Limiting binding](draft-rsvp-rate-limit-workers-binding.md) | Accepted (number at merge) |
+| 0016 | [Rate-limit public RSVP with the Workers Rate Limiting binding](0016-rsvp-rate-limit-workers-binding.md) | Accepted |
