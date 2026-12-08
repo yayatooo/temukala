@@ -14,23 +14,26 @@ export function whatsAppUrl(message: string) {
   return `https://wa.me/?text=${encodeURIComponent(message)}`
 }
 
-export async function copyText(text: string, success: string) {
+export async function copyText(text: string, messages: { success: string; failure: string }) {
   try {
     await navigator.clipboard.writeText(text)
-    toast.success(success)
+    toast.success(messages.success)
   } catch {
-    toast.error('Gagal menyalin. Salin secara manual.')
+    toast.error(messages.failure)
   }
 }
 
 /**
- * The phone's share sheet (Instagram, Telegram, …). Instagram has no link that opens a DM with
- * text, so this is the way there. Where the browser has no share sheet (most desktops), the
- * message is copied to paste in the app instead.
+ * The device's share sheet (Instagram, Telegram, …). Instagram has no link that opens a DM with
+ * text, so this is the way there. Browsers without a share sheet (e.g. Firefox on desktop) copy
+ * the message to paste in the app instead.
  */
 export async function shareElsewhere(message: string) {
   if (typeof navigator.share !== 'function') {
-    await copyText(message, 'Pesan disalin. Tempel di Instagram atau aplikasi lain.')
+    await copyText(message, {
+      success: 'Pesan disalin. Tempel di Instagram atau aplikasi lain.',
+      failure: 'Gagal menyalin pesan. Coba lagi, atau bagikan lewat WhatsApp.',
+    })
     return
   }
   try {
@@ -39,6 +42,7 @@ export async function shareElsewhere(message: string) {
   } catch (error) {
     // Closing the share sheet is not an error.
     if (error instanceof DOMException && error.name === 'AbortError') return
-    await copyText(message, 'Pesan disalin. Tempel di Instagram atau aplikasi lain.')
+    // Copying here would usually be refused too (no longer inside the tap), so point the way.
+    toast.error('Menu bagikan tidak bisa dibuka. Pilih “Salin pesan”, lalu tempel di Instagram.')
   }
 }

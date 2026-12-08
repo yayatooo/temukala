@@ -473,9 +473,9 @@ export async function setShareMessage(input: { ownerId: string; message: string 
     .update(invitation)
     .set({ shareMessage: input.message })
     .where(eq(invitation.ownerId, input.ownerId))
-    .returning({ shareMessage: invitation.shareMessage })
+    .returning({ id: invitation.id })
   if (updated.length === 0) throw new InvitationError('not_found')
-  return { shareMessage: updated[0]?.shareMessage ?? null }
+  return {}
 }
 
 /**

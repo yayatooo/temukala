@@ -1,8 +1,10 @@
 import { useForm } from '@tanstack/react-form'
 import { useRouter } from '@tanstack/react-router'
+import { cn } from 'cn'
 import { Loader2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { ConfirmActionError, ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { FormField } from '@/shared/components/form-field'
 import { focusFirstInvalidField } from '@/shared/lib/focus-first-invalid-field'
 import { Button } from '@/shared/ui/button'
@@ -23,6 +25,7 @@ import {
   SHARE_MESSAGE_MAX_LENGTH,
   SHARE_PLACEHOLDERS,
   SHARE_TEMPLATES,
+  type ShareTemplate,
 } from '../share-message'
 import { GUEST_ERRORS, GUEST_UNEXPECTED_ERROR } from './guest-labels'
 import { guestLink } from './guest-share'
@@ -36,6 +39,8 @@ type ShareMessageDialogProps = {
   /** A guest for the preview; a sample name when the list is empty. */
   sample: { name: string; publicId: string } | null
   invitationUrl: string
+  /** Where focus goes on close (the dialog has no trigger of its own). */
+  onCloseAutoFocus?: (event: Event) => void
 }
 
 const SAMPLE_GUEST = { name: 'Budi Santoso', publicId: 'contoh1234' }
@@ -44,12 +49,16 @@ const SAMPLE_GUEST = { name: 'Budi Santoso', publicId: 'contoh1234' }
 export function ShareMessageDialog(props: ShareMessageDialogProps) {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-xl">
+      {/* Header and footer stay put; only the middle scrolls (phones). */}
+      <DialogContent
+        className="flex max-h-[90dvh] flex-col sm:max-w-xl"
+        onCloseAutoFocus={props.onCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle>Pesan undangan</DialogTitle>
           <DialogDescription>
-            Dipakai untuk semua tamu saat membagikan tautan. Bagian dalam kurung kurawal terisi
-            otomatis untuk tiap tamu.
+            Dipakai untuk semua tamu, lewat WhatsApp maupun menu ⋯ (Instagram dan aplikasi lain).
+            Bagian dalam kurung kurawal terisi otomatis untuk tiap tamu.
           </DialogDescription>
         </DialogHeader>
         {/* Remounted per open, so every opening starts from the saved message. */}
@@ -69,190 +78,238 @@ function ShareMessageForm({
   onDone,
 }: ShareMessageDialogProps & { onDone: () => void }) {
   const router = useRouter()
+  const previewId = useId()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  /** False until the customer placed the cursor: then inserts go to the end, not the start. */
+  const hasCaret = useRef(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [resetting, setResetting] = useState(false)
+  const [pendingTemplate, setPendingTemplate] = useState<ShareTemplate | null>(null)
   const previewGuest = sample ?? SAMPLE_GUEST
+  const savedText = message ?? DEFAULT_SHARE_MESSAGE
 
+  /** Throws ConfirmActionError with a reason the customer can read. */
   async function save(next: string | null) {
     const result = await setShareMessageFn({ data: { message: next } })
-    if (!result.ok) {
-      setFormError(GUEST_ERRORS[result.code])
-      return false
-    }
+    if (!result.ok) throw new ConfirmActionError(GUEST_ERRORS[result.code])
     await router.invalidate()
-    return true
   }
 
   const form = useForm({
-    defaultValues: { message: message ?? DEFAULT_SHARE_MESSAGE },
+    defaultValues: { message: savedText },
     onSubmit: async ({ value }) => {
       setFormError(null)
       try {
-        if (await save(value.message.trim())) {
-          toast.success('Pesan undangan disimpan.')
-          onDone()
-        }
-      } catch {
-        setFormError(GUEST_UNEXPECTED_ERROR)
+        await save(value.message.trim())
+        toast.success('Pesan undangan disimpan.')
+        onDone()
+      } catch (error) {
+        setFormError(error instanceof ConfirmActionError ? error.message : GUEST_UNEXPECTED_ERROR)
       }
     },
   })
 
-  async function resetToDefault() {
-    setFormError(null)
-    setResetting(true)
-    try {
-      if (await save(null)) {
-        toast.success('Pesan dikembalikan ke template bawaan.')
-        onDone()
-      }
-    } catch {
-      setFormError(GUEST_UNEXPECTED_ERROR)
-    } finally {
-      setResetting(false)
-    }
+  function applyTemplate(template: ShareTemplate) {
+    form.setFieldValue('message', template.text)
+    hasCaret.current = false
+    textareaRef.current?.focus({ preventScroll: true })
   }
 
-  /** Puts a placeholder where the cursor is, then puts the cursor right after it. */
+  /** Own text (not a template, not what is saved) is only replaced after asking. */
+  function chooseTemplate(template: ShareTemplate) {
+    const current = form.getFieldValue('message')
+    const ownText =
+      current.trim() !== '' &&
+      current !== savedText &&
+      !SHARE_TEMPLATES.some((candidate) => candidate.text === current)
+    if (ownText) setPendingTemplate(template)
+    else applyTemplate(template)
+  }
+
+  /** Puts a placeholder at the cursor (or at the end), then the cursor right after it. */
   function insertPlaceholder(token: string) {
     const textarea = textareaRef.current
     const current = form.getFieldValue('message')
-    const start = textarea?.selectionStart ?? current.length
-    const end = textarea?.selectionEnd ?? current.length
+    const start = hasCaret.current && textarea ? textarea.selectionStart : current.length
+    const end = hasCaret.current && textarea ? textarea.selectionEnd : current.length
     form.setFieldValue('message', current.slice(0, start) + token + current.slice(end))
     requestAnimationFrame(() => {
       textarea?.focus()
       textarea?.setSelectionRange(start + token.length, start + token.length)
+      hasCaret.current = true
     })
   }
 
   return (
     <form
       noValidate
-      className="space-y-4"
+      className="-mx-4 -mb-4 flex min-h-0 flex-1 flex-col"
       onSubmit={async (event) => {
         event.preventDefault()
-        if (form.state.isSubmitting) return
+        if (form.state.isSubmitting || resetting) return
         const formElement = event.currentTarget
         await form.handleSubmit()
         focusFirstInvalidField(formElement)
       }}
     >
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Mulai dari template</legend>
-        <div className="flex flex-wrap gap-2">
-          {SHARE_TEMPLATES.map((template) => (
-            <Button
-              key={template.id}
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => form.setFieldValue('message', template.text)}
-            >
-              {template.label}
-            </Button>
-          ))}
-        </div>
-      </fieldset>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-4">
+        <form.Subscribe selector={(state) => state.values.message}>
+          {(text) => (
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">Mulai dari template</legend>
+              <div className="flex flex-wrap gap-2">
+                {SHARE_TEMPLATES.map((template) => (
+                  <Button
+                    key={template.id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-pressed={text === template.text}
+                    className="aria-pressed:border-primary aria-pressed:bg-primary/10"
+                    onClick={() => chooseTemplate(template)}
+                  >
+                    {template.label}
+                  </Button>
+                ))}
+              </div>
+            </fieldset>
+          )}
+        </form.Subscribe>
 
-      <form.Field name="message" validators={{ onSubmit: shareMessageTextSchema }}>
-        {(field) => (
-          <FormField
-            field={field}
-            label="Pesan"
-            description={`${field.state.value.length.toLocaleString('id-ID')} / ${SHARE_MESSAGE_MAX_LENGTH.toLocaleString('id-ID')} karakter`}
-          >
-            {(control) => (
-              <Textarea
-                {...control}
-                ref={textareaRef}
-                rows={10}
-                maxLength={SHARE_MESSAGE_MAX_LENGTH}
-                className="max-h-[40svh]"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              />
-            )}
-          </FormField>
-        )}
-      </form.Field>
+        <form.Field name="message" validators={{ onSubmit: shareMessageTextSchema }}>
+          {(field) => {
+            const tooLong = field.state.value.length > SHARE_MESSAGE_MAX_LENGTH
+            return (
+              <FormField
+                field={field}
+                label="Pesan"
+                description={`${field.state.value.length.toLocaleString('id-ID')} / ${SHARE_MESSAGE_MAX_LENGTH.toLocaleString('id-ID')} karakter${tooLong ? ' (terlalu panjang)' : ''}`}
+              >
+                {(control) => (
+                  <Textarea
+                    {...control}
+                    ref={textareaRef}
+                    rows={10}
+                    maxLength={SHARE_MESSAGE_MAX_LENGTH}
+                    className={cn(tooLong && 'border-destructive')}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onSelect={() => {
+                      hasCaret.current = true
+                    }}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                  />
+                )}
+              </FormField>
+            )
+          }}
+        </form.Field>
 
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Sisipkan</legend>
-        <div className="flex flex-wrap gap-2">
-          {SHARE_PLACEHOLDERS.map((placeholder) => (
-            <Button
-              key={placeholder.token}
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => insertPlaceholder(placeholder.token)}
-            >
-              {placeholder.label}
-              <span className="font-mono text-xs text-muted-foreground">{placeholder.token}</span>
-            </Button>
-          ))}
-        </div>
-      </fieldset>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">Sisipkan ke pesan</legend>
+          <div className="flex flex-wrap gap-2">
+            {SHARE_PLACEHOLDERS.map((placeholder) => (
+              <Button
+                key={placeholder.token}
+                type="button"
+                variant="secondary"
+                size="sm"
+                aria-label={`Sisipkan ${placeholder.label}`}
+                onClick={() => insertPlaceholder(placeholder.token)}
+              >
+                {placeholder.label}
+                <span aria-hidden="true" className="font-mono text-xs text-muted-foreground">
+                  {placeholder.token}
+                </span>
+              </Button>
+            ))}
+          </div>
+        </fieldset>
 
-      <form.Subscribe selector={(state) => state.values.message}>
-        {(text) => (
-          <section aria-label="Pratinjau pesan" className="space-y-2">
-            <p className="text-sm font-medium">Pratinjau untuk {previewGuest.name}</p>
-            <div className="rounded-lg bg-muted p-3 text-sm whitespace-pre-wrap break-words">
-              {renderShareMessage(text, {
-                guestName: previewGuest.name,
-                link: guestLink(invitationUrl, previewGuest),
-                coupleNames,
-              })}
-            </div>
-            {text.includes('{tautan}') ? null : (
-              <p className="text-sm text-muted-foreground">
-                Pesan belum memuat {'{tautan}'}, jadi tautan tamu ditambahkan di akhir pesan.
+        <form.Subscribe selector={(state) => state.values.message}>
+          {(text) => (
+            <section aria-labelledby={previewId} className="space-y-2">
+              <p id={previewId} className="text-sm font-medium">
+                Pratinjau untuk {previewGuest.name}
+                {sample ? '' : ' (contoh)'}
               </p>
-            )}
-          </section>
-        )}
-      </form.Subscribe>
+              <div className="rounded-lg bg-muted p-3 text-sm break-words whitespace-pre-wrap">
+                {renderShareMessage(text, {
+                  guestName: previewGuest.name,
+                  link: guestLink(invitationUrl, previewGuest),
+                  coupleNames,
+                })}
+              </div>
+              {text.includes('{tautan}') ? null : (
+                <p className="text-sm text-muted-foreground">
+                  Pesan belum memuat {'{tautan}'}, jadi tautan tamu ditambahkan di akhir pesan.
+                </p>
+              )}
+            </section>
+          )}
+        </form.Subscribe>
 
-      {formError ? (
-        <p role="alert" className="text-sm text-destructive">
-          {formError}
-        </p>
-      ) : null}
+        {formError ? (
+          <p role="alert" className="text-sm text-destructive">
+            {formError}
+          </p>
+        ) : null}
+      </div>
 
-      <DialogFooter className="sm:justify-between">
-        {message !== null ? (
-          <Button
-            type="button"
-            variant="ghost"
-            aria-disabled={resetting}
-            onClick={() => {
-              if (!resetting) void resetToDefault()
-            }}
-          >
-            {resetting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-            Kembalikan ke bawaan
-          </Button>
-        ) : (
-          <span aria-hidden="true" />
-        )}
-        <div className="flex flex-col-reverse gap-2 sm:flex-row">
-          <Button type="button" variant="outline" onClick={onDone}>
-            Batal
-          </Button>
-          <form.Subscribe selector={(state) => state.isSubmitting}>
-            {(submitting) => (
-              <Button type="submit" aria-disabled={submitting}>
+      <form.Subscribe selector={(state) => state.isSubmitting}>
+        {(submitting) => (
+          <DialogFooter className="mx-0 mb-0 bg-muted sm:justify-between">
+            {message !== null ? (
+              <ConfirmDialog
+                trigger={
+                  <Button type="button" variant="ghost" disabled={submitting}>
+                    Kembalikan ke bawaan
+                  </Button>
+                }
+                title="Kembalikan ke pesan bawaan?"
+                description="Pesan yang Anda tulis akan dihapus dan diganti template Formal."
+                confirmLabel="Kembalikan"
+                onConfirm={async () => {
+                  setResetting(true)
+                  try {
+                    await save(null)
+                    toast.success('Pesan dikembalikan ke template bawaan.')
+                    onDone()
+                  } finally {
+                    setResetting(false)
+                  }
+                }}
+              />
+            ) : null}
+            <div className="flex flex-col-reverse gap-2 sm:ml-auto sm:flex-row">
+              <Button type="button" variant="outline" disabled={submitting} onClick={onDone}>
+                Batal
+              </Button>
+              <Button type="submit" aria-disabled={submitting || resetting}>
                 {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
                 Simpan pesan
               </Button>
-            )}
-          </form.Subscribe>
-        </div>
-      </DialogFooter>
+            </div>
+          </DialogFooter>
+        )}
+      </form.Subscribe>
+
+      <ConfirmDialog
+        open={pendingTemplate !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingTemplate(null)
+        }}
+        title={`Ganti pesan dengan template ${pendingTemplate?.label ?? ''}?`}
+        description="Pesan yang sedang Anda tulis akan diganti."
+        confirmLabel="Ganti pesan"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          textareaRef.current?.focus({ preventScroll: true })
+        }}
+        onConfirm={() => {
+          if (pendingTemplate) applyTemplate(pendingTemplate)
+        }}
+      />
     </form>
   )
 }

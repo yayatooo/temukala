@@ -79,6 +79,7 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
   const groupSelectId = useId()
   const limitId = useId()
   const addButtonRef = useRef<HTMLButtonElement>(null)
+  const messageButtonRef = useRef<HTMLButtonElement>(null)
   const resultsRef = useRef<HTMLElement>(null)
   const [adding, setAdding] = useState(false)
   const [editingMessage, setEditingMessage] = useState(false)
@@ -170,8 +171,13 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={() => setEditingMessage(true)}>
+        <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
+          <Button
+            ref={messageButtonRef}
+            type="button"
+            variant="outline"
+            onClick={() => setEditingMessage(true)}
+          >
             <MessageSquareText aria-hidden="true" />
             Atur pesan
           </Button>
@@ -281,6 +287,10 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
         coupleNames={data.coupleNames}
         sample={active[0] ?? null}
         invitationUrl={data.invitationUrl}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          messageButtonRef.current?.focus()
+        }}
       />
       <GuestFormDialog
         open={adding}
@@ -447,7 +457,12 @@ function GuestItem({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => void copyText(link, `Tautan untuk ${guest.name} berhasil disalin.`)}
+            onClick={() =>
+              void copyText(link, {
+                success: `Tautan untuk ${guest.name} berhasil disalin.`,
+                failure: 'Gagal menyalin tautan. Coba lagi.',
+              })
+            }
           >
             <Copy aria-hidden="true" />
             Salin tautan
@@ -477,11 +492,19 @@ function GuestItem({
             <DropdownMenuContent align="end" className="w-auto min-w-48">
               <DropdownMenuItem onSelect={() => void shareElsewhere(message)}>
                 <Share2 aria-hidden="true" />
-                Bagikan ke Instagram & lainnya
+                <span className="flex flex-col">
+                  Bagikan ke aplikasi lain
+                  <span className="text-xs text-muted-foreground">
+                    Instagram, Telegram, dan lainnya
+                  </span>
+                </span>
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() =>
-                  void copyText(message, `Pesan untuk ${guest.name} berhasil disalin.`)
+                  void copyText(message, {
+                    success: `Pesan untuk ${guest.name} berhasil disalin.`,
+                    failure: 'Gagal menyalin pesan. Coba lagi, atau bagikan lewat WhatsApp.',
+                  })
                 }
               >
                 <ClipboardCopy aria-hidden="true" />

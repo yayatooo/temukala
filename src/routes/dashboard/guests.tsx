@@ -21,7 +21,7 @@ function GuestsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Tamu"
-        description="Daftar tamu dan tautan undangan personal untuk masing-masing tamu."
+        description="Daftar tamu dan tautan personalnya. Bagikan lewat WhatsApp, atau lewat menu ⋯ untuk Instagram dan aplikasi lain."
       />
       {result.ok ? (
         <GuestList data={result} search={search} />
