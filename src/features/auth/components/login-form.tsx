@@ -11,6 +11,7 @@ import { signInSchema } from '../auth.schema'
 import { authClient } from '../auth-client'
 import { derivePasswordKey } from '../password-key'
 import { ROLES } from '../roles'
+import { PasswordInput } from './password-input'
 
 const SIGN_IN_ERRORS: Record<number, string> = {
   401: 'Email atau kata sandi salah.',
@@ -92,9 +93,8 @@ export function LoginForm() {
         {(field) => (
           <FormField field={field} label="Kata sandi">
             {(control) => (
-              <Input
+              <PasswordInput
                 {...control}
-                type="password"
                 autoComplete="current-password"
                 value={field.state.value}
                 onBlur={field.handleBlur}
