@@ -34,10 +34,12 @@ export function ThemeDemo({ theme, embed }: { theme: ThemeDefinition; embed: boo
         // have no controls (the open button and music sit low).
         <Link
           to="/themes"
-          className="fixed top-[max(1rem,env(safe-area-inset-top))] left-4 z-[60] inline-flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+          // Compact on phones (icon only) and slightly see-through, so it covers as little of the
+          // cover as possible on short screens.
+          className="fixed top-[max(1rem,env(safe-area-inset-top))] left-4 z-[60] inline-flex size-11 items-center justify-center gap-2 rounded-full bg-primary/90 text-sm font-medium text-primary-foreground shadow-lg backdrop-blur outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-primary sm:w-auto sm:px-4"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Katalog tema
+          <span className="sr-only sm:not-sr-only">Katalog tema</span>
         </Link>
       )}
     </>

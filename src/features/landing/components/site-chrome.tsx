@@ -24,7 +24,7 @@ export function SiteHeader({ visitor }: { visitor: Visitor }) {
           {/* Outline: the page's own primary CTA stays the only filled button in view. */}
           {visitor ? (
             <Button asChild size="sm" variant="outline">
-              <Link to={visitor.home}>Dashboard</Link>
+              <Link to={visitor.home}>Dasbor</Link>
             </Button>
           ) : (
             <Button asChild size="sm" variant="outline">

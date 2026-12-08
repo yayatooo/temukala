@@ -4,5 +4,6 @@ import { createServerFn } from '@tanstack/react-start'
 import { env } from '@/server/env'
 
 export const getSiteUrl = createServerFn({ method: 'GET' }).handler(async () => ({
-  siteUrl: env.BETTER_AUTH_URL,
+  // No trailing slash, so paths join as `${siteUrl}/og-brand.png`.
+  siteUrl: env.BETTER_AUTH_URL.replace(/\/+$/, ''),
 }))

@@ -8,6 +8,7 @@ import {
   PenLine,
   Send,
 } from 'lucide-react'
+import { useSyncExternalStore } from 'react'
 import { Button } from '@/shared/ui/button'
 import { themeRegistry } from '@/themes/registry'
 import { FAQS, FEATURES, type FeatureIcon, HOW_IT_WORKS } from '../landing-content'
@@ -24,9 +25,26 @@ const FEATURE_ICONS: Record<FeatureIcon, LucideIcon> = {
   words: PenLine,
 }
 
+/**
+ * Whether a media query matches. false on the server and during hydration, so content that
+ * depends on it appears only in the browser.
+ */
+function useMediaQuery(query: string) {
+  return useSyncExternalStore(
+    (onChange) => {
+      const list = window.matchMedia(query)
+      list.addEventListener('change', onChange)
+      return () => list.removeEventListener('change', onChange)
+    },
+    () => window.matchMedia(query).matches,
+    () => false,
+  )
+}
+
 /** The public landing page (M12): what Temukala is, how the pilot works, and the themes. */
 export function LandingPage({ visitor }: { visitor: Visitor }) {
   const [heroTheme, secondTheme] = themeRegistry
+  const wide = useMediaQuery('(min-width: 640px)')
   return (
     <div className="min-h-svh bg-background text-foreground">
       <SiteHeader visitor={visitor} />
@@ -58,11 +76,12 @@ export function LandingPage({ visitor }: { visitor: Visitor }) {
           </div>
           {/* Two live themes, one in front: what guests will actually see. */}
           <div className="relative mx-auto flex h-[540px] w-full max-w-md items-center justify-center">
-            {secondTheme ? (
+            {/* Rendered only on wide screens: a hidden iframe could still load a whole page. */}
+            {secondTheme && wide ? (
               <PhoneMockup
                 themeId={secondTheme.id}
                 label={`Contoh undangan tema ${secondTheme.name}`}
-                className="absolute top-6 right-0 hidden scale-90 rotate-3 opacity-90 motion-reduce:rotate-0 sm:block"
+                className="absolute top-6 right-0 scale-90 rotate-3 opacity-90 motion-reduce:rotate-0"
               />
             ) : null}
             {heroTheme ? (
