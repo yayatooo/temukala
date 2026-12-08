@@ -22,7 +22,12 @@ function CustomersPage() {
   const navigate = useNavigate()
   // The dialog follows the URL (?create=true), so the admin home can open it too.
   const setCreating = (open: boolean) =>
-    void navigate({ to: '/admin/customers', search: { q, create: open || undefined } })
+    // replace: Back leaves the page instead of reopening or closing the dialog.
+    void navigate({
+      to: '/admin/customers',
+      search: { q, create: open || undefined },
+      replace: true,
+    })
   return (
     <div className="space-y-6">
       <PageHeader

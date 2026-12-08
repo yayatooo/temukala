@@ -381,7 +381,7 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
 }
 
 /** Why guests cannot open the invitation yet, and what helps (publishing only helps a draft). */
-function InvitationStateNotice({ state }: { state: GuestListData['state'] }) {
+export function InvitationStateNotice({ state }: { state: GuestListData['state'] }) {
   if (state === 'live') return null
   return (
     <div className="flex gap-3 rounded-lg bg-muted p-4 text-sm">

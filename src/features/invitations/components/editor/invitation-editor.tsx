@@ -59,17 +59,14 @@ export function InvitationEditor({
           />
         )}
       </form.Subscribe>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         {/*
-          Side column: settings and the short on/off sections. First on phones (theme and address
-          are first decisions); on desktop it stays in view while the long form scrolls.
+          Side column from xl (narrower screens keep one readable column). It stays in view while
+          the long form scrolls, with the often-used on/off sections on top. On phones and tablets
+          it dissolves into the page order: settings, then the content, then the extra sections.
         */}
-        <aside
-          aria-label="Pengaturan dan bagian tambahan"
-          className="space-y-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:pb-2"
-        >
-          <SettingsPanel state={state} />
-          <Card className="gap-0 py-0">
+        <div className="contents xl:sticky xl:top-24 xl:col-start-2 xl:row-start-1 xl:flex xl:max-h-[calc(100dvh-7rem)] xl:flex-col xl:gap-4 xl:overflow-y-auto xl:overscroll-contain xl:pb-2">
+          <Card className="order-3 gap-0 py-0 xl:order-1">
             <CardHeader className="border-b py-4">
               <CardTitle>
                 <h2>Bagian tambahan</h2>
@@ -81,10 +78,13 @@ export function InvitationEditor({
               <MusicSection form={form} {...sectionProps} />
             </CardContent>
           </Card>
-        </aside>
+          <div className="order-1 xl:order-2">
+            <SettingsPanel state={state} />
+          </div>
+        </div>
         <form
           noValidate
-          className="space-y-4 lg:col-start-1 lg:row-start-1"
+          className="order-2 space-y-4 xl:col-start-1 xl:row-start-1"
           onSubmit={(event) => event.preventDefault()}
         >
           <CoverSection form={form} {...sectionProps} />

@@ -1,6 +1,6 @@
-import { Link, useRouter } from '@tanstack/react-router'
+import { Link, useBlocker, useRouter } from '@tanstack/react-router'
 import { CircleCheck } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { Button } from '@/shared/ui/button'
 import {
@@ -19,6 +19,9 @@ function focusOnMount(element: HTMLElement | null) {
   element?.focus()
 }
 
+const LEAVE_WARNING =
+  'Link aktivasi tidak akan ditampilkan lagi. Pastikan sudah disalin atau dikirim. Jika terlewat, buat link baru dari halaman customer.'
+
 type CreateCustomerDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -26,14 +29,29 @@ type CreateCustomerDialogProps = {
 
 /**
  * Creates a customer from the customer list (few fields, so a dialog is quicker than a page).
- * After creating, the one-time activation link is shown here; closing asks first, because the
- * link is never shown again.
+ * After creating, the one-time activation link is shown here. It is never shown again, so
+ * closing the dialog or leaving the page (Back, a link, closing the tab) asks first.
  */
 export function CreateCustomerDialog({ open, onOpenChange }: CreateCustomerDialogProps) {
   const router = useRouter()
+  const contentRef = useRef<HTMLDivElement>(null)
   const [created, setCreated] = useState<CreatedCustomer | null>(null)
   /** Leaving the activation link: close the dialog, or start another customer. */
   const [leaving, setLeaving] = useState<'close' | 'another' | null>(null)
+  // A dialog closed from outside (e.g. the URL changed) starts fresh next time: adjust state
+  // during render instead of syncing in an effect.
+  const [shownOpen, setShownOpen] = useState(open)
+  if (open !== shownOpen) {
+    setShownOpen(open)
+    if (!open) setCreated(null)
+  }
+
+  // Syncs with the router and the browser: leaving the page while the link is on screen asks.
+  useBlocker({
+    shouldBlockFn: () => !window.confirm(`Tinggalkan halaman ini? ${LEAVE_WARNING}`),
+    disabled: !created,
+    enableBeforeUnload: () => created !== null,
+  })
 
   function close() {
     setCreated(null)
@@ -51,14 +69,19 @@ export function CreateCustomerDialog({ open, onOpenChange }: CreateCustomerDialo
           else close()
         }}
       >
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+        <DialogContent
+          ref={contentRef}
+          // A stray tap outside must not throw away a half-filled form (Esc and × still close).
+          onInteractOutside={(event) => event.preventDefault()}
+          className="max-h-[90dvh] overflow-y-auto max-sm:top-4 max-sm:translate-y-0 sm:max-w-lg"
+        >
           {created ? (
             <div className="space-y-5">
               <DialogHeader>
                 <DialogTitle
                   ref={focusOnMount}
                   tabIndex={-1}
-                  className="flex items-center gap-2 outline-none"
+                  className="flex items-center gap-2 pr-8 break-words outline-none"
                 >
                   <CircleCheck className="size-5 shrink-0 text-primary" aria-hidden="true" />
                   {created.name} sudah dibuat
@@ -115,8 +138,14 @@ export function CreateCustomerDialog({ open, onOpenChange }: CreateCustomerDialo
           if (!next) setLeaving(null)
         }}
         title="Tutup link aktivasi?"
-        description="Link aktivasi tidak akan ditampilkan lagi. Pastikan sudah disalin atau dikirim. Jika terlewat, buat link baru dari halaman customer."
+        description={LEAVE_WARNING}
         confirmLabel="Lanjutkan"
+        // The button that opened it may be gone: focus the dialog's first field or its title.
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          const target = contentRef.current?.querySelector<HTMLElement>('input, [tabindex="-1"]')
+          target?.focus()
+        }}
         onConfirm={() => {
           // "Tambah customer lain" keeps the dialog open with an empty form.
           if (leaving === 'close') close()

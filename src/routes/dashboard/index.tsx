@@ -41,26 +41,25 @@ function DashboardHome() {
         <div className="space-y-6">
           <InvitationOverview state={result} now={now} />
           {summary && summary.guests > 0 ? (
-            <RsvpSummaryCards summary={summary} showPending={false} />
+            <RsvpSummaryCards summary={summary} showPending={false}>
+              <Link
+                to="/dashboard/wishes"
+                className="block rounded-xl outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring [&>*]:h-full [&>*]:transition-colors hover:[&>*]:bg-muted/50"
+              >
+                <StatCard
+                  label="Ucapan"
+                  value={(wishCounts?.visible ?? 0).toLocaleString('id-ID')}
+                  description={
+                    wishCounts && wishCounts.hidden > 0
+                      ? `tampil · ${wishCounts.hidden.toLocaleString('id-ID')} disembunyikan`
+                      : 'tampil di undangan'
+                  }
+                  icon={MessageSquareHeart}
+                />
+              </Link>
+            </RsvpSummaryCards>
           ) : null}
           {guests ? <RecentGuests data={guests} /> : null}
-          {wishCounts && wishCounts.visible + wishCounts.hidden > 0 ? (
-            <Link
-              to="/dashboard/wishes"
-              className="block rounded-xl outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:max-w-xs [&>*]:transition-colors hover:[&>*]:bg-muted/50"
-            >
-              <StatCard
-                label="Ucapan"
-                value={wishCounts.visible.toLocaleString('id-ID')}
-                description={
-                  wishCounts.hidden > 0
-                    ? `tampil · ${wishCounts.hidden.toLocaleString('id-ID')} disembunyikan`
-                    : 'tampil di undangan'
-                }
-                icon={MessageSquareHeart}
-              />
-            </Link>
-          ) : null}
         </div>
       ) : (
         <EmptyState

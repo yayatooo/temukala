@@ -13,12 +13,13 @@ export function PasswordInput({ className, ...props }: Omit<ComponentProps<'inpu
   return (
     <div className="relative">
       <Input {...props} type={visible ? 'text' : 'password'} className={cn('pr-12', className)} />
+      {/* Inside the field's border, full height: a 44px target that never covers the outline. */}
       <Button
         type="button"
         variant="ghost"
-        size="icon-sm"
-        className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground"
-        aria-label={visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+        className="absolute inset-y-px right-px h-auto w-10 rounded-l-none text-muted-foreground pointer-coarse:w-11"
+        // One fixed name; aria-pressed tells whether the password is shown.
+        aria-label="Tampilkan kata sandi"
         aria-pressed={visible}
         onClick={() => setVisible((current) => !current)}
       >

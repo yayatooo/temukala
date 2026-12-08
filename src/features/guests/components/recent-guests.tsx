@@ -5,7 +5,7 @@ import { EmptyState } from '@/shared/components/empty-state'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { renderShareMessage } from '../share-message'
-import { type GuestListData, RsvpBadge } from './guest-list'
+import { type GuestListData, InvitationStateNotice, RsvpBadge } from './guest-list'
 import { copyText, guestLink, whatsAppUrl } from './guest-share'
 
 /** How many guests the dashboard shows before "Lihat semua tamu". */
@@ -45,6 +45,8 @@ export function RecentGuests({ data }: { data: GuestListData }) {
           </Button>
         ) : null}
       </div>
+      {/* Sharing a link of an invitation guests cannot open yet would only confuse them. */}
+      {active.length > 0 ? <InvitationStateNotice state={data.state} /> : null}
       <DataTable<Row>
         caption="Tamu terbaru dan status kehadirannya"
         rows={recent}
@@ -65,23 +67,31 @@ export function RecentGuests({ data }: { data: GuestListData }) {
           {
             id: 'name',
             header: 'Nama',
-            className: 'min-w-40',
+            // Wraps (table cells are nowrap); on phones the status sits here, not in a column.
+            className: 'min-w-0 whitespace-normal',
             cell: (guest) => (
               <div className="space-y-1">
                 <p className="font-medium break-words">{guest.name}</p>
-                {guest.group ? <Badge variant="muted">{guest.group}</Badge> : null}
+                <div className="flex flex-wrap gap-1.5">
+                  <span className="sm:hidden">
+                    <RsvpBadge answer={guest.rsvp} />
+                  </span>
+                  {guest.group ? <Badge variant="muted">{guest.group}</Badge> : null}
+                </div>
               </div>
             ),
           },
           {
             id: 'rsvp',
             header: 'Kehadiran',
+            className: 'hidden sm:table-cell',
             cell: (guest) => <RsvpBadge answer={guest.rsvp} />,
           },
           {
             id: 'share',
             header: 'Bagikan',
             align: 'right',
+            className: 'w-px',
             cell: (guest) => {
               const { link, message } = share(guest)
               return (
@@ -91,6 +101,7 @@ export function RecentGuests({ data }: { data: GuestListData }) {
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`Salin tautan untuk ${guest.name}`}
+                    title="Salin tautan"
                     onClick={() =>
                       void copyText(link, {
                         success: `Tautan untuk ${guest.name} berhasil disalin.`,
@@ -100,14 +111,11 @@ export function RecentGuests({ data }: { data: GuestListData }) {
                   >
                     <Copy aria-hidden="true" />
                   </Button>
-                  <Button asChild variant="ghost" size="icon-sm">
-                    <a
-                      href={whatsAppUrl(message)}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`Bagikan via WhatsApp ke ${guest.name} (buka di tab baru)`}
-                    >
+                  <Button asChild variant="outline" size="sm">
+                    <a href={whatsAppUrl(message)} target="_blank" rel="noreferrer">
                       <MessageCircle aria-hidden="true" />
+                      <span className="sr-only sm:not-sr-only">WhatsApp</span>
+                      <span className="sr-only"> ke {guest.name} (buka di tab baru)</span>
                     </a>
                   </Button>
                 </div>

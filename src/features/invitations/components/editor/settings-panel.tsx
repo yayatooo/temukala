@@ -1,6 +1,5 @@
 import { useRouter } from '@tanstack/react-router'
-import { cn } from 'cn'
-import { Check, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { type ReactNode, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmActionError, ConfirmDialog } from '@/shared/components/confirm-dialog'
@@ -46,10 +45,10 @@ export function SettingsPanel({ state }: { state: EditorState }) {
 }
 
 /** One setting inside the card: a small heading and its control. */
-function Setting({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
+function Setting({ id, title, children }: { id?: string; title?: string; children: ReactNode }) {
   return (
     <section id={id} className="scroll-mt-28 space-y-2 py-4">
-      <h3 className="text-sm font-semibold">{title}</h3>
+      {title ? <h3 className="text-sm font-semibold">{title}</h3> : null}
       {children}
     </section>
   )
@@ -76,33 +75,32 @@ function ThemeSetting({ state }: { state: EditorState }) {
     }
   }
 
+  const selectId = useId()
   return (
     <Setting id="bagian-tema" title="Tema">
-      <ul className="grid gap-2">
-        {themeRegistry.map((theme) => {
-          const active = theme.id === state.themeId
-          return (
-            <li key={theme.id}>
-              <button
-                type="button"
-                aria-pressed={active}
-                onClick={() => choose(theme.id)}
-                className={cn(
-                  'flex min-h-11 w-full items-center gap-3 rounded-lg border px-3 text-left text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  active && 'border-primary bg-primary/5',
-                )}
-              >
-                <span className="min-w-0 flex-1">{theme.name}</span>
-                {pending === theme.id ? (
-                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                ) : active ? (
-                  <Check className="size-4 text-primary" aria-hidden="true" />
-                ) : null}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      <Label htmlFor={selectId} className="sr-only">
+        Tema
+      </Label>
+      <div className="flex items-center gap-2">
+        <NativeSelect
+          id={selectId}
+          className="min-w-0 flex-1"
+          value={state.themeId}
+          disabled={pending !== null}
+          aria-describedby={`${selectId}-hint`}
+          onChange={(event) => void choose(event.target.value)}
+        >
+          {themeRegistry.map((theme) => (
+            <option key={theme.id} value={theme.id}>
+              {theme.name}
+            </option>
+          ))}
+        </NativeSelect>
+        {pending ? <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" /> : null}
+      </div>
+      <p id={`${selectId}-hint`} className="text-xs text-muted-foreground">
+        Isi undangan tetap utuh saat tema diganti.
+      </p>
     </Setting>
   )
 }
@@ -239,7 +237,8 @@ function LinkExpirySetting({ state }: { state: EditorState }) {
 function UnpublishSetting({ state }: { state: EditorState }) {
   const router = useRouter()
   return (
-    <Setting title="Tarik undangan">
+    // The button says it all; no heading repeating it.
+    <Setting>
       <ConfirmDialog
         trigger={
           <Button

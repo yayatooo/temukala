@@ -622,15 +622,22 @@ export const RsvpSection = withForm({
             />
           )}
         </form.Field>
-        <form.Field name="rsvp.showWishes">
-          {(field) => (
-            <SectionToggle
-              checked={field.state.value}
-              onChange={field.handleChange}
-              label="Tampilkan ucapan tamu"
-            />
-          )}
-        </form.Field>
+        {/* Wishes live in the RSVP section: the choice only matters while RSVP is on. */}
+        <form.Subscribe selector={(formState) => formState.values.rsvp.enabled}>
+          {(rsvpOn) =>
+            rsvpOn ? (
+              <form.Field name="rsvp.showWishes">
+                {(field) => (
+                  <SectionToggle
+                    checked={field.state.value}
+                    onChange={field.handleChange}
+                    label="Tampilkan ucapan tamu"
+                  />
+                )}
+              </form.Field>
+            ) : null
+          }
+        </form.Subscribe>
       </SideSection>
     )
   },
@@ -654,40 +661,49 @@ export const MusicSection = withForm({
             />
           )}
         </form.Field>
-        <form.Field name="music.track">
-          {(field) => (
-            <div className="space-y-2">
-              {field.state.value ? (
-                // biome-ignore lint/a11y/useMediaCaption: background music has no spoken content
-                <audio
-                  controls
-                  preload="none"
-                  src={urlOf(library, field.state.value.mediaId)}
-                  className="w-full"
-                />
-              ) : null}
-              <div className="flex flex-wrap gap-2">
-                <MediaPicker
-                  kind="audio"
-                  library={library}
-                  selected={field.state.value ? [field.state.value.mediaId] : []}
-                  triggerLabel={field.state.value ? 'Ganti musik' : 'Pilih musik'}
-                  onConfirm={([mediaId]) => field.handleChange(mediaId ? { mediaId } : undefined)}
-                />
-                {field.state.value ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => field.handleChange(undefined)}
-                  >
-                    Hapus pilihan
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-          )}
-        </form.Field>
+        {/* The song is only chosen while music is on (a chosen song is kept when off). */}
+        <form.Subscribe selector={(formState) => formState.values.music.enabled}>
+          {(musicOn) =>
+            musicOn ? (
+              <form.Field name="music.track">
+                {(field) => (
+                  <div className="space-y-2">
+                    {field.state.value ? (
+                      // biome-ignore lint/a11y/useMediaCaption: background music has no spoken content
+                      <audio
+                        controls
+                        preload="none"
+                        src={urlOf(library, field.state.value.mediaId)}
+                        className="w-full"
+                      />
+                    ) : null}
+                    <div className="flex flex-wrap gap-2">
+                      <MediaPicker
+                        kind="audio"
+                        library={library}
+                        selected={field.state.value ? [field.state.value.mediaId] : []}
+                        triggerLabel={field.state.value ? 'Ganti musik' : 'Pilih musik'}
+                        onConfirm={([mediaId]) =>
+                          field.handleChange(mediaId ? { mediaId } : undefined)
+                        }
+                      />
+                      {field.state.value ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => field.handleChange(undefined)}
+                        >
+                          Hapus pilihan
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                )}
+              </form.Field>
+            ) : null
+          }
+        </form.Subscribe>
       </SideSection>
     )
   },
