@@ -1,0 +1,1 @@
+ALTER TABLE `invitation` ADD `share_message` text;

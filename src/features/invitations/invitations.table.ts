@@ -28,6 +28,11 @@ export const invitation = sqliteTable(
     publishedContent: text('published_content', { mode: 'json' }).$type<InvitationContent>(),
     publishedThemeId: text('published_theme_id'),
     publishedAt: integer('published_at', { mode: 'timestamp_ms' }),
+    /**
+     * The customer's message for sharing guest links (M8a), with placeholders. Null means the
+     * default template. See src/features/guests/share-message.ts.
+     */
+    shareMessage: text('share_message'),
     /** Couple's choice: link expires 2–7 days after the last event (default 7). */
     linkExpiryDays: integer('link_expiry_days').notNull().default(7),
     suspendedAt: integer('suspended_at', { mode: 'timestamp_ms' }),
