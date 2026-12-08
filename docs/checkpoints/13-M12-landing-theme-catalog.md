@@ -1,6 +1,6 @@
 # 13 · M12 — Landing + theme catalog
 
-- **Status:** 🟡 Implemented, in review · branch `feat/m12-landing`
+- **Status:** ✅ Done · merged to `main` (launch item: pilot WhatsApp number)
 - **Lane:** — · **Depends on:** M10
 
 ## Expected output
@@ -20,7 +20,7 @@
 - [x] Catalog and demo pages (live mockups)
 - [x] OG image, favicon, metadata
 - [x] Remove the review pages; move sample media
-- [ ] Milestone: Yato UAT on phone + desktop
+- [x] Milestone: Yato UAT on phone + desktop
 
 ## Done when
 Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on phone + desktop · merged to `main`. See `docs/phase-plan.md` §1.
@@ -33,3 +33,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 | 2026-12-08 | Landing, catalog, demos, metadata | 9983899 |
 | 2026-12-08 | Code review approved; UI audit fixes: no "hubungi kami" without a contact, one filled CTA per view (outline header button, "Dashboard"), demo pill top-left, no mockups in the landing theme cards and all iframes lazy, clickable cards, brand type scale and tokens, copy, favicon tile, demo Open Graph; `frame-ancestors` header noted for P13 | c4a7489 |
 | 2026-12-08 | Re-review: Indonesian "Dasbor" label; compact demo pill; second hero mockup only on wide screens; site URL without trailing slash; re-review approved | f8db363 |
+| 2026-12-08 | Yato UAT passed; strict gate green; merged to `main` (no ADR). Open: `PILOT_WHATSAPP_NUMBER` before launch; `frame-ancestors` header in P13 | merge commit |
