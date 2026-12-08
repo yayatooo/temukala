@@ -67,12 +67,13 @@ export function ClassicTheme({ content, media, guest, slots }: ThemeProps) {
         className="mx-auto flex max-w-xl flex-col gap-20 px-6 pt-16 pb-28 break-words outline-none"
       >
         <h1 className="sr-only">Undangan pernikahan {coupleNames}</h1>
-        {content.words?.opening ? (
-          <p className="text-center text-pretty whitespace-pre-line text-(--theme-muted)">
-            {content.words.opening}
-          </p>
-        ) : null}
-        <CoupleSection content={content} media={media} />
+        {/* The opening leads straight into the couple it introduces. */}
+        <div className="space-y-8">
+          {content.words?.opening ? (
+            <p className="text-center text-pretty whitespace-pre-line">{content.words.opening}</p>
+          ) : null}
+          <CoupleSection content={content} media={media} />
+        </div>
 
         {content.countdown.enabled && mainEvent ? (
           <Section title="Menuju hari bahagia">
@@ -163,7 +164,7 @@ export function ClassicTheme({ content, media, guest, slots }: ThemeProps) {
             <p className="text-pretty text-(--theme-muted)">{content.closing.message}</p>
             <Signature words={content.words} coupleNames={coupleNames} />
           </Section>
-        ) : content.words?.hosts ? (
+        ) : content.words?.hosts || content.words?.hostIntro ? (
           // Who invites is shown even without a closing message.
           <section className="text-center">
             <Signature words={content.words} coupleNames={coupleNames} />
@@ -318,8 +319,10 @@ function Signature({
   const signature = getSignature(words, coupleNames)
   return (
     <div className="space-y-1 pt-6">
-      {signature.intro ? <p className="text-(--theme-muted)">{signature.intro}</p> : null}
-      <p className="font-display text-2xl font-semibold text-balance break-words">
+      {signature.intro ? (
+        <p className="whitespace-pre-line text-(--theme-muted)">{signature.intro}</p>
+      ) : null}
+      <p className="font-display text-2xl font-semibold text-balance break-words whitespace-pre-line">
         {signature.hosts}
       </p>
     </div>

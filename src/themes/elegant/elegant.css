@@ -3,7 +3,9 @@
  * Deep green with soft gold, serif headings (system serif stack: no web font dependency).
  * Theme tokens are scoped to the theme container; never override the platform :root.
  * Shared theme components read the same --theme-* names in every theme.
- * Contrast on --theme-bg: fg ~13:1, muted ~8:1, accent ~6.8:1; on --theme-surface all ≥ 6:1.
+ * Contrast (WCAG): on --theme-bg fg 11.8:1, muted 8.2:1, accent 6.3:1; on --theme-surface fg 9.9:1,
+ * muted 6.9:1, accent 5.3:1; on-accent on accent 6.3:1. --theme-line (~2:1) is decorative only:
+ * controls use --theme-muted for their edges.
  */
 .theme-elegant {
   --theme-bg: #13302b;
@@ -13,6 +15,10 @@
   --theme-accent: #c9a96a;
   --theme-on-accent: #13302b;
   --theme-line: #3e6158;
+  /* Native parts (scrollbars, autofill, number spinners) follow the dark background. */
+  color-scheme: dark;
+  /* Shared theme parts (countdown, gift card) use font-display: serif here, like the headings. */
+  --font-display: var(--font-serif);
   background-color: var(--theme-bg);
   color: var(--theme-fg);
 }

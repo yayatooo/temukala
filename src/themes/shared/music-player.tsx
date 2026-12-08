@@ -41,7 +41,7 @@ export function MusicPlayer({ src, audioRef, showControl }: MusicPlayerProps) {
           onClick={toggle}
           aria-label="Musik latar"
           aria-pressed={playing}
-          className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex size-12 items-center justify-center rounded-full bg-(--theme-accent) text-(--theme-on-accent) shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-(--theme-fg) focus-visible:ring-offset-2"
+          className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex size-12 items-center justify-center rounded-full bg-(--theme-accent) text-(--theme-on-accent) shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-(--theme-fg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-bg)"
         >
           {playing ? (
             <Pause className="size-5" aria-hidden="true" />

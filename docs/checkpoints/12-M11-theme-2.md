@@ -1,6 +1,6 @@
 # 12 · M11 — Theme #2
 
-- **Status:** 🔵 In progress · branch `feat/m11-theme-2`
+- **Status:** 🟡 Implemented, in review · branch `feat/m11-theme-2`
 - **Lane:** B (no DB schema) · **Depends on:** M4
 
 ## Context (Yato, 2026-12-08)
@@ -11,7 +11,7 @@ Invitations from the couple and from their parents often need a different look a
 - **Editable wording** for both themes (new optional content fields, older content stays valid, no DB migration):
   - salam & kata pengantar at the start of the invitation;
   - "Kami yang berbahagia" + the names of who invites (the couple, or e.g. "Keluarga Bapak … & Ibu …") at the end.
-- **Built-in templates** for that wording: Formal, Santai, Islami, Kristiani (pick, then edit).
+- **Built-in templates** for that wording: Formal, Santai, Islami, Kristiani (neutral, for the couple or anyone) and "Dari orang tua" (speaks for the parents; goes with "Yang mengundang"). Pick, then edit.
 
 ## Decisions (Yato, 2026-12-08)
 1. Parents' invitations: separate customer account (option 2).
@@ -22,12 +22,12 @@ Invitations from the couple and from their parents often need a different look a
 Note: Theme #2 uses the system serif font stack; a custom web font would be a new dependency (needs approval).
 
 ## Tasks
-- [ ] Content contract: optional `words` (opening, hostIntro, hosts) + templates
-- [ ] Editor section "Kata pengantar & pengundang" with templates
-- [ ] Shared cover/open behaviour extracted for both themes (rule of two)
-- [ ] Theme "Elegan" (registry, review page)
-- [ ] Both themes render the new wording
-- [ ] Tests: older content without `words` still parses/publishes; templates valid; registry ids unique
+- [x] Content contract: optional `words` (opening, hostIntro, hosts) + templates
+- [x] Editor section "Kata pengantar & pengundang" with templates
+- [x] Shared cover/open behaviour extracted for both themes (rule of two)
+- [x] Theme "Elegan" (registry, review page)
+- [x] Both themes render the new wording
+- [x] Tests: older content without `words` still parses/publishes; templates valid; registry ids unique
 - [ ] Milestone: Yato UAT on phone + desktop
 
 ## Done when
@@ -37,3 +37,5 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 | Date | Note | Commit |
 |---|---|---|
 | 2026-12-08 | Scope and decisions recorded; branch created | — |
+| 2026-12-08 | Implemented: optional `words` + templates, shared cover hook, theme Elegan, editor section | 0c66880, 65fc28d, 6455515 |
+| 2026-12-08 | Code review approved (required: a fallback test that could not fail; checkpoint); UI audit fixes: neutral templates + "Dari orang tua", multi-line intro/hosts (intro up to 200 chars for a closing salam), signature shown without a closing message, opening next to the couple, Elegan cover without overflow, color-scheme dark, serif display font, focus rings on dark themes; mutation checks 10/10 killed | fix commit |

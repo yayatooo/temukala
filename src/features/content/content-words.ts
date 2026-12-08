@@ -8,13 +8,16 @@ export type WordsTemplate = {
   words: Pick<InvitationWords, 'opening' | 'hostIntro'>
 }
 
+// Formal, Santai, Islami and Kristiani speak for the couple or anyone (the couple's names follow
+// right after the opening); "Dari orang tua" speaks for the parents and goes with "Yang
+// mengundang" filled in.
 export const WORDS_TEMPLATES: readonly WordsTemplate[] = [
   {
     id: 'formal',
     label: 'Formal',
     words: {
       opening:
-        'Dengan hormat, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan putra-putri kami.',
+        'Dengan hormat, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan:',
       hostIntro: 'Kami yang berbahagia,',
     },
   },
@@ -32,8 +35,8 @@ export const WORDS_TEMPLATES: readonly WordsTemplate[] = [
     label: 'Islami',
     words: {
       opening:
-        "Assalamu'alaikum Warahmatullahi Wabarakatuh.\n\nDengan memohon rahmat dan rida Allah SWT, kami bermaksud menyelenggarakan pernikahan putra-putri kami. Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.",
-      hostIntro: 'Kami yang berbahagia,',
+        'Assalamu’alaikum Warahmatullahi Wabarakatuh.\n\nDengan memohon rahmat dan rida Allah SWT, kami bermaksud menyelenggarakan pernikahan:',
+      hostIntro: 'Wassalamu’alaikum Warahmatullahi Wabarakatuh.\n\nKami yang berbahagia,',
     },
   },
   {
@@ -41,7 +44,16 @@ export const WORDS_TEMPLATES: readonly WordsTemplate[] = [
     label: 'Kristiani',
     words: {
       opening:
-        'Salam sejahtera dalam kasih Tuhan kita Yesus Kristus.\n\nDengan penuh sukacita, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan turut berbahagia dalam pemberkatan pernikahan putra-putri kami.',
+        'Salam sejahtera dalam kasih Tuhan kita Yesus Kristus.\n\nDengan penuh sukacita, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan turut berbahagia dalam pemberkatan pernikahan:',
+      hostIntro: 'Tuhan memberkati.\n\nKami yang berbahagia,',
+    },
+  },
+  {
+    id: 'orang-tua',
+    label: 'Dari orang tua',
+    words: {
+      opening:
+        'Dengan memohon rahmat Tuhan Yang Maha Esa, kami bermaksud menyelenggarakan pernikahan putra-putri kami. Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.',
       hostIntro: 'Kami yang berbahagia,',
     },
   },

@@ -50,5 +50,15 @@ describe('invitation wording (M11)', () => {
     expect(
       wordsSchema.safeParse({ opening: '', hostIntro: '', hosts: 'x'.repeat(301) }).success,
     ).toBe(false)
+    expect(
+      wordsSchema.safeParse({ opening: '', hostIntro: 'x'.repeat(201), hosts: '' }).success,
+    ).toBe(false)
+  })
+
+  it('only the parents template speaks of "putra-putri kami"', () => {
+    const parentsOnly = WORDS_TEMPLATES.filter((template) =>
+      template.words.opening.includes('putra-putri kami'),
+    ).map((template) => template.id)
+    expect(parentsOnly).toEqual(['orang-tua'])
   })
 })

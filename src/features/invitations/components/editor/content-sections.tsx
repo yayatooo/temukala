@@ -234,28 +234,30 @@ export const CoverSection = withForm({
   },
 })
 
+const TEMPLATE_OPENINGS = new Set(WORDS_TEMPLATES.map((template) => template.words.opening))
+const TEMPLATE_HOST_INTROS = new Set(WORDS_TEMPLATES.map((template) => template.words.hostIntro))
+
 export const WordsSection = withForm({
   ...editorFormOptions,
   props: sectionProps,
   render: function WordsSection({ form }) {
-    // Choosing a template over text the customer wrote asks first.
-    const [pending, setPending] = useState<WordsTemplate | null>(null)
+    // Kept after closing (`open: false`) so the dialog title stays right while it closes.
+    const [pending, setPending] = useState<{ template: WordsTemplate; open: boolean } | null>(null)
+    const templatesId = useId()
 
     function apply(template: WordsTemplate) {
       form.setFieldValue('words.opening', template.words.opening)
       form.setFieldValue('words.hostIntro', template.words.hostIntro)
     }
 
+    /** Text the customer wrote themselves (not empty, not a template's) is replaced only after asking. */
     function choose(template: WordsTemplate) {
       const opening = form.getFieldValue('words.opening') ?? ''
       const hostIntro = form.getFieldValue('words.hostIntro') ?? ''
       const ownText =
-        (opening !== '' || hostIntro !== '') &&
-        !WORDS_TEMPLATES.some(
-          (candidate) =>
-            candidate.words.opening === opening && candidate.words.hostIntro === hostIntro,
-        )
-      if (ownText) setPending(template)
+        (opening !== '' && !TEMPLATE_OPENINGS.has(opening)) ||
+        (hostIntro !== '' && !TEMPLATE_HOST_INTROS.has(hostIntro))
+      if (ownText) setPending({ template, open: true })
       else apply(template)
     }
 
@@ -264,58 +266,74 @@ export const WordsSection = withForm({
         section="words"
         description="Salam pembuka dan siapa yang mengundang, dengan bahasa Anda sendiri."
       >
-        <fieldset className="space-y-2">
+        <fieldset id={templatesId} className="space-y-2">
           <legend className="text-sm font-medium">Mulai dari template</legend>
-          <div className="flex flex-wrap gap-2">
-            {WORDS_TEMPLATES.map((template) => (
-              <Button
-                key={template.id}
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => choose(template)}
-              >
-                {template.label}
-              </Button>
-            ))}
-          </div>
+          <form.Subscribe selector={(formState) => formState.values.words}>
+            {(words) => (
+              <div className="flex flex-wrap gap-2">
+                {WORDS_TEMPLATES.map((template) => {
+                  const active =
+                    words?.opening === template.words.opening &&
+                    words?.hostIntro === template.words.hostIntro
+                  return (
+                    <Button
+                      key={template.id}
+                      type="button"
+                      variant={active ? 'secondary' : 'outline'}
+                      size="sm"
+                      aria-pressed={active}
+                      onClick={() => choose(template)}
+                    >
+                      {template.label}
+                    </Button>
+                  )
+                })}
+              </div>
+            )}
+          </form.Subscribe>
         </fieldset>
         <form.AppField name="words.opening">
           {(field) => (
             <field.TextAreaField
               label="Salam & kata pengantar (opsional)"
-              description="Tampil di awal undangan, sebelum nama mempelai."
+              description="Tampil di awal undangan, tepat sebelum nama mempelai."
               rows={5}
             />
           )}
         </form.AppField>
         <form.AppField name="words.hostIntro">
           {(field) => (
-            <field.TextField
-              label="Kalimat penutup (opsional)"
-              placeholder="Kami yang berbahagia,"
+            <field.TextAreaField
+              label="Kalimat sebelum nama pengundang (opsional)"
+              description="Mis. Kami yang berbahagia,"
+              rows={2}
             />
           )}
         </form.AppField>
         <form.AppField name="words.hosts">
           {(field) => (
-            <field.TextField
+            <field.TextAreaField
               label="Yang mengundang (opsional)"
-              placeholder="Keluarga Bapak ... & Ibu ..."
-              description="Kosongkan untuk memakai nama mempelai."
+              description="Mis. Keluarga Bapak ... & Ibu ... (satu keluarga per baris). Isi bila undangan dikirim keluarga; kosongkan untuk memakai nama mempelai."
+              rows={2}
             />
           )}
         </form.AppField>
         <ConfirmDialog
-          open={pending !== null}
+          open={pending?.open ?? false}
           onOpenChange={(open) => {
-            if (!open) setPending(null)
+            if (!open) setPending((current) => current && { ...current, open: false })
           }}
-          title={`Ganti dengan template ${pending?.label ?? ''}?`}
-          description="Salam pembuka dan kalimat penutup yang sudah Anda tulis akan diganti."
+          title={`Ganti dengan template ${pending?.template.label ?? ''}?`}
+          description="Salam pembuka dan kalimat sebelum nama pengundang yang sudah Anda tulis akan diganti."
           confirmLabel="Ganti"
+          // The dialog has no trigger: focus returns to the template buttons.
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            document.getElementById(templatesId)?.querySelector<HTMLElement>('button')?.focus()
+          }}
           onConfirm={() => {
-            if (pending) apply(pending)
+            if (pending) apply(pending.template)
           }}
         />
       </SectionShell>

@@ -9,9 +9,9 @@ import { RSVP_ERRORS, RSVP_UNEXPECTED_ERROR } from './rsvp-labels'
 // Rendered inside a public theme (slots.rsvp), so it uses the theme's --theme-* colours.
 // Controls rest on --theme-muted (not --theme-line) so their edges reach 3:1 contrast.
 const choiceClass =
-  'group flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-(--theme-surface) px-4 text-base font-medium ring-1 ring-(--theme-muted) has-checked:bg-(--theme-accent) has-checked:font-semibold has-checked:text-(--theme-on-accent) has-checked:ring-(--theme-accent) has-focus-visible:ring-2 has-focus-visible:ring-(--theme-fg) has-focus-visible:ring-offset-2'
+  'group flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-(--theme-surface) px-4 text-base font-medium ring-1 ring-(--theme-muted) has-checked:bg-(--theme-accent) has-checked:font-semibold has-checked:text-(--theme-on-accent) has-checked:ring-(--theme-accent) has-focus-visible:ring-2 has-focus-visible:ring-(--theme-fg) has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-(--theme-bg)'
 const primaryButtonClass =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-full bg-(--theme-accent) px-6 text-base font-medium text-(--theme-on-accent) outline-none focus-visible:ring-2 focus-visible:ring-(--theme-fg) focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60'
+  'inline-flex h-12 items-center justify-center gap-2 rounded-full bg-(--theme-accent) px-6 text-base font-medium text-(--theme-on-accent) outline-none focus-visible:ring-2 focus-visible:ring-(--theme-fg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-bg) aria-disabled:cursor-not-allowed aria-disabled:opacity-60'
 const secondaryButtonClass =
   'inline-flex h-11 items-center justify-center rounded-full border border-(--theme-muted) px-5 text-sm font-medium outline-none hover:bg-(--theme-bg) focus-visible:ring-2 focus-visible:ring-(--theme-fg)'
 

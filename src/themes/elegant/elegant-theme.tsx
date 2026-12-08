@@ -70,16 +70,18 @@ export function ElegantTheme({ content, media, guest, slots }: ThemeProps) {
       >
         <h1 className="sr-only">Undangan pernikahan {coupleNames}</h1>
 
-        {content.words?.opening ? (
-          <div className="space-y-6 text-center">
-            <Ornament />
-            <p className="font-serif text-lg leading-relaxed text-pretty whitespace-pre-line">
-              {content.words.opening}
-            </p>
-          </div>
-        ) : null}
-
-        <CoupleSection content={content} media={media} />
+        {/* The opening leads straight into the couple it introduces. */}
+        <div className="space-y-8">
+          {content.words?.opening ? (
+            <div className="space-y-6 text-center">
+              <Ornament />
+              <p className="font-serif text-lg leading-relaxed text-pretty whitespace-pre-line">
+                {content.words.opening}
+              </p>
+            </div>
+          ) : null}
+          <CoupleSection content={content} media={media} />
+        </div>
 
         {content.countdown.enabled && mainEvent ? (
           <Section eyebrow="Menghitung hari" title="Menuju Hari Bahagia">
@@ -154,7 +156,7 @@ export function ElegantTheme({ content, media, guest, slots }: ThemeProps) {
           <Section
             eyebrow="Tanda kasih"
             title="Hadiah Pernikahan"
-            description="Doa restu Anda adalah karunia bagi kami. Bila ingin memberi tanda kasih, dapat melalui:"
+            description="Doa restu Anda merupakan hadiah terindah bagi kami. Bila ingin memberi tanda kasih, dapat melalui:"
           >
             <div className="space-y-3">
               {content.gift.accounts.map((account, index) => (
@@ -184,7 +186,7 @@ export function ElegantTheme({ content, media, guest, slots }: ThemeProps) {
             </p>
             <Signature words={content.words} coupleNames={coupleNames} />
           </Section>
-        ) : content.words?.hosts ? (
+        ) : content.words?.hosts || content.words?.hostIntro ? (
           // Who invites is shown even without a closing message.
           <section className="text-center">
             <Signature words={content.words} coupleNames={coupleNames} />
@@ -239,12 +241,13 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
         }
       }}
       // Scrolls on short screens (e.g. inside WhatsApp) so the open button is never cut off.
-      className={`fixed inset-0 z-50 overflow-y-auto bg-(--theme-bg) p-3 transition-[opacity,translate] duration-800 ease-[cubic-bezier(0.4,0,1,1)] motion-reduce:transition-none ${
+      className={`fixed inset-0 z-50 flex overflow-y-auto bg-(--theme-bg) p-3 transition-[opacity,translate] duration-800 ease-[cubic-bezier(0.4,0,1,1)] motion-reduce:transition-none ${
         leaving ? '-translate-y-full opacity-0' : ''
       }`}
     >
-      <div className="min-h-full border border-(--theme-accent)/50 p-1.5">
-        <div className="flex min-h-[calc(100svh-2.25rem)] flex-col items-center justify-center-safe gap-6 border border-(--theme-accent)/25 px-6 py-10 text-center break-words">
+      {/* Frames fill the screen with flex (no height arithmetic) and grow on short screens. */}
+      <div className="flex min-h-full flex-1 flex-col border border-(--theme-accent)/50 p-1.5">
+        <div className="flex flex-1 flex-col items-center justify-center-safe gap-6 border border-(--theme-accent)/25 px-6 py-10 text-center break-words">
           {content.cover.title ? (
             <p className="text-xs tracking-[0.3em] text-(--theme-accent) uppercase">
               {content.cover.title}
@@ -291,12 +294,16 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
 
 function CoupleSection({ content, media }: Pick<ThemeProps, 'content' | 'media'>) {
   const [first, second] = content.couple.partners
+  const withPhotos = Boolean(first.photo || second.photo)
   return (
     <section aria-label="Mempelai" className="space-y-10 text-center">
       <Ornament />
       <div className="grid gap-10 sm:grid-cols-[1fr_auto_1fr] sm:items-start sm:gap-6">
         <Partner partner={first} photo={mediaFor(media, first.photo?.mediaId)} />
-        <p aria-hidden="true" className="font-serif text-4xl text-(--theme-accent) sm:pt-32">
+        <p
+          aria-hidden="true"
+          className={`font-serif text-4xl text-(--theme-accent) ${withPhotos ? 'sm:pt-32' : 'sm:pt-1'}`}
+        >
           &amp;
         </p>
         <Partner partner={second} photo={mediaFor(media, second.photo?.mediaId)} />
@@ -369,8 +376,10 @@ function Signature({
   const signature = getSignature(words, coupleNames)
   return (
     <div className="space-y-2 pt-8">
-      {signature.intro ? <p className="text-(--theme-muted)">{signature.intro}</p> : null}
-      <p className="font-serif text-2xl text-balance break-words text-(--theme-accent)">
+      {signature.intro ? (
+        <p className="whitespace-pre-line text-(--theme-muted)">{signature.intro}</p>
+      ) : null}
+      <p className="font-serif text-2xl text-balance break-words whitespace-pre-line text-(--theme-accent)">
         {signature.hosts}
       </p>
     </div>

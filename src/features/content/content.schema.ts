@@ -67,8 +67,8 @@ export type InvitationEvent = z.infer<typeof eventSchema>
 export const wordsSchema = z.object({
   /** Salam & kata pengantar, shown before the couple. */
   opening: text(1000),
-  /** e.g. "Kami yang berbahagia,". */
-  hostIntro: text(80),
+  /** The line(s) before who invites, e.g. "Kami yang berbahagia," (may hold a closing salam). */
+  hostIntro: text(200),
   /** Who invites, e.g. "Keluarga Bapak Ahmad & Ibu Siti". Empty: the couple's names. */
   hosts: text(300),
 })
