@@ -1,6 +1,6 @@
 # 11 · M10 — Wishes
 
-- **Status:** 🟡 Implemented, in review · branch `feat/m10-wishes`
+- **Status:** ✅ Done · merged to `main`
 - **Lane:** A · **Depends on:** M9
 - **Rate limit:** ADR draft `docs/decision/draft-wishes-rate-limit-by-sender.md` (extends ADR 0016)
 
@@ -25,7 +25,7 @@ Proposed details (reported to Yato): separate "Ucapan" page in the dashboard; li
 - [x] Public submit + list (eligibility, rate limit, honeypot, cap, upsert for personal links)
 - [x] Customer page "Ucapan" with hide/show; dashboard count; guest delete refused with a wish
 - [x] Tests: hidden wishes never public, validation + honeypot, personal upsert keeps hidden state, general link creates new wishes, cap, unavailable invitation / section off refused, isolation, rate-limit decisions
-- [ ] Milestone: full end-to-end journey (Yato UAT)
+- [x] Milestone: full end-to-end journey (Yato UAT)
 
 ## Done when
 Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on phone + desktop · merged to `main`. See `docs/phase-plan.md` §1.
@@ -37,3 +37,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 | 2026-12-08 | Implemented: migration 0010, wish bindings, public section + submit/list, Ucapan page, dashboard count | 2b20e51, 531c430, 70bdcb1 |
 | 2026-12-08 | Code review (required: made-up link keys could exhaust an invitation's limit) fixed with IP → sender → invitation order and a per-IP binding; UI audit fixes; mutation checks 18/18 killed; shuffled stress 5/5 | 403c7fa, 7cc7bdc |
 | 2026-12-08 | Re-review: IPv6 counted per /64, cap counts visible wishes only, honeypot stops after the address check; residual risk in the ADR; re-review approved; mutation checks 22/22 killed | b3d0552 |
+| 2026-12-08 | Yato UAT passed (incl. full end-to-end journey); ADR numbered at merge; strict gate green; merged to `main` | merge commit |
