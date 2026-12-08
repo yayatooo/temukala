@@ -32,4 +32,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 | 2026-12-08 | Review pages removed, sample media moved to /demo, OG image and icons added (this commit alone does not build: `/` still imported the review page until the next commit) | 7324950 |
 | 2026-12-08 | Landing, catalog, demos, metadata | 9983899 |
 | 2026-12-08 | Code review approved; UI audit fixes: no "hubungi kami" without a contact, one filled CTA per view (outline header button, "Dashboard"), demo pill top-left, no mockups in the landing theme cards and all iframes lazy, clickable cards, brand type scale and tokens, copy, favicon tile, demo Open Graph; `frame-ancestors` header noted for P13 | c4a7489 |
-| 2026-12-08 | Re-review: Indonesian "Dasbor" label; compact demo pill; second hero mockup only on wide screens; site URL without trailing slash | follow-up commit |
+| 2026-12-08 | Re-review: Indonesian "Dasbor" label; compact demo pill; second hero mockup only on wide screens; site URL without trailing slash; re-review approved | f8db363 |
