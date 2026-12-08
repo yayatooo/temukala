@@ -35,7 +35,7 @@ export const WORDS_TEMPLATES: readonly WordsTemplate[] = [
     label: 'Islami',
     words: {
       opening:
-        'Assalamu’alaikum Warahmatullahi Wabarakatuh.\n\nDengan memohon rahmat dan rida Allah SWT, kami bermaksud menyelenggarakan pernikahan:',
+        'Assalamu’alaikum Warahmatullahi Wabarakatuh.\n\nDengan memohon rahmat dan rida Allah SWT, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada pernikahan:',
       hostIntro: 'Wassalamu’alaikum Warahmatullahi Wabarakatuh.\n\nKami yang berbahagia,',
     },
   },

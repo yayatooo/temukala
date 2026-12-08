@@ -282,6 +282,7 @@ export const WordsSection = withForm({
                       variant={active ? 'secondary' : 'outline'}
                       size="sm"
                       aria-pressed={active}
+                      data-template={template.id}
                       onClick={() => choose(template)}
                     >
                       {template.label}
@@ -327,10 +328,13 @@ export const WordsSection = withForm({
           title={`Ganti dengan template ${pending?.template.label ?? ''}?`}
           description="Salam pembuka dan kalimat sebelum nama pengundang yang sudah Anda tulis akan diganti."
           confirmLabel="Ganti"
-          // The dialog has no trigger: focus returns to the template buttons.
+          // The dialog has no trigger: focus returns to the template that was chosen.
           onCloseAutoFocus={(event) => {
             event.preventDefault()
-            document.getElementById(templatesId)?.querySelector<HTMLElement>('button')?.focus()
+            document
+              .getElementById(templatesId)
+              ?.querySelector<HTMLElement>(`[data-template="${pending?.template.id ?? ''}"]`)
+              ?.focus()
           }}
           onConfirm={() => {
             if (pending) apply(pending.template)

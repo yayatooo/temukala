@@ -17,8 +17,15 @@
   --theme-line: #3e6158;
   /* Native parts (scrollbars, autofill, number spinners) follow the dark background. */
   color-scheme: dark;
-  /* Shared theme parts (countdown, gift card) use font-display: serif here, like the headings. */
-  --font-display: var(--font-serif);
   background-color: var(--theme-bg);
   color: var(--theme-fg);
+}
+
+/*
+ * Shared theme parts (countdown, gift card) use the font-display utility. Tailwind writes that
+ * font stack into the utility itself (@theme inline), so a variable cannot switch it: this
+ * scoped, unlayered rule makes them serif like the rest of the theme.
+ */
+.theme-elegant .font-display {
+  font-family: var(--font-serif);
 }

@@ -80,7 +80,8 @@ export function ElegantTheme({ content, media, guest, slots }: ThemeProps) {
               </p>
             </div>
           ) : null}
-          <CoupleSection content={content} media={media} />
+          {/* The opening already has its ornament. */}
+          <CoupleSection content={content} media={media} ornament={!content.words?.opening} />
         </div>
 
         {content.countdown.enabled && mainEvent ? (
@@ -241,12 +242,15 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
         }
       }}
       // Scrolls on short screens (e.g. inside WhatsApp) so the open button is never cut off.
-      className={`fixed inset-0 z-50 flex overflow-y-auto bg-(--theme-bg) p-3 transition-[opacity,translate] duration-800 ease-[cubic-bezier(0.4,0,1,1)] motion-reduce:transition-none ${
+      className={`fixed inset-0 z-50 flex flex-col overflow-y-auto bg-(--theme-bg) p-3 transition-[opacity,translate] duration-800 ease-[cubic-bezier(0.4,0,1,1)] motion-reduce:transition-none ${
         leaving ? '-translate-y-full opacity-0' : ''
       }`}
     >
-      {/* Frames fill the screen with flex (no height arithmetic) and grow on short screens. */}
-      <div className="flex min-h-full flex-1 flex-col border border-(--theme-accent)/50 p-1.5">
+      {/*
+        Frames fill the screen with column flex (no height arithmetic); on the main axis they
+        also grow with their content on short screens, so both frames stay around it.
+      */}
+      <div className="flex flex-1 flex-col border border-(--theme-accent)/50 p-1.5">
         <div className="flex flex-1 flex-col items-center justify-center-safe gap-6 border border-(--theme-accent)/25 px-6 py-10 text-center break-words">
           {content.cover.title ? (
             <p className="text-xs tracking-[0.3em] text-(--theme-accent) uppercase">
@@ -292,12 +296,16 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
   )
 }
 
-function CoupleSection({ content, media }: Pick<ThemeProps, 'content' | 'media'>) {
+function CoupleSection({
+  content,
+  media,
+  ornament,
+}: Pick<ThemeProps, 'content' | 'media'> & { ornament: boolean }) {
   const [first, second] = content.couple.partners
   const withPhotos = Boolean(first.photo || second.photo)
   return (
     <section aria-label="Mempelai" className="space-y-10 text-center">
-      <Ornament />
+      {ornament ? <Ornament /> : null}
       <div className="grid gap-10 sm:grid-cols-[1fr_auto_1fr] sm:items-start sm:gap-6">
         <Partner partner={first} photo={mediaFor(media, first.photo?.mediaId)} />
         <p

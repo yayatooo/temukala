@@ -33,6 +33,16 @@ describe.each(themeRegistry.map((theme) => [theme.name, theme] as const))(
       expect(html).not.toContain('Keluarga Bapak Hendra Wijaya')
     })
 
+    it('without hosts, the intro still leads to the couple when the closing message is off', () => {
+      const introOnly = content()
+      introOnly.closing.enabled = false
+      introOnly.words = { opening: '', hostIntro: 'Kami yang berbahagia,', hosts: '' }
+      const html = render(theme, { content: introOnly })
+      // The couple's names already appear on the cover, so check the signature line itself.
+      expect(html).toContain('Kami yang berbahagia,')
+      expect(html).not.toContain('Keluarga Bapak Hendra Wijaya')
+    })
+
     it('shows who invites even when the closing message is off', () => {
       const noClosing = content()
       noClosing.closing.enabled = false
