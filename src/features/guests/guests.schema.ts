@@ -1,6 +1,7 @@
 // Guest rules shared by the server and the guest list UI (M8).
 import { z } from 'zod'
 import { normalizeSlug } from '@/features/invitations/invitations.schema'
+import { maxAttendeesSchema, rsvpStatusSchema } from '@/features/rsvp/rsvp.schema'
 import { SHARE_MESSAGE_MAX_LENGTH } from './share-message'
 
 export const GUEST_LIMITS = {
@@ -48,11 +49,22 @@ const groupNameSchema = z
   .max(GUEST_LIMITS.groupMax, `Nama grup maksimal ${GUEST_LIMITS.groupMax} karakter.`)
 
 /** What the customer fills in. An empty group means "no group". */
-export const guestInputSchema = z.object({ name: guestNameSchema, group: groupNameSchema })
+export const guestInputSchema = z.object({
+  name: guestNameSchema,
+  group: groupNameSchema,
+  /** How many people this guest may confirm in the RSVP (M9). */
+  maxAttendees: maxAttendeesSchema,
+})
 export type GuestInput = z.input<typeof guestInputSchema>
 
 /** Refusals the guest list can show (see guests.service.ts). */
-export type GuestErrorCode = 'no_invitation' | 'not_found' | 'limit_reached' | 'not_archived'
+export type GuestErrorCode =
+  | 'no_invitation'
+  | 'not_found'
+  | 'limit_reached'
+  | 'not_archived'
+  /** The guest answered the RSVP: deleting would lose that history (CUS-05). */
+  | 'has_rsvp'
 
 export const guestIdSchema = z.object({ guestId: z.string().min(1).max(100) })
 
@@ -65,6 +77,7 @@ export const guestListSearchSchema = z.object({
   q: z.string().trim().max(100).optional().catch(undefined),
   group: z.string().max(GUEST_LIMITS.groupMax).optional().catch(undefined),
   view: z.enum(['active', 'archived']).optional().catch(undefined),
+  rsvp: rsvpStatusSchema.optional().catch(undefined),
 })
 export type GuestListSearch = z.infer<typeof guestListSearchSchema>
 

@@ -15,6 +15,8 @@ export const guest = sqliteTable(
     name: text('name').notNull(),
     /** Free text chosen by the customer (e.g. "Keluarga"); null when none. */
     groupName: text('group_name'),
+    /** How many people (the guest included) may be confirmed in the RSVP (M9): 1–10. */
+    maxAttendees: integer('max_attendees').notNull().default(2),
     /** Random, unguessable key of the personal link. A new one invalidates the old link. */
     publicId: text('public_id').notNull(),
     /** Archived guests are hidden from the active list and their link no longer personalizes. */

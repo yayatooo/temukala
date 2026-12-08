@@ -8,6 +8,8 @@ const PUBLIC_SERVER_FUNCTIONS: Record<string, string> = {
   getCurrentUser: 'returns the signed-in user or null; route guards use it',
   getPasswordLink: 'the single-use token in the link is the credential',
   getPublicInvitation: 'guests have no account; availability is the eligibility function',
+  submitRsvpFn:
+    'the personal link key is the credential (ADR 0015); rate-limited, eligibility checked',
 }
 
 const FN_FILES: Record<string, string> = import.meta.glob('/src/**/*.fn.ts', {

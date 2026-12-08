@@ -12,10 +12,10 @@ import { getDb } from '@/server/db'
 import sample from '@/themes/fixtures/sample-invitation.json'
 import { buildGuestKey, GUEST_LIMITS, PUBLIC_ID_ALPHABET, parseGuestKey } from './guests.schema'
 import {
-  countActiveGuests,
   createGuest,
   deleteGuest,
-  findGuestForPublicLink,
+  findActiveGuestByKey,
+  getGuestSummary,
   listGuests,
   newPublicId,
   regenerateGuestLink,
@@ -40,7 +40,13 @@ async function customer(email: string) {
   return { ownerId: owner.id, invitationId: created.id }
 }
 
-const budi = { name: 'Budi Santoso', group: 'Teman kantor' }
+const budi = { name: 'Budi Santoso', group: 'Teman kantor', maxAttendees: 2 }
+
+/** What the public cover gets: the name of the active guest behind a key, or null. */
+async function findGuestForPublicLink(input: { invitationId: string; guestKey: string }) {
+  const found = await findActiveGuestByKey(input)
+  return found ? { displayName: found.name } : null
+}
 
 describe('guest list', () => {
   it('allows duplicate names; each guest gets its own link key', async () => {
@@ -55,12 +61,20 @@ describe('guest list', () => {
 
   it('stores trimmed values and no group when the group is empty', async () => {
     const { ownerId } = await customer('tamu-rapi@example.com')
-    const created = await createGuest({ ownerId, guest: { name: '  Sari  ', group: '  ' } })
+    const created = await createGuest({
+      ownerId,
+      guest: { name: '  Sari  ', group: '  ', maxAttendees: 2 },
+    })
     expect(created).toMatchObject({ name: 'Sari', group: null })
     await expect(
-      createGuest({ ownerId, guest: { name: 'x'.repeat(GUEST_LIMITS.nameMax + 1), group: '' } }),
+      createGuest({
+        ownerId,
+        guest: { name: 'x'.repeat(GUEST_LIMITS.nameMax + 1), group: '', maxAttendees: 2 },
+      }),
     ).rejects.toThrow()
-    await expect(createGuest({ ownerId, guest: { name: '   ', group: '' } })).rejects.toThrow()
+    await expect(
+      createGuest({ ownerId, guest: { name: '   ', group: '', maxAttendees: 2 } }),
+    ).rejects.toThrow()
   })
 
   it('counts only active guests for the dashboard', async () => {
@@ -69,7 +83,7 @@ describe('guest list', () => {
     const archived = await createGuest({ ownerId, guest: budi })
     await setGuestArchived({ ownerId, guestId: archived.id, archived: true, now: NOW })
     expect(kept.archivedAt).toBeNull()
-    expect(await countActiveGuests({ ownerId })).toBe(1)
+    expect((await getGuestSummary({ ownerId })).guests).toBe(1)
   })
 
   it('refuses a customer without an invitation', async () => {
@@ -147,7 +161,11 @@ describe('personal link on the public page (AC-06)', () => {
     const { ownerId, invitationId } = await customer('publik-ganti-nama@example.com')
     const created = await createGuest({ ownerId, guest: budi })
     const oldLink = buildGuestKey(created.name, created.publicId)
-    await updateGuest({ ownerId, guestId: created.id, guest: { name: 'Budi S.', group: '' } })
+    await updateGuest({
+      ownerId,
+      guestId: created.id,
+      guest: { name: 'Budi S.', group: '', maxAttendees: 2 },
+    })
 
     expect(await findGuestForPublicLink({ invitationId, guestKey: oldLink })).toEqual({
       displayName: 'Budi S.',
@@ -233,10 +251,10 @@ describe('isolation (AC-02)', () => {
     const asB = { ownerId: b.ownerId, guestId: created.id }
 
     expect((await listGuests({ ownerId: b.ownerId })).guests).toEqual([])
-    expect(await countActiveGuests({ ownerId: b.ownerId })).toBe(0)
+    expect((await getGuestSummary({ ownerId: b.ownerId })).guests).toBe(0)
     const notFound = { code: 'not_found' }
     await expect(
-      updateGuest({ ...asB, guest: { name: 'Diubah', group: '' } }),
+      updateGuest({ ...asB, guest: { name: 'Diubah', group: '', maxAttendees: 2 } }),
     ).rejects.toMatchObject(notFound)
     await expect(setGuestArchived({ ...asB, archived: false, now: NOW })).rejects.toMatchObject(
       notFound,
