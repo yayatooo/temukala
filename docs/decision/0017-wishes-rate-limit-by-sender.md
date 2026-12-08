@@ -1,4 +1,4 @@
-# NNNN: Rate-limit public wishes by sender (IP on the general link)
+# 0017: Rate-limit public wishes by sender (IP on the general link)
 
 - **Date:** 2026-12-08
 - **Status:** Accepted (Yato, 2026-12-08)
