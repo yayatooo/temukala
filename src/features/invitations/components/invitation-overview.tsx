@@ -32,15 +32,7 @@ function calendarDaysUntil(date: string, timeZone: string, now: Date) {
 }
 
 /** The customer's dashboard: where their invitation stands and what to do next. */
-export function InvitationOverview({
-  state,
-  activeGuests,
-  now,
-}: {
-  state: EditorState
-  activeGuests: number
-  now: Date
-}) {
+export function InvitationOverview({ state, now }: { state: EditorState; now: Date }) {
   const status = CUSTOMER_INVITATION_STATE[state.state]
   const mainEvent = getMainEvent(state.draft.events)
   const daysLeft = mainEvent ? calendarDaysUntil(mainEvent.date, mainEvent.timeZone, now) : null
@@ -126,10 +118,6 @@ export function InvitationOverview({
           ) : daysLeft === 0 ? (
             <p className="text-lg font-semibold">Hari ini</p>
           ) : null}
-          <p>
-            <span className="tabular-nums">{activeGuests.toLocaleString('id-ID')}</span> tamu
-            terdaftar
-          </p>
           <p className="text-muted-foreground">
             {state.accessExpiresAt
               ? `Akses pilot sampai ${dateFormat.format(new Date(state.accessExpiresAt.getTime() - 1))}.`

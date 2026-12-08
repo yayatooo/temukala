@@ -3,6 +3,8 @@ import { MailOpen } from 'lucide-react'
 import { GuestList } from '@/features/guests/components/guest-list'
 import { listGuestsFn } from '@/features/guests/guests.fn'
 import { guestListSearchSchema } from '@/features/guests/guests.schema'
+import { RsvpSummaryCards } from '@/features/rsvp/components/rsvp-summary'
+import { summarizeRsvp } from '@/features/rsvp/rsvp.schema'
 import { EmptyState } from '@/shared/components/empty-state'
 import { PageHeader } from '@/shared/components/page-header'
 
@@ -24,7 +26,10 @@ function GuestsPage() {
         description="Daftar tamu dan tautan personalnya. Bagikan lewat WhatsApp, atau lewat menu ⋯ untuk Instagram dan aplikasi lain."
       />
       {result.ok ? (
-        <GuestList data={result} search={search} />
+        <div className="space-y-6">
+          <RsvpSummaryCards summary={summarizeRsvp(result.guests)} />
+          <GuestList data={result} search={search} />
+        </div>
       ) : (
         <EmptyState
           icon={MailOpen}

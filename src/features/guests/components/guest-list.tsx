@@ -19,6 +19,13 @@ import {
 import { useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { CUSTOMER_INVITATION_STATE } from '@/features/invitations/components/invitation-state-labels'
+import {
+  RSVP_STATUS_LABELS,
+  RSVP_STATUSES,
+  type RsvpAnswer,
+  rsvpStatus,
+  rsvpStatusSchema,
+} from '@/features/rsvp/rsvp.schema'
 import { ConfirmActionError, ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { EmptyState } from '@/shared/components/empty-state'
 import { SearchForm } from '@/shared/components/search-form'
@@ -64,6 +71,7 @@ type ActionResult = { ok: true } | { ok: false; code: GuestErrorCode }
 
 function matches(guest: GuestRow, search: GuestListSearch) {
   if (search.group && guest.group !== search.group) return false
+  if (search.rsvp && rsvpStatus(guest.rsvp) !== search.rsvp) return false
   if (!search.q) return true
   return guest.name.toLocaleLowerCase('id').includes(search.q.toLocaleLowerCase('id'))
 }
@@ -78,6 +86,7 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
   const router = useRouter()
   const groupSelectId = useId()
   const limitId = useId()
+  const statusSelectId = useId()
   const addButtonRef = useRef<HTMLButtonElement>(null)
   const messageButtonRef = useRef<HTMLButtonElement>(null)
   const resultsRef = useRef<HTMLElement>(null)
@@ -92,7 +101,7 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
   ].sort((a, b) => a.localeCompare(b, 'id'))
   const shown = (view === 'archived' ? archived : active).filter((guest) => matches(guest, search))
   const full = data.guests.length >= GUEST_LIMITS.perInvitation
-  const filtered = Boolean(search.q || search.group)
+  const filtered = Boolean(search.q || search.group || search.rsvp)
 
   function setSearch(next: Partial<GuestListSearch>) {
     void navigate({ to: '/dashboard/guests', search: (prev) => ({ ...prev, ...next }) })
@@ -213,6 +222,25 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
               </NativeSelect>
             </div>
           ) : null}
+          <div className="flex items-center gap-2">
+            <Label htmlFor={statusSelectId} className="text-sm text-muted-foreground">
+              Kehadiran
+            </Label>
+            <NativeSelect
+              id={statusSelectId}
+              value={search.rsvp ?? ''}
+              onChange={(event) =>
+                setSearch({ rsvp: rsvpStatusSchema.safeParse(event.target.value).data })
+              }
+            >
+              <option value="">Semua</option>
+              {RSVP_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {RSVP_STATUS_LABELS[status]}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
         </div>
       ) : null}
 
@@ -258,7 +286,7 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setSearch({ q: undefined, group: undefined })}
+                onClick={() => setSearch({ q: undefined, group: undefined, rsvp: undefined })}
               >
                 Hapus filter
               </Button>
@@ -412,11 +440,10 @@ function GuestItem({
     <li className="flex flex-wrap items-center gap-x-3 gap-y-3 p-4">
       <div className="min-w-0 flex-1 basis-48">
         <p className="font-medium break-words">{guest.name}</p>
-        {guest.group ? (
-          <Badge variant="muted" className="mt-1">
-            {guest.group}
-          </Badge>
-        ) : null}
+        <div className="mt-1 flex flex-wrap gap-1.5">
+          <RsvpBadge answer={guest.rsvp} />
+          {guest.group ? <Badge variant="muted">{guest.group}</Badge> : null}
+        </div>
       </div>
 
       {guest.archivedAt ? (
@@ -530,4 +557,14 @@ function GuestItem({
       )}
     </li>
   )
+}
+
+/** The guest's RSVP at a glance: "Hadir · 4 orang", "Tidak hadir" or "Belum menjawab". */
+function RsvpBadge({ answer }: { answer: RsvpAnswer | null }) {
+  const status = rsvpStatus(answer)
+  const label = RSVP_STATUS_LABELS[status]
+  if (status === 'attending' && answer) {
+    return <Badge>{`${label} · ${answer.attendees.toLocaleString('id-ID')} orang`}</Badge>
+  }
+  return <Badge variant={status === 'declined' ? 'secondary' : 'outline'}>{label}</Badge>
 }
