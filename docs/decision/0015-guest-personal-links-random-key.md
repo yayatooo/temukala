@@ -1,4 +1,4 @@
-# NNNN: Guest personal links use a random key with a decorative name
+# 0015: Guest personal links use a random key with a decorative name
 
 - **Date:** 2026-12-08
 - **Status:** Accepted (Yato, 2026-12-07; UAT 2026-12-08)

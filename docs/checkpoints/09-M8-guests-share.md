@@ -14,7 +14,7 @@
 3. Removing a guest: archive (hidden from the active list, link stops personalizing, can be restored) plus permanent delete. From M9 on, permanent delete is refused for guests with an RSVP.
 4. Groups: free text with suggestions from groups already used, filterable. No groups table.
 
-Decided during M8 (implementation details, reported to Yato): guest name max 100 characters, group max 50; at most 1,000 guests per invitation (archived included); link key 10 characters from a 32-letter alphabet (50 random bits, no i/l/o/u); readable name part cut at 40 characters; permanent delete only for archived guests (archive first); WhatsApp message is a fixed Indonesian template the customer can edit in WhatsApp; guest changes are not audited (guest names stay out of logs). ADRs 0006/0007 are referenced by the plan but not in the repo; the guest-key choice above is recorded in `docs/decision/draft-guest-personal-links-random-key.md` (numbered at merge).
+Decided during M8 (implementation details, reported to Yato): guest name max 100 characters, group max 50; at most 1,000 guests per invitation (archived included); link key 10 characters from a 32-letter alphabet (50 random bits, no i/l/o/u); readable name part cut at 40 characters; permanent delete only for archived guests (archive first); WhatsApp message is a fixed Indonesian template the customer can edit in WhatsApp; guest changes are not audited (guest names stay out of logs). ADRs 0006/0007 are referenced by the plan but not in the repo; the guest-key choice above is recorded in ADR 0015 (`docs/decision/0015-guest-personal-links-random-key.md`).
 
 Out of scope: CSV import/export (PRD §7.4), RSVP and its authorization (M9), guest names in OG/social previews (brand §08).
 

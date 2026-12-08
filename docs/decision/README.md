@@ -13,3 +13,4 @@ Managed with the `decision-record` skill. Drafts are `draft-<slug>.md`; the numb
 | draft | [Wedding slug policy](draft-wedding-slug-policy.md) | Accepted (provisional, reconcile with 0005) |
 | 0013 | [Onboarding resumes unfinished customers instead of relying on compensation alone](0013-onboarding-resumes-unfinished-customers.md) | Accepted |
 | 0014 | [Media uploads with presigned R2 URLs, verified on confirm, served immutable](0014-media-uploads-presigned-urls-and-immutable-serving.md) | Accepted |
+| 0015 | [Guest personal links use a random key with a decorative name](0015-guest-personal-links-random-key.md) | Accepted |
