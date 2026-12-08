@@ -1,5 +1,6 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { UserPlus } from 'lucide-react'
+import { CreateCustomerDialog } from '@/features/customers/components/create-customer-dialog'
 import { CustomerSearch } from '@/features/customers/components/customer-search'
 import { CustomerTable } from '@/features/customers/components/customer-table'
 import { listCustomersFn } from '@/features/customers/customers.fn'
@@ -17,21 +18,24 @@ export const Route = createFileRoute('/admin/customers/')({
 
 function CustomersPage() {
   const { customers, truncated } = Route.useLoaderData()
-  const { q } = Route.useSearch()
+  const { q, create } = Route.useSearch()
+  const navigate = useNavigate()
+  // The dialog follows the URL (?create=true), so the admin home can open it too.
+  const setCreating = (open: boolean) =>
+    void navigate({ to: '/admin/customers', search: { q, create: open || undefined } })
   return (
     <div className="space-y-6">
       <PageHeader
         title="Customer"
         description="Akun customer pilot beserta undangannya."
         actions={
-          <Button asChild>
-            <Link to="/admin/customers/new">
-              <UserPlus aria-hidden="true" />
-              Tambah customer
-            </Link>
+          <Button type="button" onClick={() => setCreating(true)}>
+            <UserPlus aria-hidden="true" />
+            Tambah customer
           </Button>
         }
       />
+      <CreateCustomerDialog open={create === true} onOpenChange={setCreating} />
       <CustomerSearch search={q} />
       <CustomerTable customers={customers} search={q} />
       {truncated ? (

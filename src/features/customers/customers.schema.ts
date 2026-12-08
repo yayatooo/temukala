@@ -44,4 +44,6 @@ export const setInvitationAccessSchema = z.object({
 
 export const customerSearchSchema = z.object({
   q: z.string().trim().max(SEARCH_QUERY_MAX_LENGTH).optional().catch(undefined),
+  /** Opens the "Tambah customer" dialog (links from the admin home and the old page). */
+  create: z.boolean().optional().catch(undefined),
 })
