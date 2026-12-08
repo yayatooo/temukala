@@ -57,6 +57,13 @@
       "when": 1796654607764,
       "tag": "0007_guest",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796699225597,
+      "tag": "0008_invitation_share_message",
+      "breakpoints": true
     }
   ]
 }

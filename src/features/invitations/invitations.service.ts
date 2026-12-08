@@ -459,7 +459,23 @@ export async function getEditorState(input: { ownerId: string; now: Date }) {
     linkExpiryDays: row.linkExpiryDays,
     linkExpiresAt: getLinkExpiresAt((published ?? draft).events, row.linkExpiryDays),
     accessExpiresAt: row.accessExpiresAt,
+    /** Message for sharing guest links (M8a); null = default template. */
+    shareMessage: row.shareMessage,
   }
+}
+
+/**
+ * Saves the customer's share message (M8a); null goes back to the default template. Guests'
+ * links are unaffected: the message is only text around them.
+ */
+export async function setShareMessage(input: { ownerId: string; message: string | null }) {
+  const updated = await getDb()
+    .update(invitation)
+    .set({ shareMessage: input.message })
+    .where(eq(invitation.ownerId, input.ownerId))
+    .returning({ id: invitation.id })
+  if (updated.length === 0) throw new InvitationError('not_found')
+  return {}
 }
 
 /**

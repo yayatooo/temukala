@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { createUser, SYSTEM } from '@/features/auth/auth.test-helpers'
 import { type InvitationContent, parseStoredContent } from '@/features/content/content.schema'
 import { withoutMediaReferences } from '@/features/content/content-media'
-import { createInvitation } from '@/features/invitations/invitations.service'
+import {
+  createInvitation,
+  getEditorState,
+  setShareMessage,
+} from '@/features/invitations/invitations.service'
 import { getDb } from '@/server/db'
 import sample from '@/themes/fixtures/sample-invitation.json'
 import { buildGuestKey, GUEST_LIMITS, PUBLIC_ID_ALPHABET, parseGuestKey } from './guests.schema'
@@ -243,5 +247,31 @@ describe('isolation (AC-02)', () => {
     const [stored] = await getDb().select().from(guest).where(eq(guest.id, created.id))
     expect(stored).toMatchObject({ name: 'Budi Santoso', publicId: created.publicId })
     expect(stored?.archivedAt).toEqual(NOW)
+  })
+})
+
+describe('share message (M8a)', () => {
+  it("is saved for the customer's own invitation only, and null goes back to default", async () => {
+    const a = await customer('pesan-a@example.com')
+    const b = await customer('pesan-b@example.com')
+    const stateOf = (ownerId: string) => getEditorState({ ownerId, now: NOW })
+    expect((await stateOf(a.ownerId)).shareMessage).toBeNull()
+
+    await setShareMessage({ ownerId: a.ownerId, message: 'Hai {nama_tamu} {tautan}' })
+    expect((await stateOf(a.ownerId)).shareMessage).toBe('Hai {nama_tamu} {tautan}')
+    expect((await stateOf(b.ownerId)).shareMessage).toBeNull()
+
+    await setShareMessage({ ownerId: b.ownerId, message: 'Pesan B' })
+    expect((await stateOf(a.ownerId)).shareMessage).toBe('Hai {nama_tamu} {tautan}')
+
+    await setShareMessage({ ownerId: a.ownerId, message: null })
+    expect((await stateOf(a.ownerId)).shareMessage).toBeNull()
+  })
+
+  it('refuses a customer without an invitation', async () => {
+    const owner = await createUser('pesan-tanpa-undangan@example.com')
+    await expect(setShareMessage({ ownerId: owner.id, message: 'Hai' })).rejects.toMatchObject({
+      code: 'not_found',
+    })
   })
 })

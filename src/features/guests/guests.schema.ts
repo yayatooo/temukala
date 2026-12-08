@@ -1,6 +1,7 @@
 // Guest rules shared by the server and the guest list UI (M8).
 import { z } from 'zod'
 import { normalizeSlug } from '@/features/invitations/invitations.schema'
+import { SHARE_MESSAGE_MAX_LENGTH } from './share-message'
 
 export const GUEST_LIMITS = {
   nameMax: 100,
@@ -66,3 +67,13 @@ export const guestListSearchSchema = z.object({
   view: z.enum(['active', 'archived']).optional().catch(undefined),
 })
 export type GuestListSearch = z.infer<typeof guestListSearchSchema>
+
+/** The text of the customer's share message (M8a). */
+export const shareMessageTextSchema = z
+  .string()
+  .trim()
+  .min(1, 'Tulis pesan terlebih dahulu, atau pilih template.')
+  .max(SHARE_MESSAGE_MAX_LENGTH, `Pesan maksimal ${SHARE_MESSAGE_MAX_LENGTH} karakter.`)
+
+/** Saving the message; null goes back to the default template. */
+export const shareMessageSchema = z.object({ message: shareMessageTextSchema.nullable() })

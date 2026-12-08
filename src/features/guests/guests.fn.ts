@@ -3,13 +3,18 @@
 import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeaders } from '@tanstack/react-start/server'
 import { getCoupleNames } from '@/features/content/content-display'
-import { getEditorState, InvitationError } from '@/features/invitations/invitations.service'
+import {
+  getEditorState,
+  InvitationError,
+  setShareMessage,
+} from '@/features/invitations/invitations.service'
 import { requireCustomer } from '@/server/auth-guard'
 import { env } from '@/server/env'
 import {
   guestIdSchema,
   guestInputSchema,
   setGuestArchivedSchema,
+  shareMessageSchema,
   updateGuestSchema,
 } from './guests.schema'
 import {
@@ -51,6 +56,7 @@ export const listGuestsFn = createServerFn({ method: 'GET' }).handler(async () =
       invitationUrl: `${env.BETTER_AUTH_URL}/${state.slug}`,
       state: state.state,
       coupleNames: getCoupleNames(state.draft),
+      shareMessage: state.shareMessage,
     }
   })
 })
@@ -105,4 +111,12 @@ export const deleteGuestFn = createServerFn({ method: 'POST' })
       await deleteGuest({ ownerId: customer.id, guestId: data.guestId })
       return {}
     })
+  })
+
+/** The message sent with every guest's link (M8a). Only the customer's own invitation. */
+export const setShareMessageFn = createServerFn({ method: 'POST' })
+  .validator(shareMessageSchema)
+  .handler(async ({ data }) => {
+    const customer = await requireCustomer(getRequestHeaders())
+    return runAction(() => setShareMessage({ ownerId: customer.id, message: data.message }))
   })
