@@ -10,6 +10,8 @@ const PUBLIC_SERVER_FUNCTIONS: Record<string, string> = {
   getPublicInvitation: 'guests have no account; availability is the eligibility function',
   submitRsvpFn:
     'the personal link key is the credential (ADR 0015); rate-limited, eligibility checked',
+  submitWishFn: 'guests have no account; rate-limited by sender (ADR), eligibility, honeypot',
+  listWishesFn: 'visible wishes of an available invitation only; eligibility checked',
 }
 
 const FN_FILES: Record<string, string> = import.meta.glob('/src/**/*.fn.ts', {

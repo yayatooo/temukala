@@ -63,8 +63,8 @@ export type GuestErrorCode =
   | 'not_found'
   | 'limit_reached'
   | 'not_archived'
-  /** The guest answered the RSVP: deleting would lose that history (CUS-05). */
-  | 'has_rsvp'
+  /** The guest answered the RSVP or sent a wish: deleting would lose that history (CUS-05). */
+  | 'has_responses'
   /** The new "Jumlah orang maksimal" is below the people the guest already confirmed. */
   | 'below_rsvp'
 

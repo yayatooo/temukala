@@ -3,6 +3,7 @@ import { getRequestHeaders } from '@tanstack/react-start/server'
 import { findActiveGuestByKey } from '@/features/guests/guests.service'
 import { resolveInvitationMedia } from '@/features/media/media.service'
 import { getRsvpAnswer } from '@/features/rsvp/rsvp.service'
+import { getGuestWish } from '@/features/wishes/wishes.service'
 import { requireCustomer } from '@/server/auth-guard'
 import { env } from '@/server/env'
 import {
@@ -48,6 +49,7 @@ export const getPublicInvitation = createServerFn({ method: 'GET' })
           displayName: found.name,
           maxAttendees: found.maxAttendees,
           rsvp: await getRsvpAnswer(found.id),
+          wish: await getGuestWish(found.id),
         }
       : null
     return { ...visible, media, guest }
