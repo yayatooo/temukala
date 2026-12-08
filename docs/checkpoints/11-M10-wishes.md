@@ -1,6 +1,6 @@
 # 11 · M10 — Wishes
 
-- **Status:** 🔵 In progress · branch `feat/m10-wishes`
+- **Status:** 🟡 Implemented, in review · branch `feat/m10-wishes`
 - **Lane:** A · **Depends on:** M9
 - **Rate limit:** ADR draft `docs/decision/draft-wishes-rate-limit-by-sender.md` (extends ADR 0016)
 
@@ -17,14 +17,14 @@
 3. One wish per personal link (editable); unlimited on the general link (rate-limited, capped).
 4. Rate limit for the general link keyed by IP + invitation, generous (guests at one venue share an IP).
 
-Proposed details (reported to Yato): separate "Ucapan" page in the dashboard; limits 5/min per sender (IP on the general link, link key on personal links) and 120/min per invitation; a guest with a wish cannot be deleted permanently (same as an RSVP).
+Proposed details (reported to Yato): separate "Ucapan" page in the dashboard; limits checked per IP (30/min, every request), per sender (5/min: link key, or IP on the general link) and per invitation (600/min); a guest with a wish cannot be deleted permanently (same as an RSVP); the dashboard shows visible and hidden counts.
 
 ## Tasks
-- [ ] Migration 0010: table `wish` (guest_id nullable + unique, hidden_at)
-- [ ] `wrangler.jsonc`: wish rate-limit bindings (dedicated commit)
-- [ ] Public submit + list (eligibility, rate limit, honeypot, cap, upsert for personal links)
-- [ ] Customer page "Ucapan" with hide/show; dashboard count; guest delete refused with a wish
-- [ ] Tests: hidden wishes never public, validation + honeypot, personal upsert keeps hidden state, general link creates new wishes, cap, unavailable invitation / section off refused, isolation, rate-limit decisions
+- [x] Migration 0010: table `wish` (guest_id nullable + unique, hidden_at)
+- [x] `wrangler.jsonc`: wish rate-limit bindings (dedicated commit)
+- [x] Public submit + list (eligibility, rate limit, honeypot, cap, upsert for personal links)
+- [x] Customer page "Ucapan" with hide/show; dashboard count; guest delete refused with a wish
+- [x] Tests: hidden wishes never public, validation + honeypot, personal upsert keeps hidden state, general link creates new wishes, cap, unavailable invitation / section off refused, isolation, rate-limit decisions
 - [ ] Milestone: full end-to-end journey (Yato UAT)
 
 ## Done when
@@ -34,3 +34,6 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 | Date | Note | Commit |
 |---|---|---|
 | 2026-12-08 | Decisions recorded; branch created | — |
+| 2026-12-08 | Implemented: migration 0010, wish bindings, public section + submit/list, Ucapan page, dashboard count | 2b20e51, 531c430, 70bdcb1 |
+| 2026-12-08 | Code review (required: made-up link keys could exhaust an invitation's limit) fixed with IP → sender → invitation order and a per-IP binding; UI audit fixes; mutation checks 18/18 killed; shuffled stress 5/5 | 403c7fa, 7cc7bdc |
+| 2026-12-08 | Re-review: IPv6 counted per /64, cap counts visible wishes only, honeypot stops after the address check; residual risk in the ADR; re-review approved; mutation checks 22/22 killed | b3d0552 |

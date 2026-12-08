@@ -18,7 +18,7 @@ Wishes (M10) can be sent from the general link, where the sender has no account 
   3. `WISH_INVITATION_LIMITER`: 600 per 60 s per invitation (`wish:<slug>`), high for the same reason as ADR 0016 (the slug is public).
 - One address (or IPv6 /64) can therefore send at most 30 requests a minute to an invitation, far below its 600 budget. A filled honeypot stops right after the address check, so bots do not use up the sender or invitation budget.
 - The IP is used only as a rate-limit key: it is never stored, logged, or shown.
-- Further protection: a honeypot field (a filled honeypot is answered like a success and nothing is stored), length limits, and at most 1,000 visible wishes per invitation (hidden ones do not count). The customer can hide any wish.
+- Further protection: a honeypot field (a filled honeypot is answered like a success and nothing is stored), length limits, and at most 1,000 visible wishes per invitation (hidden ones do not count; showing hidden wishes again may take the total past 1,000, which is harmless). The customer can hide any wish.
 - `wrangler.jsonc` gains three bindings in dedicated commits.
 
 ## Alternatives Considered
