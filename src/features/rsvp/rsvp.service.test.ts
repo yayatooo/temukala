@@ -233,7 +233,7 @@ describe('customer side', () => {
 
     await setGuestArchived({ ownerId, guestId: answered.id, archived: true, now: NOW })
     await expect(deleteGuest({ ownerId, guestId: answered.id })).rejects.toMatchObject({
-      code: 'has_rsvp',
+      code: 'has_responses',
     })
     expect(await rowsFor(answered.id)).toHaveLength(1)
     expect(await getGuestSummary({ ownerId })).toMatchObject({

@@ -6,21 +6,41 @@ import {
 } from '@/features/invitations/components/public-invitation-page'
 import { getPublicInvitation } from '@/features/invitations/invitations.fn'
 import { RsvpPersonalLinkNote } from '@/features/rsvp/components/rsvp-form'
+import { WishesSection } from '@/features/wishes/components/wishes-section'
+import { listWishesFn } from '@/features/wishes/wishes.fn'
 
 // Public invitation. Availability is decided on the server by the single eligibility
 // function; this route only renders what it is given (ADR: public invitation availability).
 export const Route = createFileRoute('/$weddingSlug')({
-  loader: ({ params }) => getPublicInvitation({ data: { slug: params.weddingSlug } }),
+  loader: async ({ params }) => {
+    // Wishes come with the page; "unavailable" simply means the section is not shown.
+    const [invitation, wishes] = await Promise.all([
+      getPublicInvitation({ data: { slug: params.weddingSlug } }),
+      listWishesFn({ data: { slug: params.weddingSlug } }),
+    ])
+    return { invitation, wishes }
+  },
   // Expiry and suspension must apply immediately (AC-10); caching (D12) is still open.
   headers: () => ({ 'Cache-Control': 'no-store' }),
-  head: ({ loaderData }) => publicInvitationHead(loaderData),
-  component: () => (
-    <PublicInvitationPage
-      invitation={Route.useLoaderData()}
-      // The general link cannot answer: only personal links can (M9).
-      slots={{ rsvp: <RsvpPersonalLinkNote /> }}
-    />
-  ),
+  head: ({ loaderData }) => publicInvitationHead(loaderData?.invitation),
+  component: GeneralInvitationPage,
   // A server error must not show the framework's English error page to guests.
   errorComponent: () => <InvitationStatus state="unavailable" />,
 })
+
+function GeneralInvitationPage() {
+  const { invitation, wishes } = Route.useLoaderData()
+  const { weddingSlug } = Route.useParams()
+  return (
+    <PublicInvitationPage
+      invitation={invitation}
+      slots={{
+        // The general link cannot answer the RSVP: only personal links can (M9).
+        rsvp: <RsvpPersonalLinkNote />,
+        wishes: wishes.ok ? (
+          <WishesSection slug={weddingSlug} guest={null} initial={wishes} />
+        ) : null,
+      }}
+    />
+  )
+}

@@ -11,6 +11,8 @@ import { guest } from '@/features/guests/guests.table'
 import { media } from '@/features/media/media.table'
 import { submitRsvp } from '@/features/rsvp/rsvp.service'
 import { rsvp } from '@/features/rsvp/rsvp.table'
+import { setWishHidden, submitWish } from '@/features/wishes/wishes.service'
+import { wish } from '@/features/wishes/wishes.table'
 import { auth } from '@/server/auth'
 import { getDb } from '@/server/db'
 import { env } from '@/server/env'
@@ -98,10 +100,18 @@ async function removeMediaOf(invitations: SQL | undefined) {
     )
 }
 
-/** RSVP and guest rows block deleting their invitation (FK RESTRICT) too. */
+/** Wish, RSVP and guest rows block deleting their invitation (FK RESTRICT) too. */
 async function removeGuestsOf(invitations: SQL | undefined) {
   const ids = await getDb().select({ id: invitation.id }).from(invitation).where(invitations)
   if (ids.length === 0) return
+  await getDb()
+    .delete(wish)
+    .where(
+      inArray(
+        wish.invitationId,
+        ids.map((row) => row.id),
+      ),
+    )
   await getDb()
     .delete(rsvp)
     .where(
@@ -188,6 +198,26 @@ export async function seedDevInvitations(now = new Date()) {
     }
     if (sampleGuest.name === 'Sari Wulandari') {
       await submitRsvp({ slug: live.slug, guestKey, answer: { attending: false }, now })
+    }
+    // Sample wish from a personal link (M10).
+    if (sampleGuest.name === 'Keluarga Bpk. Hartono') {
+      await submitWish({
+        slug: live.slug,
+        guestKey,
+        name: undefined,
+        message: 'Selamat menempuh hidup baru, semoga menjadi keluarga yang bahagia.',
+        now,
+      })
+    }
+  }
+  // Sample wishes from the general link; one hidden by the customer.
+  for (const [name, message] of [
+    ['Rina', 'Selamat ya Anin dan Adit! Bahagia selalu.'],
+    ['Akun Promo', 'Dapatkan diskon besar di toko kami!'],
+  ] as const) {
+    const created = await submitWish({ slug: live.slug, guestKey: undefined, name, message, now })
+    if (name === 'Akun Promo' && created) {
+      await setWishHidden({ ownerId: liveOwner.id, wishId: created.id, hidden: true, now })
     }
   }
   return links

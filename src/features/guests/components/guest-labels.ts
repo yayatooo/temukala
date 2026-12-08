@@ -7,8 +7,8 @@ export const GUEST_ERRORS: Record<GuestErrorCode, string> = {
   not_archived: 'Arsipkan tamu ini terlebih dahulu sebelum menghapusnya.',
   below_rsvp:
     'Tamu ini sudah mengonfirmasi lebih banyak orang. Pilih jumlah maksimal yang sama atau lebih besar.',
-  has_rsvp:
-    'Tamu ini sudah mengirim konfirmasi kehadiran, jadi tidak bisa dihapus. Biarkan di Arsip.',
+  has_responses:
+    'Tamu ini sudah mengirim konfirmasi kehadiran atau ucapan, jadi tidak bisa dihapus. Biarkan di Arsip.',
 }
 
 export const GUEST_UNEXPECTED_ERROR = 'Perubahan belum tersimpan. Periksa koneksi, lalu coba lagi.'

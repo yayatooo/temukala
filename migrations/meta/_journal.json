@@ -71,6 +71,13 @@
       "when": 1796711451623,
       "tag": "0009_rsvp",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796713546317,
+      "tag": "0010_wish",
+      "breakpoints": true
     }
   ]
 }

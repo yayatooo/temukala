@@ -105,7 +105,8 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
   const filtered = Boolean(search.q || search.group || search.rsvp)
 
   function setSearch(next: Partial<GuestListSearch>) {
-    void navigate({ to: '/dashboard/guests', search: (prev) => ({ ...prev, ...next }) })
+    // From the page's own (validated) search: `prev` would be any route's params.
+    void navigate({ to: '/dashboard/guests', search: { ...search, ...next } })
   }
 
   /** Throws ConfirmActionError with a reason the customer can read (shown by the dialog). */
@@ -170,7 +171,7 @@ export function GuestList({ data, search }: { data: GuestListData; search: Guest
             <Link
               key={option}
               to="/dashboard/guests"
-              search={(prev) => ({ ...prev, view: option === 'active' ? undefined : option })}
+              search={{ ...search, view: option === 'active' ? undefined : option }}
               aria-current={view === option ? 'page' : undefined}
               className="inline-flex min-h-9 items-center rounded-md px-3 text-sm font-medium text-muted-foreground outline-none pointer-coarse:min-h-11 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm"
             >

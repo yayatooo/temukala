@@ -180,7 +180,7 @@ export async function regenerateGuestLink(input: { ownerId: string; guestId: str
 
 /**
  * Permanent delete, only for archived guests (archive first, so a slip cannot remove a guest),
- * and never for a guest who answered the RSVP (`has_rsvp`, keeps the history).
+ * and never for a guest who answered the RSVP or sent a wish (`has_responses`, keeps the history).
  */
 export async function deleteGuest(input: { ownerId: string; guestId: string }) {
   const invitationId = await getOwnInvitationId(input.ownerId)
@@ -191,8 +191,8 @@ export async function deleteGuest(input: { ownerId: string; guestId: string }) {
       .where(and(ownGuest(invitationId, input.guestId), isNotNull(guest.archivedAt)))
       .returning({ id: guest.id })
   } catch (error) {
-    // The RSVP row references the guest (FK RESTRICT): the answer is history to keep.
-    if (isForeignKeyViolation(error)) throw new GuestError('has_rsvp')
+    // An RSVP or wish references the guest (FK RESTRICT): that is history to keep.
+    if (isForeignKeyViolation(error)) throw new GuestError('has_responses')
     throw error
   }
   if (deleted.length > 0) return

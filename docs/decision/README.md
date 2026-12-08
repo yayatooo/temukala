@@ -15,3 +15,4 @@ Managed with the `decision-record` skill. Drafts are `draft-<slug>.md`; the numb
 | 0014 | [Media uploads with presigned R2 URLs, verified on confirm, served immutable](0014-media-uploads-presigned-urls-and-immutable-serving.md) | Accepted |
 | 0015 | [Guest personal links use a random key with a decorative name](0015-guest-personal-links-random-key.md) | Accepted |
 | 0016 | [Rate-limit public RSVP with the Workers Rate Limiting binding](0016-rsvp-rate-limit-workers-binding.md) | Accepted |
+| draft | [Rate-limit public wishes by sender (IP on the general link)](draft-wishes-rate-limit-by-sender.md) | Accepted (number at merge) |
