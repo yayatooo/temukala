@@ -92,7 +92,12 @@ export const SHARE_TEMPLATES: readonly ShareTemplate[] = [
 ]
 
 /** Used while the customer has not saved a message of their own. */
-export const DEFAULT_SHARE_MESSAGE = SHARE_TEMPLATES[0]?.text ?? '{tautan}'
+export const DEFAULT_SHARE_TEMPLATE: ShareTemplate = SHARE_TEMPLATES[0] ?? {
+  id: 'formal',
+  label: 'Formal',
+  text: '{tautan}',
+}
+export const DEFAULT_SHARE_MESSAGE = DEFAULT_SHARE_TEMPLATE.text
 
 const PLACEHOLDER = /\{(nama_tamu|tautan|mempelai)\}/g
 

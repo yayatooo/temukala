@@ -21,6 +21,7 @@ import { setShareMessageFn } from '../guests.fn'
 import { shareMessageTextSchema } from '../guests.schema'
 import {
   DEFAULT_SHARE_MESSAGE,
+  DEFAULT_SHARE_TEMPLATE,
   renderShareMessage,
   SHARE_MESSAGE_MAX_LENGTH,
   SHARE_PLACEHOLDERS,
@@ -84,7 +85,11 @@ function ShareMessageForm({
   const hasCaret = useRef(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [resetting, setResetting] = useState(false)
-  const [pendingTemplate, setPendingTemplate] = useState<ShareTemplate | null>(null)
+  // Kept after closing (`open: false`) so the title stays right during the close animation.
+  const [pendingTemplate, setPendingTemplate] = useState<{
+    template: ShareTemplate
+    open: boolean
+  } | null>(null)
   const previewGuest = sample ?? SAMPLE_GUEST
   const savedText = message ?? DEFAULT_SHARE_MESSAGE
 
@@ -110,8 +115,8 @@ function ShareMessageForm({
   })
 
   function applyTemplate(template: ShareTemplate) {
+    // The new value puts the cursor at the end, so later inserts go to the end too.
     form.setFieldValue('message', template.text)
-    hasCaret.current = false
     textareaRef.current?.focus({ preventScroll: true })
   }
 
@@ -122,7 +127,7 @@ function ShareMessageForm({
       current.trim() !== '' &&
       current !== savedText &&
       !SHARE_TEMPLATES.some((candidate) => candidate.text === current)
-    if (ownText) setPendingTemplate(template)
+    if (ownText) setPendingTemplate({ template, open: true })
     else applyTemplate(template)
   }
 
@@ -258,7 +263,7 @@ function ShareMessageForm({
 
       <form.Subscribe selector={(state) => state.isSubmitting}>
         {(submitting) => (
-          <DialogFooter className="mx-0 mb-0 bg-muted sm:justify-between">
+          <DialogFooter className="mx-0 mb-0 sm:justify-between">
             {message !== null ? (
               <ConfirmDialog
                 trigger={
@@ -267,7 +272,7 @@ function ShareMessageForm({
                   </Button>
                 }
                 title="Kembalikan ke pesan bawaan?"
-                description="Pesan yang Anda tulis akan dihapus dan diganti template Formal."
+                description={`Pesan yang Anda tulis akan dihapus dan diganti template ${DEFAULT_SHARE_TEMPLATE.label}.`}
                 confirmLabel="Kembalikan"
                 onConfirm={async () => {
                   setResetting(true)
@@ -295,11 +300,11 @@ function ShareMessageForm({
       </form.Subscribe>
 
       <ConfirmDialog
-        open={pendingTemplate !== null}
+        open={pendingTemplate?.open ?? false}
         onOpenChange={(open) => {
-          if (!open) setPendingTemplate(null)
+          if (!open) setPendingTemplate((current) => current && { ...current, open: false })
         }}
-        title={`Ganti pesan dengan template ${pendingTemplate?.label ?? ''}?`}
+        title={`Ganti pesan dengan template ${pendingTemplate?.template.label ?? ''}?`}
         description="Pesan yang sedang Anda tulis akan diganti."
         confirmLabel="Ganti pesan"
         onCloseAutoFocus={(event) => {
@@ -307,7 +312,7 @@ function ShareMessageForm({
           textareaRef.current?.focus({ preventScroll: true })
         }}
         onConfirm={() => {
-          if (pendingTemplate) applyTemplate(pendingTemplate)
+          if (pendingTemplate) applyTemplate(pendingTemplate.template)
         }}
       />
     </form>
