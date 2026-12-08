@@ -148,13 +148,7 @@ function AnswerForm({
     >
       <form.Field name="attending">
         {(field) => (
-          <fieldset
-            // radiogroup: lets aria-invalid / aria-describedby apply to the choice as a whole.
-            role="radiogroup"
-            className="grid gap-3"
-            aria-invalid={choiceMissing || undefined}
-            aria-describedby={choiceMissing ? errorId : undefined}
-          >
+          <fieldset className="grid gap-3">
             <legend className="mb-3 w-full text-center text-(--theme-muted)">
               Apakah Anda akan hadir?
             </legend>
@@ -173,6 +167,9 @@ function AnswerForm({
                     value={value}
                     className="sr-only"
                     checked={field.state.value === value}
+                    // On the radios themselves: a fieldset cannot carry aria-invalid.
+                    aria-invalid={choiceMissing || undefined}
+                    aria-describedby={choiceMissing ? errorId : undefined}
                     // Opened with "Ubah jawaban": continue on the current answer.
                     ref={focusChoice && field.state.value === value ? focusOnMount : undefined}
                     onChange={() => {
