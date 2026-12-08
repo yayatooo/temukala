@@ -1,5 +1,5 @@
 import { createFileRoute, linkOptions, Outlet, redirect } from '@tanstack/react-router'
-import { Images, LayoutDashboard, PencilLine, Users } from 'lucide-react'
+import { Images, LayoutDashboard, MessageSquareHeart, PencilLine, Users } from 'lucide-react'
 import { getCurrentUser } from '@/features/auth/auth.fn'
 import { ROLES } from '@/features/auth/roles'
 import { useSignOut } from '@/features/auth/use-sign-out'
@@ -28,6 +28,7 @@ const NAV_ITEMS: AppShellNavItem[] = [
   { label: 'Edit undangan', icon: PencilLine, link: linkOptions({ to: '/dashboard/editor' }) },
   { label: 'Media', icon: Images, link: linkOptions({ to: '/dashboard/media' }) },
   { label: 'Tamu', icon: Users, link: linkOptions({ to: '/dashboard/guests' }) },
+  { label: 'Ucapan', icon: MessageSquareHeart, link: linkOptions({ to: '/dashboard/wishes' }) },
 ]
 
 function DashboardLayout() {

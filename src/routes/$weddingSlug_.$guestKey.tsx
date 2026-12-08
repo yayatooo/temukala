@@ -6,22 +6,29 @@ import {
 } from '@/features/invitations/components/public-invitation-page'
 import { getPublicInvitation } from '@/features/invitations/invitations.fn'
 import { RsvpForm, RsvpPersonalLinkNote } from '@/features/rsvp/components/rsvp-form'
+import { WishesSection } from '@/features/wishes/components/wishes-section'
+import { listWishesFn } from '@/features/wishes/wishes.fn'
 
 // Personal link (M8): the same invitation as `/$weddingSlug`, with the guest's name on the
 // cover when the key belongs to an active guest of this invitation. Any other key shows the
 // general invitation: the page never tells whether a guest exists.
 export const Route = createFileRoute('/$weddingSlug_/$guestKey')({
-  loader: ({ params }) =>
-    getPublicInvitation({ data: { slug: params.weddingSlug, guestKey: params.guestKey } }),
+  loader: async ({ params }) => {
+    const [invitation, wishes] = await Promise.all([
+      getPublicInvitation({ data: { slug: params.weddingSlug, guestKey: params.guestKey } }),
+      listWishesFn({ data: { slug: params.weddingSlug } }),
+    ])
+    return { invitation, wishes }
+  },
   // Archiving or a new link must apply immediately; caching (D12) is still open.
   headers: () => ({ 'Cache-Control': 'no-store' }),
-  head: ({ loaderData }) => publicInvitationHead(loaderData),
+  head: ({ loaderData }) => publicInvitationHead(loaderData?.invitation),
   component: PersonalInvitationPage,
   errorComponent: () => <InvitationStatus state="unavailable" />,
 })
 
 function PersonalInvitationPage() {
-  const invitation = Route.useLoaderData()
+  const { invitation, wishes } = Route.useLoaderData()
   const { weddingSlug, guestKey } = Route.useParams()
   const guest = invitation.state === 'available' ? invitation.guest : null
   return (
@@ -39,6 +46,18 @@ function PersonalInvitationPage() {
         ) : (
           <RsvpPersonalLinkNote />
         ),
+        // An unknown key sends wishes like the general link (typed name).
+        wishes: wishes.ok ? (
+          <WishesSection
+            slug={weddingSlug}
+            guest={
+              guest
+                ? { displayName: guest.displayName, guestKey, message: guest.wish?.message ?? null }
+                : null
+            }
+            initial={wishes}
+          />
+        ) : null,
       }}
     />
   )
