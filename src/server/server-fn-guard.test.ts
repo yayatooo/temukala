@@ -8,6 +8,7 @@ const PUBLIC_SERVER_FUNCTIONS: Record<string, string> = {
   getCurrentUser: 'returns the signed-in user or null; route guards use it',
   getPasswordLink: 'the single-use token in the link is the credential',
   getPublicInvitation: 'guests have no account; availability is the eligibility function',
+  getSiteUrl: 'returns the public base URL (configuration) for marketing page metadata',
   submitRsvpFn:
     'the personal link key is the credential (ADR 0015); rate-limited, eligibility checked',
   submitWishFn: 'guests have no account; rate-limited by sender (ADR), eligibility, honeypot',

@@ -1,0 +1,52 @@
+import { Link } from '@tanstack/react-router'
+import { ArrowLeft } from 'lucide-react'
+import { parseStoredContent } from '@/features/content/content.schema'
+import sampleInvitation from '@/themes/fixtures/sample-invitation.json'
+import sampleMedia from '@/themes/fixtures/sample-media.json'
+import type { ThemeDefinition } from '@/themes/types'
+
+// Parsing the fixture also proves it still matches the content contract.
+const content = parseStoredContent(sampleInvitation)
+
+/**
+ * A theme with sample content, as a guest would see it on a personal link. RSVP and wishes
+ * are shown as notes (nothing can be sent from a demo). `embed` drops the way back, for the
+ * phone mockups on the landing page and catalog.
+ */
+export function ThemeDemo({ theme, embed }: { theme: ThemeDefinition; embed: boolean }) {
+  return (
+    <>
+      <theme.Component
+        content={content}
+        media={sampleMedia}
+        guest={{ displayName: 'Bapak/Ibu/Saudara/i' }}
+        slots={{
+          rsvp: (
+            <DemoNote>
+              Di undangan asli, tamu mengonfirmasi kehadiran di sini lewat tautan personalnya.
+            </DemoNote>
+          ),
+          wishes: <DemoNote>Ucapan dan doa dari tamu tampil di sini.</DemoNote>,
+        }}
+      />
+      {embed ? null : (
+        // Above the theme's cover (z-50) so the way back is always there.
+        <Link
+          to="/themes"
+          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-[60] inline-flex h-11 items-center gap-2 rounded-full bg-[#30496A] px-4 text-sm font-medium text-white shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#30496A]"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Katalog tema
+        </Link>
+      )}
+    </>
+  )
+}
+
+function DemoNote({ children }: { children: string }) {
+  return (
+    <p className="mx-auto max-w-sm rounded-2xl border border-dashed border-(--theme-muted) p-6 text-sm text-pretty text-(--theme-muted)">
+      {children}
+    </p>
+  )
+}
