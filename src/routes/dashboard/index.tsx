@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { MailOpen, MessageSquareHeart } from 'lucide-react'
-import { getGuestSummaryFn } from '@/features/guests/guests.fn'
+import { RecentGuests } from '@/features/guests/components/recent-guests'
+import { listGuestsFn } from '@/features/guests/guests.fn'
 import { InvitationOverview } from '@/features/invitations/components/invitation-overview'
 import { getEditorStateFn } from '@/features/invitations/invitations.fn'
 import { RsvpSummaryCards } from '@/features/rsvp/components/rsvp-summary'
+import { summarizeRsvp } from '@/features/rsvp/rsvp.schema'
 import { countOwnWishesFn } from '@/features/wishes/wishes.fn'
 import { EmptyState } from '@/shared/components/empty-state'
 import { PageHeader } from '@/shared/components/page-header'
@@ -13,12 +15,12 @@ export const Route = createFileRoute('/dashboard/')({
   loader: async () => {
     const [result, guests, wishes] = await Promise.all([
       getEditorStateFn(),
-      getGuestSummaryFn(),
+      listGuestsFn(),
       countOwnWishesFn(),
     ])
     return {
       result,
-      guestSummary: guests.ok ? guests.summary : null,
+      guests: guests.ok ? guests : null,
       wishCounts: wishes.ok ? wishes.counts : null,
       now: new Date(),
     }
@@ -29,16 +31,19 @@ export const Route = createFileRoute('/dashboard/')({
 
 function DashboardHome() {
   const { user } = Route.useRouteContext()
-  const { result, guestSummary, wishCounts, now } = Route.useLoaderData()
+  const { result, guests, wishCounts, now } = Route.useLoaderData()
+  // Same rule as the guest page (summarizeRsvp), from the list loaded for the table.
+  const summary = guests ? summarizeRsvp(guests.guests) : null
   return (
     <div className="space-y-6">
       <PageHeader title="Ringkasan" description={`Selamat datang, ${user.name}.`} />
       {result.ok ? (
-        <div className="space-y-4">
+        <div className="space-y-6">
           <InvitationOverview state={result} now={now} />
-          {guestSummary && guestSummary.guests > 0 ? (
-            <RsvpSummaryCards summary={guestSummary} />
+          {summary && summary.guests > 0 ? (
+            <RsvpSummaryCards summary={summary} showPending={false} />
           ) : null}
+          {guests ? <RecentGuests data={guests} /> : null}
           {wishCounts && wishCounts.visible + wishCounts.hidden > 0 ? (
             <Link
               to="/dashboard/wishes"

@@ -21,7 +21,6 @@ import {
   createGuest,
   deleteGuest,
   GuestError,
-  getGuestSummary,
   listGuests,
   regenerateGuestLink,
   setGuestArchived,
@@ -59,12 +58,6 @@ export const listGuestsFn = createServerFn({ method: 'GET' }).handler(async () =
       shareMessage: state.shareMessage,
     }
   })
-})
-
-/** Guest and RSVP counts for the dashboard. */
-export const getGuestSummaryFn = createServerFn({ method: 'GET' }).handler(async () => {
-  const customer = await requireCustomer(getRequestHeaders())
-  return runAction(async () => ({ summary: await getGuestSummary({ ownerId: customer.id }) }))
 })
 
 export const createGuestFn = createServerFn({ method: 'POST' })

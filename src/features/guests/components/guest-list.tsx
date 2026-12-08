@@ -562,7 +562,7 @@ function GuestItem({
 }
 
 /** The guest's RSVP at a glance: "Hadir · 4 orang", "Tidak hadir" or "Belum menjawab". */
-function RsvpBadge({ answer }: { answer: RsvpAnswer | null }) {
+export function RsvpBadge({ answer }: { answer: RsvpAnswer | null }) {
   const status = rsvpStatus(answer)
   const label = RSVP_STATUS_LABELS[status]
   // Quiet colours: the row's actions keep the accent; "Belum menjawab" stands out by its outline.
