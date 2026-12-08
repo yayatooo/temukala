@@ -20,8 +20,8 @@ export const SITE_DESCRIPTION =
 
 export const HOW_IT_WORKS = [
   {
-    title: 'Hubungi kami',
-    body: 'Selama pilot, akunmu kami siapkan. Kamu tinggal mengatur kata sandi dari tautan aktivasi.',
+    title: 'Akunmu disiapkan',
+    body: 'Selama pilot, akun disiapkan oleh tim Temukala. Kamu tinggal mengatur kata sandi dari tautan aktivasi.',
   },
   {
     title: 'Isi undangan & pilih tema',
@@ -47,7 +47,7 @@ export const FEATURES = [
   {
     icon: 'rsvp',
     title: 'Konfirmasi kehadiran',
-    body: 'Tamu menjawab tanpa akun; jumlah tamu dan orang yang hadir terhitung terpisah.',
+    body: 'Tamu menjawab tanpa akun, lengkap dengan jumlah orang yang hadir.',
   },
   {
     icon: 'wishes',
@@ -55,7 +55,7 @@ export const FEATURES = [
     body: 'Ucapan tamu tampil di undangan, dan kamu bisa menyembunyikan yang tidak diinginkan.',
   },
   {
-    icon: 'music',
+    icon: 'gallery',
     title: 'Musik & galeri',
     body: 'Lagu latar dan foto-foto terbaik kalian, ringan dibuka di ponsel.',
   },
@@ -77,7 +77,7 @@ export const FAQS = [
   {
     question: 'Bagaimana cara ikut pilot?',
     answer:
-      'Hubungi kami. Akunmu kami siapkan, lalu kamu menerima tautan untuk mengatur kata sandi.',
+      'Selama pilot, akun disiapkan oleh tim Temukala. Setelah itu kamu menerima tautan untuk mengatur kata sandi.',
   },
   {
     question: 'Bisakah orang tua mempelai punya undangan sendiri?',

@@ -19,7 +19,7 @@ export function ThemeCatalog({ visitor }: { visitor: Visitor }) {
         </div>
         <div className="grid gap-6 sm:grid-cols-2">
           {themeRegistry.map((theme) => (
-            <ThemeCard key={theme.id} theme={theme} />
+            <ThemeCard key={theme.id} theme={theme} className="bg-card" />
           ))}
         </div>
         <div className="flex justify-center">

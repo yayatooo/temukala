@@ -14,7 +14,7 @@ export const Route = createFileRoute('/')({
   head: ({ loaderData }) =>
     marketingHead({
       title: 'Temukala · Undangan pernikahan digital',
-      siteUrl: loaderData?.siteUrl,
+      siteUrl: loaderData?.siteUrl ?? '',
       path: '/',
     }),
   component: () => <LandingPage visitor={Route.useLoaderData().visitor} />,

@@ -20,7 +20,7 @@ const FEATURE_ICONS: Record<FeatureIcon, LucideIcon> = {
   share: Send,
   rsvp: MailCheck,
   wishes: MessageSquareHeart,
-  music: Images,
+  gallery: Images,
   words: PenLine,
 }
 
@@ -41,7 +41,7 @@ export function LandingPage({ visitor }: { visitor: Visitor }) {
             </p>
             <h1
               id="hero-title"
-              className="font-display text-[2.5rem] leading-[1.1] font-semibold tracking-[-0.035em] text-balance sm:text-6xl"
+              className="font-display text-[2.5rem] leading-[1.1] font-semibold tracking-[-0.035em] text-balance sm:text-[4rem]"
             >
               Setiap temu, punya cerita.
             </h1>
@@ -53,11 +53,6 @@ export function LandingPage({ visitor }: { visitor: Visitor }) {
               <Button asChild size="lg">
                 <Link to="/themes">Jelajahi tema</Link>
               </Button>
-              {visitor ? null : (
-                <Button asChild size="lg" variant="outline">
-                  <Link to="/login">Masuk</Link>
-                </Button>
-              )}
               <PilotContactLink />
             </div>
           </div>
@@ -67,15 +62,14 @@ export function LandingPage({ visitor }: { visitor: Visitor }) {
               <PhoneMockup
                 themeId={secondTheme.id}
                 label={`Contoh undangan tema ${secondTheme.name}`}
-                className="absolute top-6 right-0 hidden scale-90 rotate-3 opacity-90 sm:block"
+                className="absolute top-6 right-0 hidden scale-90 rotate-3 opacity-90 motion-reduce:rotate-0 sm:block"
               />
             ) : null}
             {heroTheme ? (
               <PhoneMockup
                 themeId={heroTheme.id}
                 label={`Contoh undangan tema ${heroTheme.name}`}
-                eager
-                className="relative sm:-translate-x-12 sm:-rotate-2"
+                className="relative sm:-translate-x-12"
               />
             ) : null}
           </div>
@@ -85,7 +79,7 @@ export function LandingPage({ visitor }: { visitor: Visitor }) {
           <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6">
             <h2
               id="how-title"
-              className="text-center font-display text-3xl font-semibold tracking-tight sm:text-4xl"
+              className="text-center font-display text-[1.625rem] leading-[1.25] font-semibold tracking-tight sm:text-4xl"
             >
               Cara kerjanya
             </h2>
@@ -110,9 +104,9 @@ export function LandingPage({ visitor }: { visitor: Visitor }) {
           <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6">
             <h2
               id="features-title"
-              className="text-center font-display text-3xl font-semibold tracking-tight sm:text-4xl"
+              className="text-center font-display text-[1.625rem] leading-[1.25] font-semibold tracking-tight sm:text-4xl"
             >
-              Semua yang dibutuhkan tamu dan kamu
+              Semua yang kamu dan tamu butuhkan
             </h2>
             <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {FEATURES.map((feature) => {
@@ -136,7 +130,7 @@ export function LandingPage({ visitor }: { visitor: Visitor }) {
             <div className="space-y-2 text-center">
               <h2
                 id="themes-title"
-                className="font-display text-3xl font-semibold tracking-tight sm:text-4xl"
+                className="font-display text-[1.625rem] leading-[1.25] font-semibold tracking-tight sm:text-4xl"
               >
                 Pilih tema undanganmu
               </h2>
@@ -146,7 +140,8 @@ export function LandingPage({ visitor }: { visitor: Visitor }) {
             </div>
             <div className="grid gap-6 sm:grid-cols-2">
               {themeRegistry.map((theme) => (
-                <ThemeCard key={theme.id} theme={theme} />
+                // No mockups here: the hero already shows them, and each one is a whole page.
+                <ThemeCard key={theme.id} theme={theme} mockup={false} className="bg-background" />
               ))}
             </div>
           </div>
@@ -156,18 +151,18 @@ export function LandingPage({ visitor }: { visitor: Visitor }) {
           <div className="mx-auto max-w-3xl space-y-8 px-4 sm:px-6">
             <h2
               id="faq-title"
-              className="text-center font-display text-3xl font-semibold tracking-tight sm:text-4xl"
+              className="text-center font-display text-[1.625rem] leading-[1.25] font-semibold tracking-tight sm:text-4xl"
             >
               Pertanyaan umum
             </h2>
             <div className="divide-y rounded-2xl bg-card ring-1 ring-foreground/10">
               {FAQS.map((faq) => (
                 <details key={faq.question} className="group px-5">
-                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-md py-3 font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden">
                     {faq.question}
                     <span
                       aria-hidden="true"
-                      className="text-xl text-muted-foreground transition-transform group-open:rotate-45"
+                      className="text-xl text-muted-foreground transition-transform group-open:rotate-45 motion-reduce:transition-none"
                     >
                       +
                     </span>
@@ -183,12 +178,12 @@ export function LandingPage({ visitor }: { visitor: Visitor }) {
           <div className="mx-auto max-w-6xl space-y-6 rounded-3xl bg-primary px-6 py-14 text-center text-primary-foreground">
             <h2
               id="cta-title"
-              className="font-display text-3xl font-semibold tracking-tight sm:text-4xl"
+              className="font-display text-[1.625rem] leading-[1.25] font-semibold tracking-tight sm:text-4xl"
             >
-              Siap menyiapkan undanganmu?
+              Siap membuat undanganmu?
             </h2>
             <p className="mx-auto max-w-xl text-pretty opacity-90">
-              Lihat tema yang tersedia, lalu hubungi kami untuk ikut pilot Temukala.
+              Lihat tema yang tersedia dan bayangkan undanganmu di dalamnya.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               <Button asChild size="lg" variant="secondary">

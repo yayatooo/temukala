@@ -13,7 +13,7 @@ export function SiteHeader({ visitor }: { visitor: Visitor }) {
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
         <Link
           to="/"
-          className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-w-0 shrink rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <BrandLogo className="h-5 sm:h-6" />
         </Link>
@@ -21,12 +21,13 @@ export function SiteHeader({ visitor }: { visitor: Visitor }) {
           <Button asChild variant="ghost" size="sm">
             <Link to="/themes">Tema</Link>
           </Button>
+          {/* Outline: the page's own primary CTA stays the only filled button in view. */}
           {visitor ? (
-            <Button asChild size="sm">
-              <Link to={visitor.home}>Ke dashboard</Link>
+            <Button asChild size="sm" variant="outline">
+              <Link to={visitor.home}>Dashboard</Link>
             </Button>
           ) : (
-            <Button asChild size="sm">
+            <Button asChild size="sm" variant="outline">
               <Link to="/login">Masuk</Link>
             </Button>
           )}
@@ -58,10 +59,16 @@ export function SiteFooter() {
         <BrandLogo className="h-5" />
         <p className="sm:ml-4">Setiap temu, punya cerita.</p>
         <nav aria-label="Tautan bawah" className="flex gap-4 sm:ml-auto">
-          <Link to="/themes" className="underline-offset-4 hover:underline">
+          <Link
+            to="/themes"
+            className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+          >
             Tema
           </Link>
-          <Link to="/login" className="underline-offset-4 hover:underline">
+          <Link
+            to="/login"
+            className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+          >
             Masuk
           </Link>
         </nav>

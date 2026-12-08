@@ -30,10 +30,11 @@ export function ThemeDemo({ theme, embed }: { theme: ThemeDefinition; embed: boo
         }}
       />
       {embed ? null : (
-        // Above the theme's cover (z-50) so the way back is always there.
+        // Above the theme's cover (z-50) so the way back is always there; top-left, where themes
+        // have no controls (the open button and music sit low).
         <Link
           to="/themes"
-          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-[60] inline-flex h-11 items-center gap-2 rounded-full bg-[#30496A] px-4 text-sm font-medium text-white shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#30496A]"
+          className="fixed top-[max(1rem,env(safe-area-inset-top))] left-4 z-[60] inline-flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
           Katalog tema

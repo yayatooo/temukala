@@ -5,11 +5,12 @@ import { SITE_DESCRIPTION } from './landing-content'
 export function marketingHead(input: {
   title: string
   description?: string
-  siteUrl: string | undefined
+  /** Absolute origin: messaging apps ignore relative image links. */
+  siteUrl: string
   path: string
 }) {
   const description = input.description ?? SITE_DESCRIPTION
-  const base = input.siteUrl ?? ''
+  const base = input.siteUrl
   return {
     meta: [
       { title: input.title },

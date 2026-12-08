@@ -16,7 +16,7 @@ export const Route = createFileRoute('/themes/')({
       title: 'Tema undangan · Temukala',
       description:
         'Tema undangan pernikahan digital Temukala. Lihat demo setiap tema seperti yang diterima tamu.',
-      siteUrl: loaderData?.siteUrl,
+      siteUrl: loaderData?.siteUrl ?? '',
       path: '/themes',
     }),
   component: () => <ThemeCatalog visitor={Route.useLoaderData().visitor} />,

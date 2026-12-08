@@ -1,6 +1,8 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { z } from 'zod'
 import { ThemeDemo } from '@/features/landing/components/theme-demo'
+import { getSiteUrl } from '@/features/landing/landing.fn'
+import { marketingHead } from '@/features/landing/marketing-head'
 import { findTheme } from '@/themes/registry'
 
 // Full demo of one theme with sample content (M12). `?embed=true` is the phone mockup version.
@@ -9,16 +11,17 @@ export const Route = createFileRoute('/themes/$themeId')({
   beforeLoad: ({ params }) => {
     if (!findTheme(params.themeId)) throw notFound()
   },
-  head: ({ params }) => {
+  loader: async () => (await getSiteUrl()).siteUrl,
+  head: ({ params, loaderData }) => {
     const theme = findTheme(params.themeId)
-    return {
-      meta: [
-        { title: theme ? `Demo tema ${theme.name} · Temukala` : 'Tema · Temukala' },
-        { name: 'description', content: theme?.description ?? '' },
-        // Sample content: keep demos out of search results.
-        { name: 'robots', content: 'noindex' },
-      ],
-    }
+    const head = marketingHead({
+      title: theme ? `Demo tema ${theme.name} · Temukala` : 'Tema · Temukala',
+      description: theme?.description,
+      siteUrl: loaderData ?? '',
+      path: `/themes/${params.themeId}`,
+    })
+    // Sample content: shareable (Open Graph) but kept out of search results.
+    return { meta: [...head.meta, { name: 'robots', content: 'noindex' }] }
   },
   component: DemoPage,
   notFoundComponent: () => (
