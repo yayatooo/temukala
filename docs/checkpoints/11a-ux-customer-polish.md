@@ -27,4 +27,5 @@
 |---|---|---|
 | 2026-12-08 | Scope and decisions recorded; branch created | — |
 | 2026-12-08 | Implemented the five requests | 076441b, e107e8e, cf9f1d0, d94c06d |
-| 2026-12-08 | Code review approved (optional notes applied); UI audit fixes: phone-friendly dashboard table, Back/leave guard on the activation link, side column from xl with on/off sections first, phone order settings → content → extras, theme select, dependent toggles hidden while off, password toggle inside the field | e9ae0b7 |
+| 2026-12-08 | Code review of the first four commits approved (optional notes applied); UI audit fixes: phone-friendly dashboard table, Back/leave guard on the activation link, side column from xl with on/off sections first, phone order settings → content → extras, theme select, dependent toggles hidden while off, password toggle inside the field | e9ae0b7 |
+| 2026-12-08 | Re-review of e9ae0b7 asked for one fix (closing the dialog could prompt twice and lose the link); fixed with phone reading order, theme select and Ucapan card follow-ups; re-review approved | 1eca461 |

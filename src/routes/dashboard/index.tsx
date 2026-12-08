@@ -34,8 +34,11 @@ function DashboardHome() {
   const { result, guests, wishCounts, now } = Route.useLoaderData()
   // Same rule as the guest page (summarizeRsvp), from the list loaded for the table.
   const summary = guests ? summarizeRsvp(guests.guests) : null
-  // The Ucapan card only while the invitation shows wishes (RSVP section with wishes on).
-  const wishesOn = result.ok && result.draft.rsvp.enabled && result.draft.rsvp.showWishes
+  // The Ucapan card while the draft shows wishes, or once any wish arrived (the published
+  // invitation may still show them after the draft turned them off).
+  const wishesOn =
+    (result.ok && result.draft.rsvp.enabled && result.draft.rsvp.showWishes) ||
+    (wishCounts !== null && wishCounts.visible + wishCounts.hidden > 0)
   return (
     <div className="space-y-6">
       <PageHeader title="Ringkasan" description={`Selamat datang, ${user.name}.`} />
