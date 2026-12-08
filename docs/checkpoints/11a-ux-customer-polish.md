@@ -1,6 +1,6 @@
 # 11a · UX polish (admin + customer)
 
-- **Status:** 🔵 In progress · branch `feat/ux-customer-polish`
+- **Status:** 🟡 Implemented, in review · branch `feat/ux-customer-polish`
 - **Lane:** A · **Depends on:** M10 · Requested by Yato (2026-12-08) before M11
 - **Scope:** UI/UX only; no backend logic, schema or server-function changes.
 
@@ -16,13 +16,15 @@
 - The whole Musik section (switch + song picker) moves to the side column.
 
 ## Tasks
-- [ ] Admin create-customer dialog
-- [ ] Login password visibility toggle
-- [ ] Editor side column (sticky) with countdown / RSVP / music; compact settings panels
-- [ ] Dashboard: latest-guests table, summary without "Belum menjawab"
+- [x] Admin create-customer dialog
+- [x] Login password visibility toggle
+- [x] Editor side column (sticky) with countdown / RSVP / music; compact settings panels
+- [x] Dashboard: latest-guests table, summary without "Belum menjawab"
 - [ ] Milestone: Yato UAT on phone + desktop
 
 ## Log
 | Date | Note | Commit |
 |---|---|---|
 | 2026-12-08 | Scope and decisions recorded; branch created | — |
+| 2026-12-08 | Implemented the five requests | 076441b, e107e8e, cf9f1d0, d94c06d |
+| 2026-12-08 | Code review approved (optional notes applied); UI audit fixes: phone-friendly dashboard table, Back/leave guard on the activation link, side column from xl with on/off sections first, phone order settings → content → extras, theme select, dependent toggles hidden while off, password toggle inside the field | e9ae0b7 |

@@ -5,7 +5,7 @@ import { listGuestsFn } from '@/features/guests/guests.fn'
 import { InvitationOverview } from '@/features/invitations/components/invitation-overview'
 import { getEditorStateFn } from '@/features/invitations/invitations.fn'
 import { RsvpSummaryCards } from '@/features/rsvp/components/rsvp-summary'
-import { summarizeRsvp } from '@/features/rsvp/rsvp.schema'
+import { formatCount, summarizeRsvp } from '@/features/rsvp/rsvp.schema'
 import { countOwnWishesFn } from '@/features/wishes/wishes.fn'
 import { EmptyState } from '@/shared/components/empty-state'
 import { PageHeader } from '@/shared/components/page-header'
@@ -34,6 +34,8 @@ function DashboardHome() {
   const { result, guests, wishCounts, now } = Route.useLoaderData()
   // Same rule as the guest page (summarizeRsvp), from the list loaded for the table.
   const summary = guests ? summarizeRsvp(guests.guests) : null
+  // The Ucapan card only while the invitation shows wishes (RSVP section with wishes on).
+  const wishesOn = result.ok && result.draft.rsvp.enabled && result.draft.rsvp.showWishes
   return (
     <div className="space-y-6">
       <PageHeader title="Ringkasan" description={`Selamat datang, ${user.name}.`} />
@@ -42,21 +44,23 @@ function DashboardHome() {
           <InvitationOverview state={result} now={now} />
           {summary && summary.guests > 0 ? (
             <RsvpSummaryCards summary={summary} showPending={false}>
-              <Link
-                to="/dashboard/wishes"
-                className="block rounded-xl outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring [&>*]:h-full [&>*]:transition-colors hover:[&>*]:bg-muted/50"
-              >
-                <StatCard
-                  label="Ucapan"
-                  value={(wishCounts?.visible ?? 0).toLocaleString('id-ID')}
-                  description={
-                    wishCounts && wishCounts.hidden > 0
-                      ? `tampil · ${wishCounts.hidden.toLocaleString('id-ID')} disembunyikan`
-                      : 'tampil di undangan'
-                  }
-                  icon={MessageSquareHeart}
-                />
-              </Link>
+              {wishesOn ? (
+                <Link
+                  to="/dashboard/wishes"
+                  className="block rounded-xl outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring [&>*]:h-full [&>*]:transition-colors hover:[&>*]:bg-muted/50"
+                >
+                  <StatCard
+                    label="Ucapan"
+                    value={formatCount(wishCounts?.visible ?? 0)}
+                    description={
+                      wishCounts && wishCounts.hidden > 0
+                        ? `tampil · ${formatCount(wishCounts.hidden)} disembunyikan`
+                        : 'tampil di undangan'
+                    }
+                    icon={MessageSquareHeart}
+                  />
+                </Link>
+              ) : null}
             </RsvpSummaryCards>
           ) : null}
           {guests ? <RecentGuests data={guests} /> : null}

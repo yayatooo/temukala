@@ -66,7 +66,10 @@ export function InvitationEditor({
           it dissolves into the page order: settings, then the content, then the extra sections.
         */}
         <div className="contents xl:sticky xl:top-24 xl:col-start-2 xl:row-start-1 xl:flex xl:max-h-[calc(100dvh-7rem)] xl:flex-col xl:gap-4 xl:overflow-y-auto xl:overscroll-contain xl:pb-2">
-          <Card className="order-3 gap-0 py-0 xl:order-1">
+          <div className="order-1">
+            <SettingsPanel state={state} />
+          </div>
+          <Card className="order-3 gap-0 py-0 xl:order-first">
             <CardHeader className="border-b py-4">
               <CardTitle>
                 <h2>Bagian tambahan</h2>
@@ -78,9 +81,6 @@ export function InvitationEditor({
               <MusicSection form={form} {...sectionProps} />
             </CardContent>
           </Card>
-          <div className="order-1 xl:order-2">
-            <SettingsPanel state={state} />
-          </div>
         </div>
         <form
           noValidate

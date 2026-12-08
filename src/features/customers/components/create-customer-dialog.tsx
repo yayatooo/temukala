@@ -47,8 +47,12 @@ export function CreateCustomerDialog({ open, onOpenChange }: CreateCustomerDialo
   }
 
   // Syncs with the router and the browser: leaving the page while the link is on screen asks.
+  // Staying on the customer list (the dialog's own open/close in the URL) never asks: closing
+  // already went through "Tutup link aktivasi?", and asking twice could lose the link.
   useBlocker({
-    shouldBlockFn: () => !window.confirm(`Tinggalkan halaman ini? ${LEAVE_WARNING}`),
+    shouldBlockFn: ({ next }) =>
+      next.pathname !== '/admin/customers' &&
+      !window.confirm(`Tinggalkan halaman ini? ${LEAVE_WARNING}`),
     disabled: !created,
     enableBeforeUnload: () => created !== null,
   })

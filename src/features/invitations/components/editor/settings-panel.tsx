@@ -85,7 +85,8 @@ function ThemeSetting({ state }: { state: EditorState }) {
         <NativeSelect
           id={selectId}
           className="min-w-0 flex-1"
-          value={state.themeId}
+          // The choice shows at once while it is saved.
+          value={pending ?? state.themeId}
           disabled={pending !== null}
           aria-describedby={`${selectId}-hint`}
           onChange={(event) => void choose(event.target.value)}
