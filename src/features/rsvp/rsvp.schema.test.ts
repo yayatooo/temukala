@@ -21,7 +21,7 @@ describe('RSVP summary', () => {
         { archivedAt: active, rsvp: { attending: true, attendees: 1 } },
         { archivedAt: active, rsvp: { attending: false, attendees: 0 } },
         { archivedAt: active, rsvp: null },
-        { archivedAt: new Date(), rsvp: { attending: true, attendees: 5 } },
+        { archivedAt: new Date('2027-01-01T00:00:00Z'), rsvp: { attending: true, attendees: 5 } },
       ]),
     ).toEqual({ guests: 4, pending: 1, attending: 2, attendingPeople: 4, declined: 1 })
   })

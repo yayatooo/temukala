@@ -128,7 +128,8 @@ export async function createGuest(input: { ownerId: string; guest: GuestInput })
 export async function updateGuest(input: { ownerId: string; guestId: string; guest: GuestInput }) {
   const invitationId = await getOwnInvitationId(input.ownerId)
   const row = toRow(input.guest)
-  // The answer is checked inside the same statement, so a new answer cannot slip in between.
+  // Checked in the same statement as the update. (An answer sent at the very same moment could
+  // still pass the old limit; too unlikely to guard for the pilot.)
   const [updated] = await getDb()
     .update(guest)
     .set(row)

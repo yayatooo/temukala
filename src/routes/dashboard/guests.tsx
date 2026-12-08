@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { MailOpen } from 'lucide-react'
-import { GuestList } from '@/features/guests/components/guest-list'
+import { GuestList, type GuestListData } from '@/features/guests/components/guest-list'
 import { listGuestsFn } from '@/features/guests/guests.fn'
-import { guestListSearchSchema } from '@/features/guests/guests.schema'
+import { type GuestListSearch, guestListSearchSchema } from '@/features/guests/guests.schema'
 import { RsvpSummaryCards } from '@/features/rsvp/components/rsvp-summary'
 import { summarizeRsvp } from '@/features/rsvp/rsvp.schema'
 import { EmptyState } from '@/shared/components/empty-state'
@@ -38,13 +38,7 @@ function GuestsPage() {
   )
 }
 
-function GuestsWithSummary({
-  data,
-  search,
-}: {
-  data: Extract<ReturnType<typeof Route.useLoaderData>, { ok: true }>
-  search: ReturnType<typeof Route.useSearch>
-}) {
+function GuestsWithSummary({ data, search }: { data: GuestListData; search: GuestListSearch }) {
   const summary = summarizeRsvp(data.guests)
   return (
     <div className="space-y-6">

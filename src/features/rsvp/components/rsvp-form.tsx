@@ -43,6 +43,7 @@ export function RsvpForm({ slug, guestKey, maxAttendees, answer: savedAnswer }: 
       <div className="mx-auto max-w-sm space-y-4">
         <div
           ref={interacted ? focusOnMount : undefined}
+          role="status"
           tabIndex={-1}
           className="space-y-1 rounded-2xl outline-none"
         >
@@ -148,6 +149,8 @@ function AnswerForm({
       <form.Field name="attending">
         {(field) => (
           <fieldset
+            // radiogroup: lets aria-invalid / aria-describedby apply to the choice as a whole.
+            role="radiogroup"
             className="grid gap-3"
             aria-invalid={choiceMissing || undefined}
             aria-describedby={choiceMissing ? errorId : undefined}

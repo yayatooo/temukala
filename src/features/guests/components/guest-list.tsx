@@ -54,7 +54,7 @@ import { GUEST_ERRORS, GUEST_UNEXPECTED_ERROR } from './guest-labels'
 import { copyText, guestLink, shareElsewhere, whatsAppUrl } from './guest-share'
 import { ShareMessageDialog } from './share-message-dialog'
 
-type GuestListData = Extract<Awaited<ReturnType<typeof listGuestsFn>>, { ok: true }>
+export type GuestListData = Extract<Awaited<ReturnType<typeof listGuestsFn>>, { ok: true }>
 type GuestRow = GuestListData['guests'][number]
 type ShareInfo = Pick<GuestListData, 'invitationUrl' | 'coupleNames' | 'shareMessage'>
 
