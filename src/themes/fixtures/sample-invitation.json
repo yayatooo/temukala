@@ -17,6 +17,11 @@
       }
     ]
   },
+  "words": {
+    "opening": "Dengan memohon rahmat Tuhan Yang Maha Esa, kami bermaksud menyelenggarakan pernikahan putra-putri kami. Merupakan suatu kehormatan apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.",
+    "hostIntro": "Kami yang berbahagia,",
+    "hosts": "Keluarga Bapak Hendra Wijaya & Keluarga Bapak Bambang Suryadi"
+  },
   "events": [
     {
       "name": "Upacara Pernikahan",

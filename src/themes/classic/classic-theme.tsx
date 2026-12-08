@@ -1,9 +1,10 @@
 // Theme "classic" (provisional, M3): structure and behaviour are final for M3, the visual
 // design will be replaced by the Figma design. Reads content only; never fetches or mutates.
 import { MapPin } from 'lucide-react'
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type { ReactNode } from 'react'
 import type { InvitationContent } from '@/features/content/content.schema'
 import { getCoupleNames } from '@/features/content/content-display'
+import { getSignature } from '@/features/content/content-words'
 import {
   formatEventDate,
   formatEventTime,
@@ -14,29 +15,13 @@ import { Countdown } from '../shared/countdown'
 import { Gallery } from '../shared/gallery'
 import { GiftCard } from '../shared/gift-card'
 import { MusicPlayer } from '../shared/music-player'
+import { mediaFor, noScriptStyle, useInvitationCover } from '../shared/use-invitation-cover'
 import type { ResolvedMedia, ThemeProps } from '../types'
 
-type CoverState = 'shown' | 'leaving' | 'gone'
-
-const subscribeToNothing = () => () => {}
-/** false on the server and during hydration, true once the page runs in the browser. */
-const useIsHydrated = () =>
-  useSyncExternalStore(
-    subscribeToNothing,
-    () => true,
-    () => false,
-  )
-
 /** Without JavaScript the cover cannot open, so show the invitation directly. */
-const NO_SCRIPT_STYLE =
-  '.theme-classic{height:auto;overflow:visible}.theme-classic [data-cover]{display:none}'
+const NO_SCRIPT_STYLE = noScriptStyle('theme-classic')
 
 export function ClassicTheme({ content, media, guest, slots }: ThemeProps) {
-  const [cover, setCover] = useState<CoverState>('shown')
-  const audioRef = useRef<HTMLAudioElement>(null)
-  const mainRef = useRef<HTMLElement>(null)
-  const fallbackTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const hydrated = useIsHydrated()
   const coupleNames = getCoupleNames(content)
   const mainEvent = getMainEvent(content.events)
   const music = content.music.enabled ? mediaFor(media, content.music.track?.mediaId) : undefined
@@ -46,36 +31,8 @@ export function ClassicTheme({ content, media, guest, slots }: ThemeProps) {
         .filter((photo) => photo !== undefined)
     : []
 
-  // Syncs with DOM focus: once the cover is gone (committed, so <main> is no longer inert),
-  // move focus from the removed open button to the invitation itself.
-  useEffect(() => {
-    if (cover === 'gone') mainRef.current?.focus({ preventScroll: true })
-  }, [cover])
-
-  // Syncs with the browser timer: drop the unlock fallback if the theme unmounts.
-  useEffect(() => () => clearTimeout(fallbackTimer.current), [])
-
-  function finishOpening() {
-    clearTimeout(fallbackTimer.current)
-    setCover('gone')
-  }
-
-  function openInvitation() {
-    if (cover === 'leaving') {
-      finishOpening() // a second tap skips the rest of the slide
-      return
-    }
-    // Started from the click: browsers allow audio after a user gesture. If refused, the
-    // floating control still lets the guest start it.
-    if (music) audioRef.current?.play().catch(() => undefined)
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      finishOpening()
-      return
-    }
-    setCover('leaving')
-    // Never leave the guest locked behind the cover if `transitionend` does not fire.
-    fallbackTimer.current = setTimeout(finishOpening, 1000)
-  }
+  const { cover, audioRef, mainRef, mainInert, openInvitation, finishOpening } =
+    useInvitationCover(music)
 
   return (
     <div
@@ -105,13 +62,18 @@ export function ClassicTheme({ content, media, guest, slots }: ThemeProps) {
       <main
         ref={mainRef}
         tabIndex={-1}
-        // Behind the cover: not focusable or readable until the guest opens it. Only set in
-        // the browser, so the <noscript> fallback (no JavaScript) keeps the content usable.
-        inert={hydrated && cover !== 'gone'}
+        // Behind the cover: not focusable or readable until the guest opens it.
+        inert={mainInert}
         className="mx-auto flex max-w-xl flex-col gap-20 px-6 pt-16 pb-28 break-words outline-none"
       >
         <h1 className="sr-only">Undangan pernikahan {coupleNames}</h1>
-        <CoupleSection content={content} media={media} />
+        {/* The opening leads straight into the couple it introduces. */}
+        <div className="space-y-8">
+          {content.words?.opening ? (
+            <p className="text-center text-pretty whitespace-pre-line">{content.words.opening}</p>
+          ) : null}
+          <CoupleSection content={content} media={media} />
+        </div>
 
         {content.countdown.enabled && mainEvent ? (
           <Section title="Menuju hari bahagia">
@@ -200,18 +162,19 @@ export function ClassicTheme({ content, media, guest, slots }: ThemeProps) {
         {content.closing.enabled && content.closing.message ? (
           <Section title="Terima kasih">
             <p className="text-pretty text-(--theme-muted)">{content.closing.message}</p>
-            <p className="pt-6 font-display text-2xl font-semibold break-words">{coupleNames}</p>
+            <Signature words={content.words} coupleNames={coupleNames} />
           </Section>
+        ) : content.words?.hosts || content.words?.hostIntro ? (
+          // Who invites is shown even without a closing message.
+          <section className="text-center">
+            <Signature words={content.words} coupleNames={coupleNames} />
+          </section>
         ) : null}
 
         <footer className="text-center text-xs text-(--theme-muted)">Dibuat dengan Temukala</footer>
       </main>
     </div>
   )
-}
-
-function mediaFor(media: ThemeProps['media'], mediaId: string | undefined) {
-  return mediaId ? media[mediaId] : undefined
 }
 
 type CoverProps = {
@@ -342,5 +305,26 @@ function Section({
       </div>
       {children}
     </section>
+  )
+}
+
+/** "Kami yang berbahagia," and who invites (the couple's names unless the customer set hosts). */
+function Signature({
+  words,
+  coupleNames,
+}: {
+  words: InvitationContent['words']
+  coupleNames: string
+}) {
+  const signature = getSignature(words, coupleNames)
+  return (
+    <div className="space-y-1 pt-6">
+      {signature.intro ? (
+        <p className="whitespace-pre-line text-(--theme-muted)">{signature.intro}</p>
+      ) : null}
+      <p className="font-display text-2xl font-semibold text-balance break-words whitespace-pre-line">
+        {signature.hosts}
+      </p>
+    </div>
   )
 }

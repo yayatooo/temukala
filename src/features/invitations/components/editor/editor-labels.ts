@@ -10,12 +10,13 @@ export type EditorErrorCode = Extract<
   { ok: false }
 >['code']
 
-export const EDITOR_SECTIONS = ['cover', 'couple', 'events', ...OPTIONAL_SECTIONS] as const
+export const EDITOR_SECTIONS = ['cover', 'couple', 'words', 'events', ...OPTIONAL_SECTIONS] as const
 export type EditorSection = (typeof EDITOR_SECTIONS)[number]
 
 export const EDITOR_SECTION_LABELS: Record<EditorSection, string> = {
   cover: 'Sampul',
   couple: 'Mempelai',
+  words: 'Kata pengantar & pengundang',
   events: 'Acara',
   ...SECTION_LABELS,
 }

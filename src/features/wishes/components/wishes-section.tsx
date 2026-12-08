@@ -16,7 +16,7 @@ const focusOnMount = (node: HTMLElement | null) => node?.focus()
 const fieldClass =
   'w-full rounded-2xl bg-(--theme-surface) px-4 text-base ring-1 ring-(--theme-muted) outline-none focus-visible:ring-2 focus-visible:ring-(--theme-fg)'
 const primaryButtonClass =
-  'inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-(--theme-accent) px-6 text-base font-medium text-(--theme-on-accent) outline-none focus-visible:ring-2 focus-visible:ring-(--theme-fg) focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60'
+  'inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-(--theme-accent) px-6 text-base font-medium text-(--theme-on-accent) outline-none focus-visible:ring-2 focus-visible:ring-(--theme-fg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-bg) aria-disabled:cursor-not-allowed aria-disabled:opacity-60'
 const secondaryButtonClass =
   'inline-flex h-11 items-center justify-center gap-2 rounded-full border border-(--theme-muted) px-5 text-sm font-medium outline-none hover:bg-(--theme-bg) focus-visible:ring-2 focus-visible:ring-(--theme-fg) aria-disabled:opacity-60'
 

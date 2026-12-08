@@ -59,6 +59,23 @@ const eventSchema = z.object({
 })
 export type InvitationEvent = z.infer<typeof eventSchema>
 
+/**
+ * The invitation's own wording (M11): couples and parents write differently. Optional so
+ * content saved before M11 stays valid (no schema version change); empty strings mean
+ * "leave it out".
+ */
+export const wordsSchema = z.object({
+  /** Salam & kata pengantar, shown before the couple. */
+  opening: text(1000),
+  /** The line(s) before who invites, e.g. "Kami yang berbahagia," (may hold a closing salam). */
+  hostIntro: text(200),
+  /** Who invites, e.g. "Keluarga Bapak Ahmad & Ibu Siti". Empty: the couple's names. */
+  hosts: text(300),
+})
+export type InvitationWords = z.infer<typeof wordsSchema>
+
+export const EMPTY_WORDS: InvitationWords = { opening: '', hostIntro: '', hosts: '' }
+
 const giftAccountSchema = z.object({
   bankName: text(60),
   accountNumber: z.string().regex(/^[0-9 -]{0,30}$/, 'Nomor rekening hanya angka.'),
@@ -73,6 +90,7 @@ export const invitationContentSchema = z.object({
     photo: mediaRefSchema.optional(),
   }),
   couple: z.object({ partners: z.tuple([partnerSchema, partnerSchema]) }),
+  words: wordsSchema.optional(),
   events: z.array(eventSchema).max(CONTENT_LIMITS.events),
   // Optional sections: `enabled` hides a section without deleting its content (PRD §8).
   countdown: z.object({ enabled: z.boolean() }),
@@ -174,6 +192,7 @@ export function createEmptyContent(): InvitationContent {
     schemaVersion: CONTENT_SCHEMA_VERSION,
     cover: { title: '' },
     couple: { partners: [emptyPartner, { ...emptyPartner }] },
+    words: { ...EMPTY_WORDS },
     events: [],
     countdown: { enabled: false },
     loveStory: { enabled: false, items: [] },
