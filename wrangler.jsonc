@@ -45,6 +45,18 @@
       // High on purpose: the slug is public, so a low limit would let anyone block a
       // wedding's RSVPs with junk keys (ADR). Floods above this are left to Cloudflare.
       "simple": { "limit": 600, "period": 60 }
+    },
+    // Public wishes (M10, ADR draft-wishes-rate-limit-by-sender): per sender (link key, or IP on
+    // the general link; never stored) and per invitation.
+    {
+      "name": "WISH_SENDER_LIMITER",
+      "namespace_id": "1103",
+      "simple": { "limit": 5, "period": 60 }
+    },
+    {
+      "name": "WISH_INVITATION_LIMITER",
+      "namespace_id": "1104",
+      "simple": { "limit": 120, "period": 60 }
     }
   ]
 }
