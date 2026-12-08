@@ -1,5 +1,9 @@
 import { useState } from 'react'
-import { OPTIONAL_SECTIONS } from '@/features/content/content.schema'
+import {
+  EMPTY_WORDS,
+  type InvitationContent,
+  OPTIONAL_SECTIONS,
+} from '@/features/content/content.schema'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
 import { findTheme } from '@/themes/registry'
 import {
@@ -13,6 +17,7 @@ import {
   LoveStorySection,
   MusicSection,
   RsvpSection,
+  WordsSection,
 } from './content-sections'
 import { editorFormOptions, useAppForm } from './editor-form'
 import type { EditorState } from './editor-labels'
@@ -30,9 +35,14 @@ export function InvitationEditor({
 }) {
   const [unpublished, setUnpublished] = useState(state.hasUnpublishedChanges)
   const autosave = useDraftAutosave(state.draftRevision, () => setUnpublished(true))
+  // Content saved before M11 has no `words` yet: start them empty.
+  const defaultValues: InvitationContent = {
+    ...state.draft,
+    words: state.draft.words ?? { ...EMPTY_WORDS },
+  }
   const form = useAppForm({
     ...editorFormOptions,
-    defaultValues: state.draft,
+    defaultValues,
     // Every change goes to the autosave at once (it marks "pending" and debounces itself).
     listeners: { onChange: ({ formApi }) => autosave.schedule(formApi.state.values) },
   })
@@ -89,6 +99,7 @@ export function InvitationEditor({
         >
           <CoverSection form={form} {...sectionProps} />
           <CoupleSection form={form} {...sectionProps} />
+          <WordsSection form={form} {...sectionProps} />
           <EventsSection form={form} {...sectionProps} />
           <LoveStorySection form={form} {...sectionProps} />
           <GallerySection form={form} {...sectionProps} />

@@ -9,6 +9,7 @@ import {
   type InvitationEvent,
   type OptionalSection,
 } from '@/features/content/content.schema'
+import { WORDS_TEMPLATES, type WordsTemplate } from '@/features/content/content-words'
 import { TIME_ZONE_LABEL } from '@/features/content/event-time'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { Badge } from '@/shared/ui/badge'
@@ -228,6 +229,95 @@ export const CoverSection = withForm({
             </div>
           )}
         </form.Field>
+      </SectionShell>
+    )
+  },
+})
+
+export const WordsSection = withForm({
+  ...editorFormOptions,
+  props: sectionProps,
+  render: function WordsSection({ form }) {
+    // Choosing a template over text the customer wrote asks first.
+    const [pending, setPending] = useState<WordsTemplate | null>(null)
+
+    function apply(template: WordsTemplate) {
+      form.setFieldValue('words.opening', template.words.opening)
+      form.setFieldValue('words.hostIntro', template.words.hostIntro)
+    }
+
+    function choose(template: WordsTemplate) {
+      const opening = form.getFieldValue('words.opening') ?? ''
+      const hostIntro = form.getFieldValue('words.hostIntro') ?? ''
+      const ownText =
+        (opening !== '' || hostIntro !== '') &&
+        !WORDS_TEMPLATES.some(
+          (candidate) =>
+            candidate.words.opening === opening && candidate.words.hostIntro === hostIntro,
+        )
+      if (ownText) setPending(template)
+      else apply(template)
+    }
+
+    return (
+      <SectionShell
+        section="words"
+        description="Salam pembuka dan siapa yang mengundang, dengan bahasa Anda sendiri."
+      >
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">Mulai dari template</legend>
+          <div className="flex flex-wrap gap-2">
+            {WORDS_TEMPLATES.map((template) => (
+              <Button
+                key={template.id}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => choose(template)}
+              >
+                {template.label}
+              </Button>
+            ))}
+          </div>
+        </fieldset>
+        <form.AppField name="words.opening">
+          {(field) => (
+            <field.TextAreaField
+              label="Salam & kata pengantar (opsional)"
+              description="Tampil di awal undangan, sebelum nama mempelai."
+              rows={5}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="words.hostIntro">
+          {(field) => (
+            <field.TextField
+              label="Kalimat penutup (opsional)"
+              placeholder="Kami yang berbahagia,"
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="words.hosts">
+          {(field) => (
+            <field.TextField
+              label="Yang mengundang (opsional)"
+              placeholder="Keluarga Bapak ... & Ibu ..."
+              description="Kosongkan untuk memakai nama mempelai."
+            />
+          )}
+        </form.AppField>
+        <ConfirmDialog
+          open={pending !== null}
+          onOpenChange={(open) => {
+            if (!open) setPending(null)
+          }}
+          title={`Ganti dengan template ${pending?.label ?? ''}?`}
+          description="Salam pembuka dan kalimat penutup yang sudah Anda tulis akan diganti."
+          confirmLabel="Ganti"
+          onConfirm={() => {
+            if (pending) apply(pending)
+          }}
+        />
       </SectionShell>
     )
   },
