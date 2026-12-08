@@ -49,9 +49,8 @@ const { cover, audioRef, mainRef, mainInert, openInvitation, finishOpening } =
   useInvitationCover(music)                 // src/themes/shared/use-invitation-cover.ts
 ```
 
-- The theme root: `<div className="theme-<id> min-h-svh font-sans …">`; the theme CSS sets `background-color: var(--theme-bg); color: var(--theme-fg)` on `.theme-<id>`.
 - The cover element is `fixed inset-0 z-50` with **`data-cover`**, is scrollable (`overflow-y-auto`, short screens and in-app browsers), and contains a real `<button>` "Buka Undangan" calling `openInvitation`.
-- The theme root has the theme class (`theme-<id>`) and, while the cover is shown, `h-svh overflow-hidden`; include `<noscript><style>{noScriptStyle('theme-<id>')}</style></noscript>` so the invitation is readable without JavaScript.
+- The theme root: `<div className="theme-<id> min-h-svh font-sans …">` (the theme CSS sets `background-color: var(--theme-bg); color: var(--theme-fg)` on `.theme-<id>`), plus `h-svh overflow-hidden` while the cover is shown; include `<noscript><style>{noScriptStyle('theme-<id>')}</style></noscript>` so the invitation is readable without JavaScript.
 - `<main ref={mainRef} tabIndex={-1} inert={mainInert}>`: unreachable behind the cover, focused after it opens.
 - The cover's exit animation must call `finishOpening` when it ends: `onTransitionEnd` on the cover's own `opacity` (as in both themes), or `onAnimationEnd` / `animation.finished` for keyframes and the Web Animations API. A second tap skips, reduced motion opens instantly, and **the hook ends the cover after 1000 ms no matter what**: keep the exit at ≤ 900 ms, or change the fallback in `shared/` for every theme (and check them all).
 - Music: `<MusicPlayer src audioRef showControl={cover === 'gone'} />` **before** `<main>`. Never autoplay; it starts from the open tap.
@@ -80,7 +79,7 @@ Shared parts (`Countdown`, `Gallery`, `GiftCard`, `MusicPlayer`) and the app's f
 - Text must survive long Indonesian names: `break-words`, `text-balance` on headings, `text-pretty` on paragraphs.
 
 ### 2.5 Images and performance (LCP ≤ 2.5 s on a mid-range Android)
-- Every `<img>` has `width`, `height` (from `ResolvedMedia`) and a CSS size or aspect ratio (a `0` from the server must not collapse it): no layout shift. The shared `Gallery` handles its own sizing.
+- Every `<img>` has `width`, `height` (from `ResolvedMedia`) and a CSS size or aspect ratio (a `0` from the server must not collapse it): no layout shift. Known gap: the shared `Gallery` uses `h-auto w-full` with the server's `width`/`height`, so a photo with unknown size (`0`) shifts the layout when it loads (small impact: lazy, below the fold).
 - Only the **cover photo** is `fetchPriority="high"` and not lazy; all other photos `loading="lazy" decoding="async"`.
 - The cover's names and photo render on the server: never hide them behind `opacity: 0` until JavaScript runs.
 - No new runtime dependencies, no animation libraries (CSS and the Web Animations API are enough).
@@ -149,7 +148,7 @@ Everything not fixed above: layout and order of the visual blocks (within the ru
 - [ ] `words` optional: works without it; opening, signature and the "closing off" case.
 - [ ] Guest name on the cover only; not in metadata.
 - [ ] Shared cover hook, `data-cover`, `<noscript>` style, `inert` main, music before main.
-- [ ] 7 tokens scoped to `.theme-<id>`, ratios in the CSS comment; dark: `color-scheme: dark` and ring offsets.
+- [ ] 7 tokens scoped to `.theme-<id>`, ratios in the CSS comment; dark: `color-scheme: dark`; every theme: `ring-offset-(--theme-bg)` on focus rings.
 - [ ] Max 2 font families; no new dependency without approval.
 - [ ] Images sized; only the cover photo high priority.
 - [ ] Reduced motion respected; animations within the motion budgets.
