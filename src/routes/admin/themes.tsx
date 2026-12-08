@@ -51,7 +51,7 @@ function ThemesPage() {
       header: 'Pratinjau',
       cell: (theme) => (
         <Link
-          to="/review/theme/$themeId"
+          to="/themes/$themeId"
           params={{ themeId: theme.id }}
           target="_blank"
           rel="noreferrer"

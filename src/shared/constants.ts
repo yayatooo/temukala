@@ -1,8 +1,8 @@
 /**
  * Slugs customers may never use as a wedding slug, because they collide with app routes
  * or static assets (PRD §10: `admin`, `dashboard`, `api`; plus `/themes`, `/login`, `/invite`
- * (M1 account links), the temporary `/review` pages, Vite's built `/assets`, and the static
- * `/brand` files served from `public/brand`).
+ * (M1 account links), `/preview`, Vite's built `/assets`, and the static `/brand` and `/demo`
+ * files served from `public/`). `review` stays reserved: the review pages existed until M12.
  *
  * TODO(ADR-0005): ADR 0005 (slug policy) was not available when this was written.
  * Align this list and the slug rules with it.
@@ -13,6 +13,7 @@ export const RESERVED_SLUGS = [
   'assets',
   'brand',
   'dashboard',
+  'demo',
   'invite',
   'login',
   'preview',
