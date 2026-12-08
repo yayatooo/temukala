@@ -1,6 +1,6 @@
 # 12 · M11 — Theme #2
 
-- **Status:** 🟡 Implemented, in review · branch `feat/m11-theme-2`
+- **Status:** ✅ Done · merged to `main`
 - **Lane:** B (no DB schema) · **Depends on:** M4
 
 ## Context (Yato, 2026-12-08)
@@ -28,7 +28,7 @@ Note: Theme #2 uses the system serif font stack; a custom web font would be a ne
 - [x] Theme "Elegan" (registry, review page)
 - [x] Both themes render the new wording
 - [x] Tests: older content without `words` still parses/publishes; templates valid; registry ids unique
-- [ ] Milestone: Yato UAT on phone + desktop
+- [x] Milestone: Yato UAT on phone + desktop
 
 ## Done when
 Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on phone + desktop · merged to `main`. See `docs/phase-plan.md` §1.
@@ -40,3 +40,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 | 2026-12-08 | Implemented: optional `words` + templates, shared cover hook, theme Elegan, editor section | 0c66880, 65fc28d, 6455515 |
 | 2026-12-08 | Code review approved (required: a fallback test that could not fail; checkpoint); UI audit fixes: neutral templates + "Dari orang tua", multi-line intro/hosts (intro up to 200 chars for a closing salam), signature shown without a closing message, opening next to the couple, Elegan cover without overflow, color-scheme dark, serif display font, focus rings on dark themes; mutation checks 10/10 killed | d24e98f |
 | 2026-12-08 | Re-review of d24e98f: serif override and short-screen cover frames fixed (plus intro-only signature test, Islami wording, one ornament, focus on the chosen template); re-review approved | 4792bf9 |
+| 2026-12-08 | Yato UAT passed; strict gate green; merged to `main` (no ADR: optional content field, no schema version change) | merge commit |
