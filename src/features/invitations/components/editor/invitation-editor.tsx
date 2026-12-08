@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { OPTIONAL_SECTIONS } from '@/features/content/content.schema'
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
 import { findTheme } from '@/themes/registry'
 import {
   ClosingSection,
@@ -58,11 +59,29 @@ export function InvitationEditor({
           />
         )}
       </form.Subscribe>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        {/* First on phones (theme and address are first decisions); right column on desktop. */}
-        <div className="lg:col-start-2 lg:row-start-1">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        {/*
+          Side column: settings and the short on/off sections. First on phones (theme and address
+          are first decisions); on desktop it stays in view while the long form scrolls.
+        */}
+        <aside
+          aria-label="Pengaturan dan bagian tambahan"
+          className="space-y-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:pb-2"
+        >
           <SettingsPanel state={state} />
-        </div>
+          <Card className="gap-0 py-0">
+            <CardHeader className="border-b py-4">
+              <CardTitle>
+                <h2>Bagian tambahan</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="divide-y px-4 py-4">
+              <CountdownSection form={form} {...sectionProps} />
+              <RsvpSection form={form} {...sectionProps} />
+              <MusicSection form={form} {...sectionProps} />
+            </CardContent>
+          </Card>
+        </aside>
         <form
           noValidate
           className="space-y-4 lg:col-start-1 lg:row-start-1"
@@ -71,12 +90,9 @@ export function InvitationEditor({
           <CoverSection form={form} {...sectionProps} />
           <CoupleSection form={form} {...sectionProps} />
           <EventsSection form={form} {...sectionProps} />
-          <CountdownSection form={form} {...sectionProps} />
           <LoveStorySection form={form} {...sectionProps} />
           <GallerySection form={form} {...sectionProps} />
           <GiftSection form={form} {...sectionProps} />
-          <RsvpSection form={form} {...sectionProps} />
-          <MusicSection form={form} {...sectionProps} />
           <ClosingSection form={form} {...sectionProps} />
         </form>
       </div>
