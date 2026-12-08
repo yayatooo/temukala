@@ -1,0 +1,18 @@
+/*
+ * Theme "elegant" (M11): formal and elegant, suited to invitations from the parents too.
+ * Deep green with soft gold, serif headings (system serif stack: no web font dependency).
+ * Theme tokens are scoped to the theme container; never override the platform :root.
+ * Shared theme components read the same --theme-* names in every theme.
+ * Contrast on --theme-bg: fg ~13:1, muted ~8:1, accent ~6.8:1; on --theme-surface all ≥ 6:1.
+ */
+.theme-elegant {
+  --theme-bg: #13302b;
+  --theme-surface: #1b3d37;
+  --theme-fg: #f3ead8;
+  --theme-muted: #cfc4ab;
+  --theme-accent: #c9a96a;
+  --theme-on-accent: #13302b;
+  --theme-line: #3e6158;
+  background-color: var(--theme-bg);
+  color: var(--theme-fg);
+}

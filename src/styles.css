@@ -6,6 +6,7 @@
 @import "./styles/temukala.tokens.css";
 /* Invitation theme tokens: each file scopes its variables to its own container class. */
 @import "./themes/classic/classic.css";
+@import "./themes/elegant/elegant.css";
 
 @custom-variant dark (&:is(.dark *));
 
