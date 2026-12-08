@@ -3,6 +3,7 @@ import { useRouter } from '@tanstack/react-router'
 import { Loader2 } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { formatPeople, RSVP_LIMITS } from '@/features/rsvp/rsvp.schema'
 import { FormField } from '@/shared/components/form-field'
 import { focusFirstInvalidField } from '@/shared/lib/focus-first-invalid-field'
 import { Button } from '@/shared/ui/button'
@@ -15,6 +16,7 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
+import { NativeSelect } from '@/shared/ui/native-select'
 import { createGuestFn, updateGuestFn } from '../guests.fn'
 import { GUEST_LIMITS, type GuestInput, guestInputSchema } from '../guests.schema'
 import { GUEST_ERRORS, GUEST_UNEXPECTED_ERROR } from './guest-labels'
@@ -25,7 +27,7 @@ type GuestFormDialogProps = {
   /** Groups already used, offered as suggestions. */
   groups: string[]
   /** Edit this guest; without it the dialog adds guests. */
-  guest?: { id: string; name: string; group: string | null }
+  guest?: { id: string; name: string; group: string | null; maxAttendees: number }
   /** Where focus goes on close. Default: the trigger; a controlled dialog without one has none. */
   onCloseAutoFocus?: (event: Event) => void
 }
@@ -74,7 +76,11 @@ function GuestForm({
   const suggestionsId = useId()
   const nameInput = useRef<HTMLInputElement>(null)
   const [formError, setFormError] = useState<string | null>(null)
-  const defaultValues: GuestInput = { name: guest?.name ?? '', group: guest?.group ?? '' }
+  const defaultValues: GuestInput = {
+    name: guest?.name ?? '',
+    group: guest?.group ?? '',
+    maxAttendees: guest?.maxAttendees ?? RSVP_LIMITS.defaultMaxAttendees,
+  }
 
   const form = useForm({
     defaultValues,
@@ -96,7 +102,8 @@ function GuestForm({
           return
         }
         toast.success(`${result.guest.name} ditambahkan.`)
-        formApi.reset({ name: '', group: value.group })
+        // The next guest is often from the same group and party size.
+        formApi.reset({ name: '', group: value.group, maxAttendees: value.maxAttendees })
         nameInput.current?.focus()
       } catch {
         setFormError(GUEST_UNEXPECTED_ERROR)
@@ -151,6 +158,32 @@ function GuestForm({
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}
               />
+            )}
+          </FormField>
+        )}
+      </form.Field>
+      <form.Field name="maxAttendees">
+        {(field) => (
+          <FormField
+            field={field}
+            label="Jumlah orang maksimal"
+            description="Termasuk tamu ini. Batas yang bisa dipilih tamu saat konfirmasi kehadiran."
+          >
+            {(control) => (
+              <NativeSelect
+                {...control}
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(Number(event.target.value))}
+              >
+                {Array.from({ length: RSVP_LIMITS.maxAttendees }, (_, index) => index + 1).map(
+                  (count) => (
+                    <option key={count} value={count}>
+                      {formatPeople(count)}
+                    </option>
+                  ),
+                )}
+              </NativeSelect>
             )}
           </FormField>
         )}

@@ -6,6 +6,7 @@ import { account, session, user, verification } from '@/features/auth/auth.table
 import { ROLES } from '@/features/auth/roles'
 import { guest } from '@/features/guests/guests.table'
 import { invitation } from '@/features/invitations/invitations.table'
+import { rsvp } from '@/features/rsvp/rsvp.table'
 import { auth } from '@/server/auth'
 import { getDb } from '@/server/db'
 
@@ -33,6 +34,7 @@ export async function seedDevUnfinishedCustomer() {
     .where(eq(invitation.ownerId, customer.id))
   await getDb().batch([
     // Guests block deleting their invitation (FK RESTRICT), e.g. after testing a resumed onboarding.
+    getDb().delete(rsvp).where(inArray(rsvp.invitationId, ownInvitations)),
     getDb().delete(guest).where(inArray(guest.invitationId, ownInvitations)),
     getDb().delete(invitation).where(eq(invitation.ownerId, customer.id)),
     // Earlier activation links and sessions must not work on the reset state.

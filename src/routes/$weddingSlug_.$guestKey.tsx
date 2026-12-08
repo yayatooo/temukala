@@ -5,6 +5,7 @@ import {
   publicInvitationHead,
 } from '@/features/invitations/components/public-invitation-page'
 import { getPublicInvitation } from '@/features/invitations/invitations.fn'
+import { RsvpForm, RsvpPersonalLinkNote } from '@/features/rsvp/components/rsvp-form'
 
 // Personal link (M8): the same invitation as `/$weddingSlug`, with the guest's name on the
 // cover when the key belongs to an active guest of this invitation. Any other key shows the
@@ -15,6 +16,30 @@ export const Route = createFileRoute('/$weddingSlug_/$guestKey')({
   // Archiving or a new link must apply immediately; caching (D12) is still open.
   headers: () => ({ 'Cache-Control': 'no-store' }),
   head: ({ loaderData }) => publicInvitationHead(loaderData),
-  component: () => <PublicInvitationPage invitation={Route.useLoaderData()} />,
+  component: PersonalInvitationPage,
   errorComponent: () => <InvitationStatus state="unavailable" />,
 })
+
+function PersonalInvitationPage() {
+  const invitation = Route.useLoaderData()
+  const { weddingSlug, guestKey } = Route.useParams()
+  const guest = invitation.state === 'available' ? invitation.guest : null
+  return (
+    <PublicInvitationPage
+      invitation={invitation}
+      slots={{
+        // A key that is not (or no longer) a guest of this invitation gets the general note.
+        rsvp: guest ? (
+          <RsvpForm
+            slug={weddingSlug}
+            guestKey={guestKey}
+            maxAttendees={guest.maxAttendees}
+            answer={guest.rsvp}
+          />
+        ) : (
+          <RsvpPersonalLinkNote />
+        ),
+      }}
+    />
+  )
+}

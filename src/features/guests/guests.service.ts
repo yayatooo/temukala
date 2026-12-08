@@ -4,9 +4,12 @@
 // only ever matches a row of that invitation, so another customer's guest is `not_found`.
 // Guest changes are not audited on purpose: the audit log is for platform actions, and guest
 // names are personal data we keep out of logs (PRD §10, privacy).
-import { and, count, desc, eq, isNotNull, isNull } from 'drizzle-orm'
+import { and, count, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import { invitation } from '@/features/invitations/invitations.table'
+import { summarizeRsvp } from '@/features/rsvp/rsvp.schema'
+import { rsvp } from '@/features/rsvp/rsvp.table'
 import { getDb } from '@/server/db'
+import { isForeignKeyViolation } from '@/server/db-errors'
 import {
   GUEST_LIMITS,
   type GuestErrorCode,
@@ -51,34 +54,47 @@ const GUEST_COLUMNS = {
   name: guest.name,
   group: guest.groupName,
   publicId: guest.publicId,
+  maxAttendees: guest.maxAttendees,
   archivedAt: guest.archivedAt,
   createdAt: guest.createdAt,
 }
 
 function toRow(input: GuestInput) {
-  const { name, group } = guestInputSchema.parse(input)
-  return { name, groupName: group || null }
+  const { name, group, maxAttendees } = guestInputSchema.parse(input)
+  return { name, groupName: group || null, maxAttendees }
 }
 
-/** All guests of the customer's invitation (at most GUEST_LIMITS.perInvitation), newest first. */
+/**
+ * All guests of the customer's invitation (at most GUEST_LIMITS.perInvitation), newest first,
+ * each with their RSVP answer (null = not answered yet).
+ */
 export async function listGuests(input: { ownerId: string }) {
   const invitationId = await getOwnInvitationId(input.ownerId)
-  const guests = await getDb()
-    .select(GUEST_COLUMNS)
+  const rows = await getDb()
+    .select({
+      ...GUEST_COLUMNS,
+      rsvpAttending: rsvp.attending,
+      rsvpAttendees: rsvp.attendees,
+      rsvpUpdatedAt: rsvp.updatedAt,
+    })
     .from(guest)
+    .leftJoin(rsvp, eq(rsvp.guestId, guest.id))
     .where(eq(guest.invitationId, invitationId))
     .orderBy(desc(guest.createdAt), desc(guest.id))
+  const guests = rows.map(({ rsvpAttending, rsvpAttendees, rsvpUpdatedAt, ...row }) => ({
+    ...row,
+    rsvp:
+      rsvpAttending === null || rsvpAttendees === null || rsvpUpdatedAt === null
+        ? null
+        : { attending: rsvpAttending, attendees: rsvpAttendees, updatedAt: rsvpUpdatedAt },
+  }))
   return { guests }
 }
 
-/** Active (not archived) guests, for the dashboard summary. */
-export async function countActiveGuests(input: { ownerId: string }) {
-  const invitationId = await getOwnInvitationId(input.ownerId)
-  const [row] = await getDb()
-    .select({ total: count() })
-    .from(guest)
-    .where(and(eq(guest.invitationId, invitationId), isNull(guest.archivedAt)))
-  return row?.total ?? 0
+/** Guests and RSVP counts for the dashboard (same rule as the guest page: summarizeRsvp). */
+export async function getGuestSummary(input: { ownerId: string }) {
+  const { guests } = await listGuests(input)
+  return summarizeRsvp(guests)
 }
 
 export async function createGuest(input: { ownerId: string; guest: GuestInput }) {
@@ -105,15 +121,32 @@ export async function createGuest(input: { ownerId: string; guest: GuestInput })
   return created
 }
 
+/**
+ * Refused with `below_rsvp` when the new limit is below the people the guest already confirmed:
+ * the answer would otherwise count more people than the guest may bring.
+ */
 export async function updateGuest(input: { ownerId: string; guestId: string; guest: GuestInput }) {
   const invitationId = await getOwnInvitationId(input.ownerId)
+  const row = toRow(input.guest)
+  // Checked in the same statement as the update. (An answer sent at the very same moment could
+  // still pass the old limit; too unlikely to guard for the pilot.)
   const [updated] = await getDb()
     .update(guest)
-    .set(toRow(input.guest))
-    .where(ownGuest(invitationId, input.guestId))
+    .set(row)
+    .where(
+      and(
+        ownGuest(invitationId, input.guestId),
+        sql`not exists (select 1 from ${rsvp} where ${rsvp.guestId} = ${guest.id} and ${rsvp.attendees} > ${row.maxAttendees})`,
+      ),
+    )
     .returning(GUEST_COLUMNS)
-  if (!updated) throw new GuestError('not_found')
-  return updated
+  if (updated) return updated
+  const [exists] = await getDb()
+    .select({ id: guest.id })
+    .from(guest)
+    .where(ownGuest(invitationId, input.guestId))
+    .limit(1)
+  throw new GuestError(exists ? 'below_rsvp' : 'not_found')
 }
 
 /** Archive hides the guest and stops their link from personalizing; restore undoes it. */
@@ -146,15 +179,22 @@ export async function regenerateGuestLink(input: { ownerId: string; guestId: str
 }
 
 /**
- * Permanent delete, only for archived guests (archive first, so a slip cannot remove a guest).
- * From M9 on, guests with an RSVP are refused here to keep the RSVP history.
+ * Permanent delete, only for archived guests (archive first, so a slip cannot remove a guest),
+ * and never for a guest who answered the RSVP (`has_rsvp`, keeps the history).
  */
 export async function deleteGuest(input: { ownerId: string; guestId: string }) {
   const invitationId = await getOwnInvitationId(input.ownerId)
-  const deleted = await getDb()
-    .delete(guest)
-    .where(and(ownGuest(invitationId, input.guestId), isNotNull(guest.archivedAt)))
-    .returning({ id: guest.id })
+  let deleted: { id: string }[]
+  try {
+    deleted = await getDb()
+      .delete(guest)
+      .where(and(ownGuest(invitationId, input.guestId), isNotNull(guest.archivedAt)))
+      .returning({ id: guest.id })
+  } catch (error) {
+    // The RSVP row references the guest (FK RESTRICT): the answer is history to keep.
+    if (isForeignKeyViolation(error)) throw new GuestError('has_rsvp')
+    throw error
+  }
   if (deleted.length > 0) return
   const [exists] = await getDb()
     .select({ id: guest.id })
@@ -165,15 +205,15 @@ export async function deleteGuest(input: { ownerId: string; guestId: string }) {
 }
 
 /**
- * The guest a personal link points to, for the public page (called only after the invitation
- * passed the eligibility function). Unknown, malformed, archived, and other invitations' keys
- * all return null, so the page shows the general invitation and reveals nothing.
+ * The active guest a personal link points to, for the public page and the RSVP (called only
+ * after the invitation passed the eligibility function). Unknown, malformed, archived, and
+ * other invitations' keys all return null, so nothing tells whether a guest exists.
  */
-export async function findGuestForPublicLink(input: { invitationId: string; guestKey: string }) {
+export async function findActiveGuestByKey(input: { invitationId: string; guestKey: string }) {
   const publicId = parseGuestKey(input.guestKey)
   if (!publicId) return null
   const [row] = await getDb()
-    .select({ name: guest.name })
+    .select({ id: guest.id, name: guest.name, maxAttendees: guest.maxAttendees })
     .from(guest)
     .where(
       and(
@@ -183,5 +223,5 @@ export async function findGuestForPublicLink(input: { invitationId: string; gues
       ),
     )
     .limit(1)
-  return row ? { displayName: row.name } : null
+  return row ?? null
 }

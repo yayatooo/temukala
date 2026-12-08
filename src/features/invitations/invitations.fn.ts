@@ -1,7 +1,8 @@
 import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeaders } from '@tanstack/react-start/server'
-import { findGuestForPublicLink } from '@/features/guests/guests.service'
+import { findActiveGuestByKey } from '@/features/guests/guests.service'
 import { resolveInvitationMedia } from '@/features/media/media.service'
+import { getRsvpAnswer } from '@/features/rsvp/rsvp.service'
 import { requireCustomer } from '@/server/auth-guard'
 import { env } from '@/server/env'
 import {
@@ -38,8 +39,16 @@ export const getPublicInvitation = createServerFn({ method: 'GET' })
     const { invitationId, ...visible } = result
     // Internal ids stay on the server; guests get the content and media URLs only.
     const media = await resolveInvitationMedia({ invitationId, content: visible.content })
-    const guest = data.guestKey
-      ? await findGuestForPublicLink({ invitationId, guestKey: data.guestKey })
+    const found = data.guestKey
+      ? await findActiveGuestByKey({ invitationId, guestKey: data.guestKey })
+      : null
+    // The guest's own name, limit and answer only; ids stay on the server.
+    const guest = found
+      ? {
+          displayName: found.name,
+          maxAttendees: found.maxAttendees,
+          rsvp: await getRsvpAnswer(found.id),
+        }
       : null
     return { ...visible, media, guest }
   })

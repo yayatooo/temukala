@@ -1,8 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { MailOpen } from 'lucide-react'
-import { GuestList } from '@/features/guests/components/guest-list'
+import { GuestList, type GuestListData } from '@/features/guests/components/guest-list'
 import { listGuestsFn } from '@/features/guests/guests.fn'
-import { guestListSearchSchema } from '@/features/guests/guests.schema'
+import { type GuestListSearch, guestListSearchSchema } from '@/features/guests/guests.schema'
+import { RsvpSummaryCards } from '@/features/rsvp/components/rsvp-summary'
+import { summarizeRsvp } from '@/features/rsvp/rsvp.schema'
 import { EmptyState } from '@/shared/components/empty-state'
 import { PageHeader } from '@/shared/components/page-header'
 
@@ -24,7 +26,7 @@ function GuestsPage() {
         description="Daftar tamu dan tautan personalnya. Bagikan lewat WhatsApp, atau lewat menu ⋯ untuk Instagram dan aplikasi lain."
       />
       {result.ok ? (
-        <GuestList data={result} search={search} />
+        <GuestsWithSummary data={result} search={search} />
       ) : (
         <EmptyState
           icon={MailOpen}
@@ -32,6 +34,17 @@ function GuestsPage() {
           description="Tamu bisa ditambahkan setelah admin Temukala menyiapkan undangan Anda."
         />
       )}
+    </div>
+  )
+}
+
+function GuestsWithSummary({ data, search }: { data: GuestListData; search: GuestListSearch }) {
+  const summary = summarizeRsvp(data.guests)
+  return (
+    <div className="space-y-6">
+      {/* No row of zeros above the empty state. */}
+      {summary.guests > 0 ? <RsvpSummaryCards summary={summary} /> : null}
+      <GuestList data={data} search={search} />
     </div>
   )
 }

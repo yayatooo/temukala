@@ -9,6 +9,8 @@ import { buildGuestKey } from '@/features/guests/guests.schema'
 import { createGuest } from '@/features/guests/guests.service'
 import { guest } from '@/features/guests/guests.table'
 import { media } from '@/features/media/media.table'
+import { submitRsvp } from '@/features/rsvp/rsvp.service'
+import { rsvp } from '@/features/rsvp/rsvp.table'
 import { auth } from '@/server/auth'
 import { getDb } from '@/server/db'
 import { env } from '@/server/env'
@@ -96,10 +98,18 @@ async function removeMediaOf(invitations: SQL | undefined) {
     )
 }
 
-/** Guest rows block deleting their invitation (FK RESTRICT) too. */
+/** RSVP and guest rows block deleting their invitation (FK RESTRICT) too. */
 async function removeGuestsOf(invitations: SQL | undefined) {
   const ids = await getDb().select({ id: invitation.id }).from(invitation).where(invitations)
   if (ids.length === 0) return
+  await getDb()
+    .delete(rsvp)
+    .where(
+      inArray(
+        rsvp.invitationId,
+        ids.map((row) => row.id),
+      ),
+    )
   await getDb()
     .delete(guest)
     .where(
@@ -112,8 +122,9 @@ async function removeGuestsOf(invitations: SQL | undefined) {
 
 /** Sample guests on the live invitation, to open personal links (M8). */
 const DEV_GUESTS = [
-  { name: 'Budi Santoso', group: 'Teman kantor' },
-  { name: 'Keluarga Bpk. Hartono', group: 'Keluarga' },
+  { name: 'Budi Santoso', group: 'Teman kantor', maxAttendees: 2 },
+  { name: 'Keluarga Bpk. Hartono', group: 'Keluarga', maxAttendees: 5 },
+  { name: 'Sari Wulandari', group: 'Teman kantor', maxAttendees: 1 },
 ]
 
 /** Recreates the sample invitations (and their owners when missing). */
@@ -161,10 +172,23 @@ export async function seedDevInvitations(now = new Date()) {
   if (!live || !liveOwner) return links
   for (const sampleGuest of DEV_GUESTS) {
     const created = await createGuest({ ownerId: liveOwner.id, guest: sampleGuest })
+    const guestKey = buildGuestKey(created.name, created.publicId)
     links.push({
-      url: `/${live.slug}/${buildGuestKey(created.name, created.publicId)}`,
+      url: `/${live.slug}/${guestKey}`,
       expected: `tampil dengan nama ${created.name}`,
     })
+    // Sample answers for the RSVP summary (M9): the family comes with 4, Sari cannot come.
+    if (sampleGuest.name === 'Keluarga Bpk. Hartono') {
+      await submitRsvp({
+        slug: live.slug,
+        guestKey,
+        answer: { attending: true, attendees: 4 },
+        now,
+      })
+    }
+    if (sampleGuest.name === 'Sari Wulandari') {
+      await submitRsvp({ slug: live.slug, guestKey, answer: { attending: false }, now })
+    }
   }
   return links
 }

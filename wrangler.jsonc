@@ -30,5 +30,21 @@
       "preview_bucket_name": "temukala-media-dev",
       "remote": true
     }
+  ],
+  // Public RSVP (M9, ADR draft-rsvp-rate-limit-workers-binding): approximate, per location,
+  // keyed by guest / invitation (never by IP). namespace_id must be unique in the account.
+  "ratelimits": [
+    {
+      "name": "RSVP_GUEST_LIMITER",
+      "namespace_id": "1101",
+      "simple": { "limit": 10, "period": 60 }
+    },
+    {
+      "name": "RSVP_INVITATION_LIMITER",
+      "namespace_id": "1102",
+      // High on purpose: the slug is public, so a low limit would let anyone block a
+      // wedding's RSVPs with junk keys (ADR). Floods above this are left to Cloudflare.
+      "simple": { "limit": 600, "period": 60 }
+    }
   ]
 }
