@@ -34,17 +34,20 @@ export const submitWishFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const headers = getRequestHeaders()
     return runAction(async () => {
-      await checkWishRateLimit({
+      const { bot } = await checkWishRateLimit({
         slug: data.slug,
         guestKey: data.guestKey,
-        // Only a counting key for the general link; never stored or logged.
+        // Only a counting key; never stored or logged.
         ip: headers.get('cf-connecting-ip'),
+        honeypot: data.website,
         limiters: {
           ip: env.WISH_IP_LIMITER,
           sender: env.WISH_SENDER_LIMITER,
           invitation: env.WISH_INVITATION_LIMITER,
         },
       })
+      // A bot gets the same answer as a success and learns nothing.
+      if (bot) return { wish: null }
       return {
         wish: await submitWish({
           slug: data.slug,

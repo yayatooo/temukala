@@ -27,28 +27,53 @@ export class WishError extends Error {
 }
 
 /**
+ * The rate-limit key for a client address. IPv6 is counted per /64: one connection usually
+ * holds a whole /64, so counting single addresses would let one sender rotate endlessly.
+ * IPv4 (also written as IPv4-mapped IPv6) is counted per address.
+ */
+export function rateLimitIpKey(ip: string | null) {
+  if (!ip) return 'ip:unknown'
+  const value = ip.trim().toLowerCase()
+  if (!value.includes(':')) return `ip:${value}`
+  // ::ffff:203.0.113.7 is an IPv4 client.
+  const lastPart = value.slice(value.lastIndexOf(':') + 1)
+  if (lastPart.includes('.')) return `ip:${lastPart}`
+  const [head = '', tail] = value.split('::')
+  const headParts = head ? head.split(':') : []
+  const tailParts = tail ? tail.split(':') : []
+  const zeros = Array<string>(Math.max(8 - headParts.length - tailParts.length, 0)).fill('0')
+  const groups = [...headParts, ...zeros, ...tailParts]
+  const prefix = groups.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, ''))
+  return `ip6:${prefix.join(':')}::/64`
+}
+
+/**
  * Flood protection before any database work (ADR: rate-limit public wishes by sender), from
  * the narrowest key to the widest, so a refused sender never uses up the invitation's budget:
  * 1. per IP (generous; every request, so made-up link keys cannot dodge it),
  * 2. per sender (the link key on a personal link, the IP on the general link),
  * 3. per invitation.
- * The IP is only a counting key and is never stored.
+ * The IP is only a counting key and is never stored. A filled honeypot (a bot) stops after the
+ * IP check and reports `bot: true`, so bots do not use up the sender or invitation budget.
  */
 export async function checkWishRateLimit(input: {
   slug: string
   guestKey: string | undefined
   ip: string | null
+  honeypot?: string
   limiters: { ip: RateLimiter; sender: RateLimiter; invitation: RateLimiter }
 }) {
-  const ipKey = `ip:${input.ip ?? 'unknown'}`
+  const ipKey = rateLimitIpKey(input.ip)
   const ipOk = await input.limiters.ip.limit({ key: `wish:${input.slug}:${ipKey}` })
   if (!ipOk.success) throw new WishError('rate_limited')
+  if (input.honeypot) return { bot: true }
   const publicId = input.guestKey ? parseGuestKey(input.guestKey) : null
   const sender = publicId ?? ipKey
   const senderOk = await input.limiters.sender.limit({ key: `wish:${input.slug}:${sender}` })
   if (!senderOk.success) throw new WishError('rate_limited')
   const invitationOk = await input.limiters.invitation.limit({ key: `wish:${input.slug}` })
   if (!invitationOk.success) throw new WishError('rate_limited')
+  return { bot: false }
 }
 
 /** The invitation, if it is available and its published content shows wishes. */
@@ -69,11 +94,15 @@ const PUBLIC_COLUMNS = {
   createdAt: wish.createdAt,
 }
 
-async function countWishes(invitationId: string) {
+/**
+ * Visible wishes count against the cap: spam the customer hid frees its place again, so a
+ * flood cannot fill an invitation for good.
+ */
+async function countVisibleWishes(invitationId: string) {
   const [row] = await getDb()
     .select({ total: count() })
     .from(wish)
-    .where(eq(wish.invitationId, invitationId))
+    .where(and(eq(wish.invitationId, invitationId), isNull(wish.hiddenAt)))
   return row?.total ?? 0
 }
 
@@ -108,7 +137,7 @@ export async function submitWish(input: {
       .from(wish)
       .where(eq(wish.guestId, guest.id))
       .limit(1)
-    if (!existing && (await countWishes(found.invitationId)) >= WISH_LIMITS.perInvitation) {
+    if (!existing && (await countVisibleWishes(found.invitationId)) >= WISH_LIMITS.perInvitation) {
       throw new WishError('limit_reached')
     }
     const [saved] = await getDb()
@@ -133,7 +162,7 @@ export async function submitWish(input: {
   }
 
   const name = wishNameSchema.parse(input.name ?? '')
-  if ((await countWishes(found.invitationId)) >= WISH_LIMITS.perInvitation) {
+  if ((await countVisibleWishes(found.invitationId)) >= WISH_LIMITS.perInvitation) {
     throw new WishError('limit_reached')
   }
   const [created] = await getDb()

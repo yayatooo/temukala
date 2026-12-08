@@ -20,6 +20,7 @@ import {
   getGuestWish,
   listOwnWishes,
   listPublicWishes,
+  rateLimitIpKey,
   setWishHidden,
   submitWish,
 } from './wishes.service'
@@ -243,6 +244,12 @@ describe('visibility', () => {
         .values(rows.slice(start, start + 12))
     }
     await expect(general(slug, 'Rina', 'Hai')).rejects.toMatchObject({ code: 'limit_reached' })
+    // Hidden spam frees its place: the cap counts visible wishes only.
+    await getDb()
+      .update(wish)
+      .set({ hiddenAt: NOW })
+      .where(eq(wish.id, rows[0]?.id ?? ''))
+    await expect(general(slug, 'Rina', 'Hai')).resolves.toMatchObject({ name: 'Rina' })
   })
 })
 
@@ -257,6 +264,22 @@ describe('isolation (AC-02)', () => {
       setWishHidden({ ownerId: b.ownerId, wishId: wishOfA.id, hidden: true, now: NOW }),
     ).rejects.toMatchObject({ code: 'not_found' })
     expect(await publicNames(a.slug)).toEqual(['Rina'])
+  })
+})
+
+describe('rate-limit address key', () => {
+  it('counts IPv4 per address and IPv6 per /64, however it is written', () => {
+    expect(rateLimitIpKey('203.0.113.7')).toBe('ip:203.0.113.7')
+    expect(rateLimitIpKey('::ffff:203.0.113.7')).toBe('ip:203.0.113.7')
+    expect(rateLimitIpKey(null)).toBe('ip:unknown')
+    const sameNetwork = [
+      '2001:db8:abcd:12::1',
+      '2001:0db8:abcd:0012:ffff:ffff:ffff:ffff',
+      '2001:DB8:ABCD:12:1:2:3:4',
+    ].map(rateLimitIpKey)
+    expect(new Set(sameNetwork)).toEqual(new Set(['ip6:2001:db8:abcd:12::/64']))
+    expect(rateLimitIpKey('2001:db8:abcd:13::1')).not.toBe(sameNetwork[0])
+    expect(rateLimitIpKey('2001:db8::1')).toBe('ip6:2001:db8:0:0::/64')
   })
 })
 
@@ -296,6 +319,22 @@ describe('rate limit (ADR: wishes by sender)', () => {
         checkWishRateLimit({ slug: 'anin-adit', guestKey: undefined, ip: null, limiters }),
       ).rejects.toMatchObject({ code: 'rate_limited' })
     }
+  })
+
+  it('a bot (filled honeypot) stops after the address check', async () => {
+    const limiters = { ip: allow(), invitation: allow(), sender: allow() }
+    expect(
+      await checkWishRateLimit({
+        slug: 'anin-adit',
+        guestKey: undefined,
+        ip: '203.0.113.7',
+        honeypot: 'https://spam.example',
+        limiters,
+      }),
+    ).toEqual({ bot: true })
+    expect(limiters.ip.limit).toHaveBeenCalledOnce()
+    expect(limiters.sender.limit).not.toHaveBeenCalled()
+    expect(limiters.invitation.limit).not.toHaveBeenCalled()
   })
 
   it("a refused IP or sender never uses up the invitation's budget", async () => {

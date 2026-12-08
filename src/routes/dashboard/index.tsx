@@ -42,7 +42,7 @@ function DashboardHome() {
           {wishCounts && wishCounts.visible + wishCounts.hidden > 0 ? (
             <Link
               to="/dashboard/wishes"
-              className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-xs"
+              className="block rounded-xl outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:max-w-xs [&>*]:transition-colors hover:[&>*]:bg-muted/50"
             >
               <StatCard
                 label="Ucapan"
