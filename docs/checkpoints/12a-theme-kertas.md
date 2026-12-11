@@ -33,3 +33,4 @@ A theme for a friend's wedding (Sabil & Sarah), made a general product theme. Co
 - Uploads in browsers that cannot encode WebP from a canvas (Safari) fall back to JPEG, which turns transparent areas **black**: Sabil should upload the illustration from Chrome (desktop or Android) until `prepare-image.ts` handles transparency (e.g. keep PNG for images with alpha, or fill white). Media module change, needs its own task.
 - Assets as WebP (~40 % smaller) once a converter is available; preload the script font for the cover (contract change: theme-level font preloads) if UAT shows a visible font swap.
 | 2026-12-11 | Re-reviews approved (code + UI/motion); demo illustration 640 px (~196 KB); cover also width-capped by screen height (landscape) | follow-up commit |
+| 2026-12-11 | UAT feedback: countdown without cards (transparent surface/line), straight on the paper | follow-up commit |

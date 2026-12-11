@@ -113,6 +113,12 @@
   );
 }
 
+/* The countdown sits straight on the paper (no cards), like ink written on the page. */
+.theme-kertas .kertas-countdown {
+  --theme-surface: transparent;
+  --theme-line: transparent;
+}
+
 /* A gift account inside a hand-cut vase (after the concept's gift page). */
 .theme-kertas .kertas-vase {
   /*

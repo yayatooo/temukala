@@ -107,7 +107,9 @@ export function KertasTheme({ content, media, guest, slots }: ThemeProps) {
 
         {content.countdown.enabled && mainEvent ? (
           <Section title="Menuju hari bahagia">
-            <Countdown target={getEventStart(mainEvent)} />
+            <div className="kertas-countdown">
+              <Countdown target={getEventStart(mainEvent)} />
+            </div>
           </Section>
         ) : null}
 
