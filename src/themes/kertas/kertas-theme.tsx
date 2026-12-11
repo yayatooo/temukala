@@ -26,7 +26,7 @@ const NO_SCRIPT_STYLE = noScriptStyle('theme-kertas')
 // The torn edge (clip-path) sits on an inner span: a clip-path on the button itself would also
 // cut away its focus ring.
 const inkButtonClass =
-  'group inline-flex shrink-0 rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--theme-fg)'
+  'inline-flex shrink-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-(--theme-fg) focus-visible:ring-offset-4 focus-visible:ring-offset-(--theme-bg)'
 const inkFaceClass =
   'kertas-torn inline-flex w-full items-center justify-center gap-2 bg-(--theme-accent) font-bold tracking-[0.15em] text-(--theme-on-accent) uppercase'
 
@@ -167,7 +167,7 @@ export function KertasTheme({ content, media, guest, slots }: ThemeProps) {
           <PaperFrame>
             <section aria-label="Penutup" className="space-y-6 text-center">
               {showClosing ? (
-                <p className="text-lg leading-relaxed tracking-wide text-pretty whitespace-pre-line uppercase">
+                <p className="text-lg leading-relaxed text-pretty whitespace-pre-line">
                   {content.closing.message}
                 </p>
               ) : null}
@@ -183,14 +183,23 @@ export function KertasTheme({ content, media, guest, slots }: ThemeProps) {
 }
 
 /** The hand-drawn frame around a "page": ornament bands top and bottom, lines in between. */
-function PaperFrame({ children, className }: { children: ReactNode; className?: string }) {
+function PaperFrame({
+  children,
+  className,
+  contentClassName,
+}: {
+  children: ReactNode
+  className?: string
+  /** Extra classes for the padded content box (the cover makes it a full-height column). */
+  contentClassName?: string
+}) {
   return (
     <div className={cn('relative', className)}>
       <div aria-hidden="true" className="kertas-frame-top" />
       <div aria-hidden="true" className="kertas-frame-sides" />
       <div aria-hidden="true" className="kertas-frame-bottom" />
       {/* Padding in % of the width keeps the content clear of the drawn bands. */}
-      <div className="relative px-[12%] pt-[27%] pb-[24%]">{children}</div>
+      <div className={cn('relative px-[12%] pt-[27%] pb-[24%]', contentClassName)}>{children}</div>
     </div>
   )
 }
@@ -228,24 +237,30 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
         leaving ? 'scale-105 opacity-0' : ''
       }`}
     >
-      <PaperFrame className="flex flex-1 flex-col [&>div:last-child]:flex [&>div:last-child]:flex-1 [&>div:last-child]:flex-col [&>div:last-child]:pb-[14%]">
-        <div className="flex flex-1 flex-col items-center gap-6 text-center">
+      {/* Width-bounded: the frame's % paddings and the 900 px art must not grow with desktops. */}
+      <PaperFrame
+        className="mx-auto flex w-full max-w-md flex-1 flex-col"
+        contentClassName="flex flex-1 flex-col pb-[14%]"
+      >
+        <div className="flex flex-1 flex-col items-center gap-4 text-center">
           {guestName ? (
             <p className="w-full text-left">
-              <span className="text-(--theme-muted)">Kepada yth:</span>{' '}
+              <span className="text-(--theme-muted)">Kepada Yth.</span>{' '}
               <span className="inline-block border-b border-(--theme-muted) pb-0.5 text-lg font-bold break-words">
                 {guestName}
               </span>
             </p>
           ) : null}
 
-          <h1 className="kertas-script py-2 text-[4.25rem] text-balance break-words sm:text-[5.5rem]">
-            <span className="block -translate-x-[8%]">{shortName(first)}</span>
-            <span aria-hidden="true" className="block translate-x-[18%] text-[0.6em]">
+          {/* Sized by the screen height too, so short phones keep the button in view. */}
+          <h1 className="kertas-script w-full py-1 text-[min(4.25rem,10svh)] text-balance break-words sm:text-[min(5.5rem,11svh)]">
+            {/* Offsets by padding (not translate), so a long name never crosses the frame. */}
+            <span className="block pr-[16%]">{shortName(first)}</span>
+            <span aria-hidden="true" className="block pl-[22%] text-[0.6em]">
               &amp;
             </span>
             <span className="sr-only"> dan </span>
-            <span className="block translate-x-[10%]">{shortName(second)}</span>
+            <span className="block pl-[20%]">{shortName(second)}</span>
           </h1>
 
           {content.cover.title || mainEvent ? (
@@ -255,8 +270,11 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
             </div>
           ) : null}
 
-          {/* The illustration sits at the bottom; the button overlaps it, as in the concept. */}
-          <div className="relative mt-auto flex w-full flex-col items-center">
+          {/*
+            The illustration takes only the space left (a fixed box, so nothing jumps when it
+            loads) and fades out at the bottom, where the button sits, as in the concept.
+          */}
+          <div className="relative mt-auto flex min-h-32 w-full flex-1 flex-col items-center justify-end">
             {photo ? (
               <img
                 src={photo.url}
@@ -264,14 +282,10 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
                 width={photo.width || undefined}
                 height={photo.height || undefined}
                 fetchPriority="high"
-                className="max-h-[34svh] w-auto max-w-full object-contain"
+                className="absolute inset-0 h-full w-full object-contain object-bottom [mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
               />
             ) : null}
-            <button
-              type="button"
-              onClick={onOpen}
-              className={cn(inkButtonClass, photo ? '-mt-14' : 'mt-4')}
-            >
+            <button type="button" onClick={onOpen} className={cn(inkButtonClass, 'relative mb-1')}>
               <span className={cn(inkFaceClass, 'h-12 px-8 text-sm')}>Buka Undangan</span>
             </button>
           </div>
@@ -312,7 +326,7 @@ function PartnerBlock({ partner, photo }: { partner: Partner; photo: ResolvedMed
         {partner.fullName}
       </h2>
       {partner.parents ? (
-        <p className="tracking-wide text-pretty break-words text-(--theme-muted) uppercase">
+        <p className="tracking-wide text-pretty break-words text-(--theme-muted)">
           {partner.parents}
         </p>
       ) : null}
@@ -326,12 +340,12 @@ function EventBlock({ event }: { event: InvitationContent['events'][number] }) {
   return (
     <article className="space-y-4">
       <h3 className="text-lg font-bold tracking-[0.15em] break-words uppercase">{event.name}</h3>
-      <div className="grid gap-4 text-left tracking-wide uppercase sm:grid-cols-2">
-        <p className="space-y-1 text-center sm:text-left">
+      <div className="grid gap-4 text-left tracking-wide uppercase md:grid-cols-2">
+        <p className="space-y-1 text-center md:text-left">
           <span className="block">{formatEventDate(event)}</span>
           <span className="block tabular-nums">{formatEventTime(event)}</span>
         </p>
-        <p className="space-y-1 text-center sm:text-right">
+        <p className="space-y-1 text-center md:text-right">
           <span className="block font-bold break-words">{event.venueName}</span>
           <span className="block text-sm text-pretty break-words text-(--theme-muted) normal-case">
             {event.address}

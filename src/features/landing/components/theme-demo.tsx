@@ -18,7 +18,7 @@ export function ThemeDemo({ theme, embed }: { theme: ThemeDefinition; embed: boo
     <>
       <theme.Component
         content={content}
-        media={sampleMedia}
+        media={{ ...sampleMedia, ...theme.demoMedia }}
         guest={{ displayName: 'Bapak/Ibu/Saudara/i' }}
         slots={{
           rsvp: (

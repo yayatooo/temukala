@@ -14,15 +14,21 @@ A theme for a friend's wedding (Sabil & Sarah), made a general product theme. Co
 ## Decisions (Yato, 2026-12-11)
 1. Two new fonts approved (OFL, self-hosted): Kalam + a brush script. Mr Dafoe chosen over Mrs Saint Delafield (closest to the concept's brush lettering, readable).
 2. Concept assets may be used commercially.
-3. The illustration comes from the customer's cover photo (theme stays general).
+3. The illustration comes from the customer's cover photo (theme stays general). The concept's couple illustration (`asset chara.png`) is the theme's demo cover (`demoMedia`); Sabil uploads the same file as his cover photo.
 4. Name "Kertas", id `kertas`.
 
 ## Tasks
-- [ ] Theme (CSS tokens, frame, vase, torn buttons, component), registry, styles import
-- [ ] Assets optimised (paper 900 px JPEG ~76 KB; frame 900 px transparent PNG ~61 KB, from the opaque original)
+- [x] Theme (CSS tokens, frame, vase, torn buttons, component), registry, styles import
+- [x] Assets optimised (paper 900 px JPEG ~76 KB; frame 900 px transparent PNG ~61 KB, from the opaque original; demo couple illustration 868×714 PNG ~283 KB, trimmed)
 - [ ] Review (code-review, ui-audit, motion) and Yato UAT on phone + desktop
 
 ## Log
 | Date | Note | Commit |
 |---|---|---|
 | 2026-12-11 | Scope, decisions, fonts (ADR draft) | — |
+| 2026-12-11 | Theme implemented | 541311a |
+| 2026-12-11 | Code review + UI/motion audit fixes: visible focus ring on ink buttons, cover fits short phones (illustration takes the space left, fixed box, names sized by screen height, padding offsets), cover width-bounded on desktop, vase shoulders in px, closing/parents not all caps, script word spacing, "Kepada Yth.", fixed paper tile, events two columns from md; demo cover shows the concept's couple illustration (`demoMedia`) | fix commit |
+
+## Follow-ups (not in this branch)
+- Uploads in browsers that cannot encode WebP from a canvas (Safari) fall back to JPEG, which turns transparent areas **black**: Sabil should upload the illustration from Chrome (desktop or Android) until `prepare-image.ts` handles transparency (e.g. keep PNG for images with alpha, or fill white). Media module change, needs its own task.
+- Assets as WebP (~40 % smaller) once a converter is available; preload the script font for the cover (contract change: theme-level font preloads) if UAT shows a visible font swap.

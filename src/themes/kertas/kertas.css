@@ -26,8 +26,9 @@
   --kertas-ink: #6a5234;
   background-color: var(--theme-bg);
   background-image: url("./assets/paper.jpg");
-  background-size: 100% auto;
-  background-repeat: repeat-y;
+  /* A fixed tile: never stretched (blurry) on wide screens. */
+  background-size: 640px auto;
+  background-repeat: repeat;
   color: var(--theme-fg);
   font-family: "Kalam", ui-sans-serif, system-ui, sans-serif;
 }
@@ -45,6 +46,8 @@
   font-family: "Mr Dafoe", cursive;
   font-weight: 400;
   line-height: 1;
+  /* The brush script sets words tightly: keep multi-word names readable. */
+  word-spacing: 0.18em;
 }
 
 /*
@@ -112,19 +115,23 @@
 
 /* A gift account inside a hand-cut vase (after the concept's gift page). */
 .theme-kertas .kertas-vase {
+  /*
+   * Neck and shoulders in px from the top (content starts below them at a fixed padding), the
+   * foot in px from the bottom: a taller card (long names) never pushes the shape onto text.
+   */
   clip-path: polygon(
     32% 0%,
     68% 0%,
-    67% 17%,
-    84% 32%,
+    67% 44px,
+    84% 76px,
     96% 50%,
-    89% 70%,
+    89% calc(100% - 96px),
     76% 100%,
     24% 100%,
-    11% 70%,
+    11% calc(100% - 96px),
     4% 50%,
-    16% 32%,
-    33% 17%
+    16% 76px,
+    33% 44px
   );
   /* The shared gift card reads these: light ink on the dark vase. */
   --theme-surface: transparent;
