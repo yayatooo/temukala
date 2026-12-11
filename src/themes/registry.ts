@@ -1,9 +1,10 @@
 import { classicTheme } from './classic'
 import { elegantTheme } from './elegant'
+import { kertasTheme } from './kertas'
 import type { ThemeDefinition } from './types'
 
 // APPEND-ONLY: add one entry per theme. Never remove or rename an id that invitations may use.
-export const themeRegistry: readonly ThemeDefinition[] = [classicTheme, elegantTheme]
+export const themeRegistry: readonly ThemeDefinition[] = [classicTheme, elegantTheme, kertasTheme]
 
 export function findTheme(id: string) {
   return themeRegistry.find((theme) => theme.id === id)
