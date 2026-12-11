@@ -329,13 +329,15 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
 
 /**
  * Font size of the couple's names on the cover: as large as the frame allows for the longest
- * word (Rouge Script is ~0.4em per letter; the frame leaves ~240 px on a 360 px phone).
+ * word. Six Hands Chalk is wide (measured: "Anin" 1.9em, "Mawar" 2.5em, "Muhammad" 4.3em,
+ * "Kurniawati" 4.2em); a 360 px phone leaves ~225 px per name line inside the frame.
  */
 function coverNameSizeClass(names: string[]) {
   const words = names.flatMap((name) => name.split(/\s+/))
   const longestWord = Math.max(...words.map((word) => word.length))
-  if (longestWord <= 6) return 'text-[min(6rem,13svh,22vw)] sm:text-[min(7.5rem,14svh)]'
-  if (longestWord <= 8) return 'text-[min(4.75rem,11svh,16vw)] sm:text-[min(6rem,12svh)]'
+  if (longestWord <= 4) return 'text-[min(6rem,13svh,24vw)] sm:text-[min(7.5rem,14svh)]'
+  if (longestWord <= 6) return 'text-[min(5.5rem,12svh,18vw)] sm:text-[min(6.5rem,13svh)]'
+  if (longestWord <= 8) return 'text-[min(4.5rem,11svh,14vw)] sm:text-[min(5.5rem,12svh)]'
   return 'text-[min(4rem,10svh,12.5vw)] sm:text-[min(5rem,11svh)]'
 }
 

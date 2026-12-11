@@ -2,18 +2,28 @@
  * Theme "kertas" (2026-12): hand-drawn and warm, after the "Sabil & Sarah" concept
  * (Downloads/sabil): recycled-paper texture, a hand-drawn frame with floral corners and rings,
  * one dark brown ink, brush-script names and hand-lettered text.
- * Fonts (OFL, self-hosted): Rouge Script (names and section titles, Yato 2026-12-11) and
- * Kalam (everything else). Assets are the concept's own files, optimised to WebP: paper
- * texture; frame with transparent ink (converted from the concept's opaque white PNG,
- * darkness → alpha) so the paper shows through.
+ * Fonts (self-hosted, Yato 2026-12-11): Six Hands Chalk (couple names and section titles; a
+ * licensed file Yato provided for commercial web use, assets/fonts) and DM Sans (OFL, everything
+ * else). Assets are the concept's own files, optimised to WebP: paper texture; frame with
+ * transparent ink (converted from the concept's opaque white PNG, darkness → alpha) so the
+ * paper shows through.
  * Theme tokens are scoped to the theme container; never override the platform :root.
  * Contrast (WCAG): on --theme-bg fg 12.4:1, muted 6.6:1, accent 10.8:1; on --theme-surface fg
  * 13.5:1, muted 7.1:1, accent 11.7:1; on-accent on accent 10.9:1. --theme-line (~1.4:1) is
  * decorative only: controls use --theme-muted for their edges.
  */
-@import "@fontsource/kalam/latin-400.css";
-@import "@fontsource/kalam/latin-700.css";
-@import "@fontsource/rouge-script/latin-400.css";
+@import "@fontsource/dm-sans/latin-400.css";
+@import "@fontsource/dm-sans/latin-500.css";
+@import "@fontsource/dm-sans/latin-700.css";
+
+@font-face {
+  font-family: "Six Hands Chalk";
+  src: url("./assets/fonts/six-hands-chalk.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  /* Same as the @fontsource fonts: text shows at once in the fallback, then swaps. */
+  font-display: swap;
+}
 
 .theme-kertas {
   --theme-bg: #f3efe7;
@@ -31,20 +41,20 @@
   background-size: 640px auto;
   background-repeat: repeat;
   color: var(--theme-fg);
-  font-family: "Kalam", ui-sans-serif, system-ui, sans-serif;
+  font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
 /*
  * Shared theme parts (countdown, gift card) use the font-display utility, whose font stack
- * Tailwind writes into the utility itself: a scoped, unlayered rule makes them hand-lettered.
+ * Tailwind writes into the utility itself: a scoped, unlayered rule gives them the theme's font.
  */
 .theme-kertas .font-display {
-  font-family: "Kalam", ui-sans-serif, system-ui, sans-serif;
+  font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
-/* The couple's names and the section titles, in script. */
+/* The couple's names and the section titles, in chalk lettering. */
 .theme-kertas .kertas-script {
-  font-family: "Rouge Script", cursive;
+  font-family: "Six Hands Chalk", cursive;
   font-weight: 400;
   line-height: 1;
 }
