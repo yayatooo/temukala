@@ -192,7 +192,34 @@ bun run lint && bun run typecheck && bun run test && bun run build
 bunx wrangler deploy
 ```
 
-Check: `curl https://<worker-url>/api/health` returns `{"status":"ok","db":"ok"}`.
+Check: `curl https://<worker-url>/api/health` returns `{"status":"ok","db":"ok"}`. On a failure
+it answers 503 with `{"status":"error","db":"error"}` only; the cause is in the Worker logs.
+
+Also check the security headers (src/server/security-headers.ts):
+
+```sh
+curl -sI https://<worker-url>/ | grep -iE "content-security-policy|x-frame|nosniff|referrer|strict-transport"
+curl -sI https://<worker-url>/dashboard | grep -i cache-control   # private, no-store
+```
+
+### Rate-limit bindings
+
+`wrangler.jsonc` declares five Workers Rate Limiting bindings (ADRs 0016, 0017). They need no
+setup command; `wrangler deploy` creates them. Each `namespace_id` must be unique **within the
+Cloudflare account**: if another Worker on the account already uses 1101–1105, change them here
+(dedicated task) before the first deploy.
+
+| Binding | Key | Limit |
+|---|---|---|
+| `RSVP_GUEST_LIMITER` | personal link | 10 / 60 s |
+| `RSVP_INVITATION_LIMITER` | invitation | 600 / 60 s |
+| `WISH_IP_LIMITER` | IP (/64 for IPv6) | 30 / 60 s |
+| `WISH_SENDER_LIMITER` | personal link, or IP on the general link | 5 / 60 s |
+| `WISH_INVITATION_LIMITER` | invitation | 600 / 60 s |
+
+Limits are per Cloudflare location and approximate; they protect quotas, not exact counts.
+Public reads (opening an invitation, the wish list, media) are not limited yet: WAF or
+rate-limiting rules are a P13 task.
 
 Rollback to a previous version:
 

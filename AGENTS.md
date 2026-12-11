@@ -26,7 +26,7 @@ If a task conflicts with an Accepted ADR, stop and ask Yato. Never silently pick
 ## 2. Stack and commands
 
 TanStack Start (React, TS strict) on Cloudflare Workers (Cloudflare Vite plugin) · TanStack Router (file-based) / Query / Form · Zod · D1 + Drizzle (drizzle-kit → `migrations/`) · R2 · Tailwind + shadcn/ui (`src/shared/ui`) · Biome · Vitest with `@cloudflare/vitest-plugin`.
-Not allowed: Playwright, Turborepo/workspaces, payment libraries, Cloudflare Images. Auth library is **not decided** (Better Auth is only proposed): do not install or implement auth without an Accepted ADR.
+Not allowed: Playwright, Turborepo/workspaces, payment libraries, Cloudflare Images. Auth is **Better Auth** (ADR 0011, browser-side password hashing ADR 0012): over HTTP only the endpoints in `src/server/auth-http.ts` are reachable; admin and customer changes go through our own server functions.
 
 | Command | Use |
 |---|---|
