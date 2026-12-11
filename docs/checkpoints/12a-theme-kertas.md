@@ -7,7 +7,7 @@
 A theme for a friend's wedding (Sabil & Sarah), made a general product theme. Concept and assets: `~/Downloads/sabil` (4-page PDF, paper texture, hand-drawn frame).
 
 ## Expected output
-- Theme `kertas` ("Kertas"): recycled-paper texture, hand-drawn frame (floral corners, rings) around the cover, the couple/events "page" and the closing "page"; brush-script names (Mr Dafoe) and hand-lettered text (Kalam); dark brown ink; "Buka Undangan" and "Lihat lokasi" as torn-paper ink buttons; gift accounts inside hand-cut vases; two-ring dividers between sections.
+- Theme `kertas` ("Kertas"): recycled-paper texture, hand-drawn frame (floral corners, rings) around the cover, the couple/events "page" and the closing "page"; script names and section titles (Rouge Script; Mr Dafoe until 2026-12-11) and hand-lettered text (Kalam); dark brown ink; "Buka Undangan" and "Lihat lokasi" as torn-paper ink buttons; gift accounts inside hand-cut vases; two-ring dividers between sections.
 - Cover after the concept: "Kepada yth:" + guest name, names in script, the cover photo at the bottom (the couple's illustration: each customer uploads their own) with the open button over it.
 - Every content field of the contract (opening, couple + parents + bios + photos, events with maps, countdown, love story, gallery, gift, RSVP, wishes, music, closing, signature).
 
@@ -33,7 +33,7 @@ A theme for a friend's wedding (Sabil & Sarah), made a general product theme. Co
 | 2026-12-11 | Yato UAT passed; merged to main, ADR draft numbered 0018 | e424636 |
 | 2026-12-11 | Customer-facing name "Sweet Sketch" (Yato); id stays `kertas` | 421c5ed |
 | 2026-12-11 | Theme assets as WebP (334 → 139 KB), converted with the `sharp` already installed by miniflare (no new dependency); guide: theme assets always WebP | 5e28652 |
-| 2026-12-11 | Rouge Script replaces Mr Dafoe for names and section titles (titles in title case, not caps) (Yato) | rouge commit |
+| 2026-12-11 | Rouge Script replaces Mr Dafoe for names and section titles (titles in title case, not caps) (Yato); review: cover name also capped by width (15vw), title leading 1.15 | fba83db · 6786cb5 · font-fix commit |
 
 ## Follow-ups (not in this branch)
 - Uploads in browsers that cannot encode WebP from a canvas (Safari) fall back to JPEG, which turns transparent areas **black**: Sabil should upload the illustration from Chrome (desktop or Android) until `prepare-image.ts` handles transparency (e.g. keep PNG for images with alpha, or fill white). Media module change, needs its own task.

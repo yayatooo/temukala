@@ -265,8 +265,9 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
             </p>
           ) : null}
 
-          {/* Sized by the screen height too, so short phones keep the button in view. */}
-          <h1 className="kertas-script w-full py-1 text-[min(4.25rem,10svh)] text-balance break-words sm:text-[min(5.5rem,11svh)]">
+          {/* Sized by the screen height (short phones keep the button in view) and width (a long
+              single name such as "Muhammad" fits on a 360 px phone). */}
+          <h1 className="kertas-script w-full py-1 text-[min(4.25rem,10svh,15vw)] text-balance break-words sm:text-[min(5.5rem,11svh)]">
             {/* Offsets by padding (not translate), so a long name never crosses the frame. */}
             <span className="block pr-[16%]">{shortName(first)}</span>
             <span aria-hidden="true" className="block pl-[22%] text-[0.6em]">
@@ -398,7 +399,7 @@ function Section({
     <section className="space-y-6 px-3 text-center">
       <div className="space-y-2">
         {/* Script reads best in title case, never all caps. */}
-        <h2 className="kertas-script text-5xl text-balance capitalize">{title}</h2>
+        <h2 className="kertas-script text-5xl leading-[1.15] text-balance capitalize">{title}</h2>
         <RingDivider />
         {description ? <p className="text-pretty text-(--theme-muted)">{description}</p> : null}
       </div>

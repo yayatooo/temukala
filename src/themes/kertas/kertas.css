@@ -2,10 +2,10 @@
  * Theme "kertas" (2026-12): hand-drawn and warm, after the "Sabil & Sarah" concept
  * (Downloads/sabil): recycled-paper texture, a hand-drawn frame with floral corners and rings,
  * one dark brown ink, brush-script names and hand-lettered text.
- * Fonts (OFL, self-hosted): Rouge Script (names and section titles, Yato 2026-12-11), Kalam
- * (everything else). Assets are the concept's
- * own files, optimised to WebP: paper texture; frame with transparent ink (converted from the
- * concept's opaque white PNG, darkness → alpha) so the paper shows through.
+ * Fonts (OFL, self-hosted): Rouge Script (names and section titles, Yato 2026-12-11) and
+ * Kalam (everything else). Assets are the concept's own files, optimised to WebP: paper
+ * texture; frame with transparent ink (converted from the concept's opaque white PNG,
+ * darkness → alpha) so the paper shows through.
  * Theme tokens are scoped to the theme container; never override the platform :root.
  * Contrast (WCAG): on --theme-bg fg 12.4:1, muted 6.6:1, accent 10.8:1; on --theme-surface fg
  * 13.5:1, muted 7.1:1, accent 11.7:1; on-accent on accent 10.9:1. --theme-line (~1.4:1) is
