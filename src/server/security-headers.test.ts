@@ -1,3 +1,4 @@
+import { isRedirect, redirect } from '@tanstack/react-router'
 import { describe, expect, it } from 'vitest'
 import { SECURITY_HEADERS, withSecurityHeaders } from './security-headers'
 
@@ -27,15 +28,23 @@ describe('withSecurityHeaders', () => {
     expect(response.headers.get('X-Frame-Options')).toBe('SAMEORIGIN')
   })
 
-  it.each(['/dashboard', '/dashboard/guests', '/admin', '/admin/customers/abc', '/_serverFn/x'])(
-    'never lets %s be stored by a browser or cache',
-    (path) => {
-      const cached = new Response('', { headers: { 'Cache-Control': 'public, max-age=60' } })
-      expect(withSecurityHeaders(cached, path).headers.get('Cache-Control')).toBe(
-        'private, no-store',
-      )
-    },
-  )
+  it("keeps TanStack's redirect marker, so server functions can still redirect", () => {
+    const response = withSecurityHeaders(redirect({ to: '/login' }), '/_serverFn/x')
+    expect(isRedirect(response)).toBe(true)
+    expect(response.headers.get('X-Frame-Options')).toBe('SAMEORIGIN')
+  })
+
+  it.each([
+    '/dashboard',
+    '/dashboard/guests',
+    '/admin',
+    '/admin/customers/abc',
+    '/invite/abc',
+    '/_serverFn/x',
+  ])('never lets %s be stored by a browser or cache', (path) => {
+    const cached = new Response('', { headers: { 'Cache-Control': 'public, max-age=60' } })
+    expect(withSecurityHeaders(cached, path).headers.get('Cache-Control')).toBe('private, no-store')
+  })
 
   it("keeps a public page's own caching and a stricter value it set", () => {
     const page = new Response('', {
@@ -52,7 +61,7 @@ describe('src/start.ts', () => {
   it('runs the CSRF check and the security headers on every request', () => {
     // Creating src/start.ts turns off TanStack's default CSRF middleware: it must be listed.
     const source = Object.values(START_SOURCE)[0] ?? ''
-    expect(source).toMatch(/requestMiddleware: \[csrfMiddleware, securityHeadersMiddleware\]/)
+    expect(source).toMatch(/requestMiddleware: \[securityHeadersMiddleware, csrfMiddleware\]/)
     expect(source).toContain("filter: (ctx) => ctx.handlerType === 'serverFn'")
   })
 })

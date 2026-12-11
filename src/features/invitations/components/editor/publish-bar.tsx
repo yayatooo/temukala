@@ -121,7 +121,7 @@ export function PublishBar({
   return (
     <>
       {/* Sticky from sm: on phones it wraps to ~3 rows and would cover a fifth of the screen. */}
-      <div className="sticky top-0 z-10 -mx-4 space-y-3 border-b bg-background/95 px-4 py-3 backdrop-blur max-sm:static md:-mx-8 md:px-8">
+      <div className="sticky top-0 z-10 -mx-4 space-y-3 border-b bg-background/95 px-4 py-3 backdrop-blur max-sm:static max-sm:bg-background max-sm:backdrop-blur-none md:-mx-8 md:px-8">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Badge variant={stateLabel.tone}>{stateLabel.label}</Badge>
           <p role="status" className="flex items-center gap-1.5 text-sm text-muted-foreground">

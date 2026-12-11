@@ -49,7 +49,7 @@ const { cover, audioRef, mainRef, mainInert, openInvitation, finishOpening } =
   useInvitationCover(music)                 // src/themes/shared/use-invitation-cover.ts
 ```
 
-- The cover element is `fixed inset-0 z-50` with **`data-cover`**, is scrollable (`overflow-y-auto`, short screens and in-app browsers), and contains a real `<button>` "Buka Undangan" calling `openInvitation`. Until the page has hydrated the button cannot work: render it with `aria-busy={!openReady}`, the label "Memuat…" instead of "Buka Undangan", and `aria-busy:cursor-progress aria-busy:opacity-70`, where `openReady = useIsHydrated()` (from `shared/use-invitation-cover`).
+- The cover element is `fixed inset-0 z-50` with **`data-cover`**, is scrollable (`overflow-y-auto`, short screens and in-app browsers), and contains a real `<button>` "Buka Undangan" calling `openInvitation`. Until the page has hydrated the button cannot work: render it with `aria-disabled={!openReady}` (never `disabled`: it drops focus), `openButtonStateClass`, and `<OpenInvitationLabel ready={openReady} />` (both from `shared/open-invitation-label`; "Memuat…" until ready, same width), where `openReady = useIsHydrated()` (from `shared/use-invitation-cover`).
 - The theme root: `<div className="theme-<id> min-h-svh font-sans …">` (the theme CSS sets `background-color: var(--theme-bg); color: var(--theme-fg)` on `.theme-<id>`), plus `h-svh overflow-hidden` while the cover is shown; include `<noscript><style>{noScriptStyle('theme-<id>')}</style></noscript>` so the invitation is readable without JavaScript.
 - `<main ref={mainRef} tabIndex={-1} inert={mainInert}>`: unreachable behind the cover, focused after it opens.
 - The cover's exit animation must call `finishOpening` when it ends: `onTransitionEnd` on the cover's own `opacity` (as in both themes), or `onAnimationEnd` / `animation.finished` for keyframes and the Web Animations API. A second tap skips, reduced motion opens instantly, and **the hook ends the cover after 1000 ms no matter what**: keep the exit at ≤ 900 ms, or change the fallback in `shared/` for every theme (and check them all).
@@ -102,7 +102,7 @@ Shared parts (`Countdown`, `Gallery`, `GiftCard`, `MusicPlayer`) and the app's f
 |---|---|---|---|
 | `/<slug>` (general link) | — | `rsvp`: a note "use your personal link"; `wishes`: the wishes section or `null` | |
 | `/<slug>/<guestKey>` (personal link) | the guest's name (or none for an unknown key) | `rsvp`: the form (or the note); `wishes`: the section or `null` | |
-| `/preview` (customer's draft) | — | none: RSVP and wishes do not appear | A fixed `z-50` banner sits over the top of the page. |
+| `/preview` (customer's draft) | — | none: RSVP and wishes do not appear | A small `z-60` pill sits above the cover at the top centre (`pointer-events-none`). |
 | `/themes/<id>` (catalog demo) | `Bapak/Ibu/Saudara/i` | both as demo notes | Sample data: `fixtures/sample-invitation.json` + `fixtures/sample-media.json`. A "Katalog tema" link sits **top-left** at `z-[60]`: keep that corner free of controls. |
 | `/themes/<id>?embed=true` | as the demo | as the demo | Shown in scaled phone mockups (iframes) on `/` and `/themes`. |
 

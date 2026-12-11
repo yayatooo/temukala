@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
 import { useState } from 'react'
+import { RootErrorPage, RootNotFoundPage } from '@/shared/components/status-page'
 import { Toaster } from '@/shared/ui/sonner'
 import appCss from '@/styles.css?url'
 
@@ -21,6 +22,9 @@ export const Route = createRootRoute({
   }),
   shellComponent: RootDocument,
   component: RootComponent,
+  // Whole branded pages at the root; below a layout the router defaults render inside it.
+  notFoundComponent: RootNotFoundPage,
+  errorComponent: RootErrorPage,
 })
 
 function RootComponent() {

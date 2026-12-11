@@ -44,8 +44,8 @@ function useMediaQuery(query: string) {
 /** The public landing page (M12): what Temukala is, how the pilot works, and the themes. */
 export function LandingPage({ visitor }: { visitor: Visitor }) {
   // The official product themes (Yato, 2026-12-11); Classic stays in the catalog only.
-  const heroTheme = findTheme('kertas')
-  const secondTheme = findTheme('elegant')
+  const heroTheme = findTheme('kertas') ?? themeRegistry[0]
+  const secondTheme = findTheme('elegant') ?? themeRegistry[1]
   const wide = useMediaQuery('(min-width: 640px)')
   return (
     <div className="min-h-svh bg-background text-foreground">

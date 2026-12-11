@@ -1,7 +1,7 @@
-import { cn } from 'cn'
 // Theme "elegant" (M11): formal and elegant, for the couple or the parents. Same content
 // contract and opening behaviour as "classic"; only the presentation differs. Reads content
 // only; never fetches or mutates.
+import { cn } from 'cn'
 import { MapPin } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { InvitationContent } from '@/features/content/content.schema'
@@ -17,6 +17,7 @@ import { Countdown } from '../shared/countdown'
 import { Gallery } from '../shared/gallery'
 import { GiftCard } from '../shared/gift-card'
 import { MusicPlayer } from '../shared/music-player'
+import { OpenInvitationLabel, openButtonStateClass } from '../shared/open-invitation-label'
 import {
   mediaFor,
   noScriptStyle,
@@ -190,7 +191,7 @@ export function ElegantTheme({ content, media, guest, slots }: ThemeProps) {
 
         {content.closing.enabled && content.closing.message ? (
           <Section eyebrow="Terima kasih" title="Atas Doa dan Kehadiran Anda">
-            <p className="font-serif text-lg leading-relaxed text-pretty whitespace-pre-line">
+            <p className="font-serif text-lg leading-relaxed text-pretty break-words whitespace-pre-line">
               {content.closing.message}
             </p>
             <Signature words={content.words} coupleNames={coupleNames} />
@@ -300,10 +301,10 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
           <button
             type="button"
             onClick={onOpen}
-            aria-busy={!openReady}
-            className={cn(buttonClass, 'aria-busy:cursor-progress aria-busy:opacity-70')}
+            aria-disabled={!openReady}
+            className={cn(buttonClass, openButtonStateClass)}
           >
-            {openReady ? 'Buka Undangan' : 'Memuat…'}
+            <OpenInvitationLabel ready={openReady} />
           </button>
         </div>
       </div>
@@ -359,7 +360,9 @@ function Partner({
       {partner.parents ? (
         <p className="text-sm text-pretty text-(--theme-muted)">{partner.parents}</p>
       ) : null}
-      {partner.bio ? <p className="text-pretty whitespace-pre-line">{partner.bio}</p> : null}
+      {partner.bio ? (
+        <p className="text-pretty break-words whitespace-pre-line">{partner.bio}</p>
+      ) : null}
     </div>
   )
 }

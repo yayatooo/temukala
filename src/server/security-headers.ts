@@ -8,7 +8,8 @@
 // - Private pages are never stored by the browser or a shared cache.
 // A full Content-Security-Policy (scripts, R2 upload origin) is a P13 task.
 
-const PRIVATE_PATH_PREFIXES = ['/dashboard', '/admin', '/_serverFn']
+// `/invite/<token>` shows the account email for a secret link.
+const PRIVATE_PATH_PREFIXES = ['/dashboard', '/admin', '/invite', '/_serverFn']
 
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'Content-Security-Policy': "frame-ancestors 'self'",
@@ -24,17 +25,32 @@ function isPrivatePath(pathname: string) {
   )
 }
 
-/** A copy of the response with the security headers set (some responses have frozen headers). */
-export function withSecurityHeaders(response: Response, pathname: string): Response {
-  const headers = new Headers(response.headers)
+function setSecurityHeaders(headers: Headers, pathname: string) {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
     // A route that already set a stricter value (e.g. its own CSP) keeps it.
     if (!headers.has(name)) headers.set(name, value)
   }
   if (isPrivatePath(pathname)) headers.set('Cache-Control', 'private, no-store')
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  })
+}
+
+/**
+ * The response with the security headers set. In place when possible: TanStack marks its
+ * redirects with an `options` property on the Response object, which a copy would lose.
+ * Responses with frozen headers (`Response.redirect`) are copied, keeping that property.
+ */
+export function withSecurityHeaders(response: Response, pathname: string): Response {
+  try {
+    setSecurityHeaders(response.headers, pathname)
+    return response
+  } catch {
+    const copy = new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    })
+    setSecurityHeaders(copy.headers, pathname)
+    const redirectOptions: unknown = Reflect.get(response, 'options')
+    if (redirectOptions !== undefined) Reflect.set(copy, 'options', redirectOptions)
+    return copy
+  }
 }

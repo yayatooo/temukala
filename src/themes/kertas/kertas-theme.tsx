@@ -17,6 +17,7 @@ import { Countdown } from '../shared/countdown'
 import { Gallery } from '../shared/gallery'
 import { GiftCard } from '../shared/gift-card'
 import { MusicPlayer } from '../shared/music-player'
+import { OpenInvitationLabel, openButtonStateClass } from '../shared/open-invitation-label'
 import {
   mediaFor,
   noScriptStyle,
@@ -300,14 +301,11 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
             <button
               type="button"
               onClick={onOpen}
-              aria-busy={!openReady}
-              className={cn(
-                inkButtonClass,
-                'relative mb-1 aria-busy:cursor-progress aria-busy:opacity-70',
-              )}
+              aria-disabled={!openReady}
+              className={cn(inkButtonClass, 'relative mb-1', openButtonStateClass)}
             >
               <span className={cn(inkFaceClass, 'h-12 px-8 text-sm')}>
-                {openReady ? 'Buka Undangan' : 'Memuat…'}
+                <OpenInvitationLabel ready={openReady} />
               </span>
             </button>
           </div>

@@ -13,5 +13,6 @@ const securityHeadersMiddleware = createMiddleware().server(async ({ next, pathn
 })
 
 export const startInstance = createStart(() => ({
-  requestMiddleware: [csrfMiddleware, securityHeadersMiddleware],
+  // Headers first, so the CSRF check's own 403 gets them too.
+  requestMiddleware: [securityHeadersMiddleware, csrfMiddleware],
 }))

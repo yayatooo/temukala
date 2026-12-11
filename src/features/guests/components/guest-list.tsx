@@ -445,8 +445,8 @@ function GuestItem({
         <div className="mt-1 flex flex-wrap gap-1.5">
           <RsvpBadge answer={guest.rsvp} />
           {guest.group ? (
-            <Badge variant="muted" className="max-w-full truncate">
-              {guest.group}
+            <Badge variant="muted" className="max-w-40 justify-start" title={guest.group}>
+              <span className="truncate">{guest.group}</span>
             </Badge>
           ) : null}
         </div>
@@ -485,7 +485,8 @@ function GuestItem({
           </Button>
         </div>
       ) : (
-        <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto">
+        // 44 px targets on touch screens (brand §08).
+        <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto pointer-coarse:[&_[data-slot=button]]:h-11">
           <Button
             type="button"
             variant="outline"

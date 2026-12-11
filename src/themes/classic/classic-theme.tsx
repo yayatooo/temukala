@@ -1,5 +1,6 @@
 // Theme "classic" (provisional, M3): structure and behaviour are final for M3, the visual
 // design will be replaced by the Figma design. Reads content only; never fetches or mutates.
+import { cn } from 'cn'
 import { MapPin } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { InvitationContent } from '@/features/content/content.schema'
@@ -15,6 +16,7 @@ import { Countdown } from '../shared/countdown'
 import { Gallery } from '../shared/gallery'
 import { GiftCard } from '../shared/gift-card'
 import { MusicPlayer } from '../shared/music-player'
+import { OpenInvitationLabel, openButtonStateClass } from '../shared/open-invitation-label'
 import {
   mediaFor,
   noScriptStyle,
@@ -247,10 +249,13 @@ function Cover({ content, coupleNames, photo, guestName, leaving, onOpen, onLeft
       <button
         type="button"
         onClick={onOpen}
-        aria-busy={!openReady}
-        className="inline-flex h-12 shrink-0 items-center rounded-full bg-(--theme-accent) px-8 font-medium text-(--theme-on-accent) outline-none focus-visible:ring-2 focus-visible:ring-(--theme-fg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-bg) aria-busy:cursor-progress aria-busy:opacity-70"
+        aria-disabled={!openReady}
+        className={cn(
+          'inline-flex h-12 shrink-0 items-center rounded-full bg-(--theme-accent) px-8 font-medium text-(--theme-on-accent) outline-none focus-visible:ring-2 focus-visible:ring-(--theme-fg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-bg)',
+          openButtonStateClass,
+        )}
       >
-        {openReady ? 'Buka Undangan' : 'Memuat…'}
+        <OpenInvitationLabel ready={openReady} />
       </button>
     </section>
   )
@@ -295,7 +300,9 @@ function Partner({
       {partner.parents ? (
         <p className="text-sm text-pretty text-(--theme-muted)">{partner.parents}</p>
       ) : null}
-      {partner.bio ? <p className="text-pretty whitespace-pre-line">{partner.bio}</p> : null}
+      {partner.bio ? (
+        <p className="text-pretty break-words whitespace-pre-line">{partner.bio}</p>
+      ) : null}
     </div>
   )
 }

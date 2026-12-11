@@ -34,7 +34,7 @@ function PreviewPage() {
       {/* A small pill above the theme's cover (z-50), never blocking taps on the invitation. */}
       <p
         role="note"
-        className="pointer-events-none fixed top-2 left-1/2 z-60 w-max max-w-[calc(100%-1rem)] -translate-x-1/2 rounded-full bg-foreground/85 px-3 py-1 text-center text-xs text-background"
+        className="pointer-events-none fixed top-[max(0.5rem,env(safe-area-inset-top))] left-1/2 z-60 w-max max-w-[calc(100%-1rem)] -translate-x-1/2 rounded-full bg-foreground/85 px-3 py-1 text-center text-xs text-background"
       >
         Pratinjau draf · tamu belum melihat perubahan ini
       </p>
