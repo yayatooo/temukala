@@ -256,16 +256,21 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
         contentClassName="flex flex-1 flex-col pb-[14%]"
       >
         <div className="flex flex-1 flex-col items-center gap-4 text-center">
-          {/* Sized by the screen height (short phones keep the button in view) and width (a long
-              single name such as "Muhammad" fits on a 360 px phone). */}
-          <h1 className="kertas-script w-full py-1 text-[min(4.25rem,10svh,15vw)] text-balance break-words sm:text-[min(5.5rem,11svh)]">
+          {/* Sized by the screen height (short phones keep the button in view), the width and the
+              longest word, so a long single name such as "Muhammad" never breaks mid-word. */}
+          <h1
+            className={cn(
+              'kertas-script w-full py-1 text-balance break-words',
+              coverNameSizeClass([shortName(first), shortName(second)]),
+            )}
+          >
             {/* Offsets by padding (not translate), so a long name never crosses the frame. */}
-            <span className="block pr-[16%]">{shortName(first)}</span>
-            <span aria-hidden="true" className="block pl-[22%] text-[0.6em]">
+            <span className="block pr-[10%]">{shortName(first)}</span>
+            <span aria-hidden="true" className="block pl-[16%] text-[0.6em]">
               &amp;
             </span>
             <span className="sr-only"> dan </span>
-            <span className="block pl-[20%]">{shortName(second)}</span>
+            <span className="block pl-[14%]">{shortName(second)}</span>
           </h1>
 
           {content.cover.title || mainEvent ? (
@@ -320,6 +325,18 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
       </PaperFrame>
     </section>
   )
+}
+
+/**
+ * Font size of the couple's names on the cover: as large as the frame allows for the longest
+ * word (Rouge Script is ~0.4em per letter; the frame leaves ~240 px on a 360 px phone).
+ */
+function coverNameSizeClass(names: string[]) {
+  const words = names.flatMap((name) => name.split(/\s+/))
+  const longestWord = Math.max(...words.map((word) => word.length))
+  if (longestWord <= 6) return 'text-[min(6rem,13svh,22vw)] sm:text-[min(7.5rem,14svh)]'
+  if (longestWord <= 8) return 'text-[min(4.75rem,11svh,16vw)] sm:text-[min(6rem,12svh)]'
+  return 'text-[min(4rem,10svh,12.5vw)] sm:text-[min(5rem,11svh)]'
 }
 
 /** Height per width of the cover illustration; the concept's drawing when sizes are unknown. */
