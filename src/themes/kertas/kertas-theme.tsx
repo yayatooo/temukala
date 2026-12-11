@@ -25,6 +25,7 @@ import {
   useIsHydrated,
 } from '../shared/use-invitation-cover'
 import type { ResolvedMedia, ThemeProps } from '../types'
+import { coverNameFontSize } from './cover-name-fit'
 
 /** Without JavaScript the cover cannot open, so show the invitation directly. */
 const NO_SCRIPT_STYLE = noScriptStyle('theme-kertas')
@@ -255,22 +256,29 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
         className="mx-auto flex w-full max-w-[min(28rem,60svh)] flex-1 flex-col"
         contentClassName="flex flex-1 flex-col pb-[14%]"
       >
-        <div className="flex flex-1 flex-col items-center gap-4 text-center">
-          {/* Sized by the screen height (short phones keep the button in view), the width and the
-              longest word, so a long single name such as "Muhammad" never breaks mid-word. */}
+        <div className="@container flex flex-1 flex-col items-center gap-4 text-center">
+          {/* Sized from the names' measured widths against this text box (cqw) and capped by the
+              screen height, so no word breaks and short phones keep the button in view. */}
           <h1
-            className={cn(
-              'kertas-script w-full py-1 text-balance break-words',
-              coverNameSizeClass([shortName(first), shortName(second)]),
-            )}
+            className="kertas-script w-full py-1 text-left break-words"
+            style={{ fontSize: coverNameFontSize(shortName(first), shortName(second)) }}
           >
-            {/* Offsets by padding (not translate), so a long name never crosses the frame. */}
-            <span className="block pr-[10%]">{shortName(first)}</span>
-            <span aria-hidden="true" className="block pl-[16%] text-[0.6em]">
-              &amp;
+            {/*
+              Like the concept's lettering: the first name on the left, a small "&" right after it
+              dropping between the lines, the second name indented below with tight leading.
+              Padding (not translate), so a long name never crosses the frame.
+            */}
+            <span className="block">
+              {shortName(first)}
+              <span
+                aria-hidden="true"
+                className="ml-[0.1em] inline-block align-[-0.45em] text-[0.55em]"
+              >
+                &amp;
+              </span>
             </span>
             <span className="sr-only"> dan </span>
-            <span className="block pl-[14%]">{shortName(second)}</span>
+            <span className="-mt-[0.15em] block pl-[24%]">{shortName(second)}</span>
           </h1>
 
           {content.cover.title || mainEvent ? (
@@ -286,9 +294,9 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
             own height at full width (container query), so the name always touches the drawing;
             extra space stays above the name. It fades out at the bottom, where the button sits.
           */}
-          <div className="@container mt-auto flex w-full flex-1 flex-col items-center justify-end gap-3">
+          <div className="@container mt-auto flex w-full flex-1 flex-col items-center justify-end gap-2">
             {guestName ? (
-              <p className="max-w-full space-y-0.5">
+              <p className="max-w-full">
                 <span className="block text-sm text-(--theme-muted)">Kepada Yth.</span>
                 <span className="inline-block border-b border-(--theme-muted) pb-0.5 text-lg font-bold break-words">
                   {guestName}
@@ -296,7 +304,7 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
               </p>
             ) : null}
             <div
-              className="relative flex min-h-32 w-full flex-1 flex-col items-center justify-end"
+              className="relative flex min-h-24 w-full flex-1 flex-col items-center justify-end"
               style={{ maxHeight: `calc(100cqw * ${illustrationRatio(photo)})` }}
             >
               {photo ? (
@@ -325,20 +333,6 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
       </PaperFrame>
     </section>
   )
-}
-
-/**
- * Font size of the couple's names on the cover: as large as the frame allows for the longest
- * word. Six Hands Chalk is wide (measured: "Anin" 1.9em, "Mawar" 2.5em, "Muhammad" 4.3em,
- * "Kurniawati" 4.2em); a 360 px phone leaves ~225 px per name line inside the frame.
- */
-function coverNameSizeClass(names: string[]) {
-  const words = names.flatMap((name) => name.split(/\s+/))
-  const longestWord = Math.max(...words.map((word) => word.length))
-  if (longestWord <= 4) return 'text-[min(6rem,13svh,24vw)] sm:text-[min(7.5rem,14svh)]'
-  if (longestWord <= 6) return 'text-[min(5.5rem,12svh,18vw)] sm:text-[min(6.5rem,13svh)]'
-  if (longestWord <= 8) return 'text-[min(4.5rem,11svh,14vw)] sm:text-[min(5.5rem,12svh)]'
-  return 'text-[min(4rem,10svh,12.5vw)] sm:text-[min(5rem,11svh)]'
 }
 
 /** Height per width of the cover illustration; the concept's drawing when sizes are unknown. */

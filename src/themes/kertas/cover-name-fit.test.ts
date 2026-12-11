@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { coverNameFontSize, wordWidthEm } from './cover-name-fit'
+
+function parts(size: string) {
+  const match = /^min\(6\.5rem, ([\d.]+)svh, ([\d.]+)cqw\)$/.exec(size)
+  if (!match) throw new Error(`unexpected size: ${size}`)
+  return { svh: Number(match[1]), cqw: Number(match[2]) }
+}
+
+// The cover's text box is the 100cqw container; the second name is indented by 24 %.
+function fits(first: string, second: string) {
+  const { cqw } = parts(coverNameFontSize(first, second))
+  const em = cqw / 100 // font size as a share of the text box width
+  const longest = (name: string) => Math.max(...name.split(' ').map(wordWidthEm))
+  const lastFirst = first.split(' ').at(-1) ?? ''
+  return (
+    Math.max(longest(first), wordWidthEm(lastFirst) + 0.6) * em <= 1 && longest(second) * em <= 0.76
+  )
+}
+
+describe('cover name size (Sweet Sketch)', () => {
+  it.each([
+    ['Sabil', 'Sarah'],
+    ['Anin', 'Adit'],
+    ['Muhammad', 'Larasati'],
+    ['Alexandria', 'Kurniawati'],
+    ['Siti Nur Aini', 'Muhammad Rizky Pratama'],
+    ['MMMMMMMM', 'WWWWWWWW'],
+  ])('%s & %s: every word fits its line, so none breaks mid-word', (first, second) => {
+    expect(fits(first, second)).toBe(true)
+  })
+
+  it('gives short names a larger size than long ones', () => {
+    const short = parts(coverNameFontSize('Anin', 'Adit')).cqw
+    const long = parts(coverNameFontSize('Muhammad', 'Larasati')).cqw
+    expect(short).toBeGreaterThan(long * 1.5)
+  })
+
+  it('caps by screen height more when full names wrap to several lines', () => {
+    const nicknames = parts(coverNameFontSize('Sabil', 'Sarah')).svh
+    const fullNames = parts(coverNameFontSize('Siti Nur Aini Rahma', 'Muhammad Rizky Pratama')).svh
+    expect(nicknames).toBe(14)
+    expect(fullNames).toBeLessThan(nicknames)
+  })
+
+  it('treats unknown characters (accents, other scripts) as wide', () => {
+    expect(wordWidthEm('Zoë')).toBeGreaterThan(wordWidthEm('Zoe'))
+  })
+})

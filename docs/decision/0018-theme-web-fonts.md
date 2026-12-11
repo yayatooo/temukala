@@ -4,7 +4,7 @@
 - **Status:** Accepted (Yato, 2026-12-11)
 - **Supersedes:** None
 - **Superseded by:** None
-- **Related:** BRAND_GUIDELINES §03 (max two families per invitation theme), `src/themes/README.md` §2.4, theme "kertas"
+- **Related:** BRAND_GUIDELINES §03 (max two families per invitation theme), `src/themes/README.md` §2.4, theme "kertas", draft ADR "Themes may also self-host a licensed font file from the repo" (extends this one: licensed non-OFL files)
 
 ## Context
 
@@ -13,7 +13,7 @@ The platform self-hosts Plus Jakarta Sans and Outfit (`@fontsource-variable/*`).
 ## Decision
 
 - A theme may use **at most two font families** (brand rule), **self-hosted** through `@fontsource/<family>` packages: no requests to Google Fonts, no CDN.
-- Only the **Latin subset** and the weights the theme uses are imported, **from the theme's own CSS** (e.g. `@import "@fontsource/kalam/latin-400.css"`), so the fonts belong to the theme.
+- Only the **Latin subset** and the weights the theme uses are imported, **from the theme's own CSS** (e.g. `@import "@fontsource/dm-sans/latin-400.css"`), so the fonts belong to the theme.
 - Fonts must be **OFL** (or similarly permissive) for commercial use.
 - **Each new font package is approved by Yato** before it is added (still a dependency decision); this ADR records the rule, not a blanket approval.
 - First use: theme "kertas" with **Mr Dafoe** (couple names) and **Kalam** (text, 400/700), approved 2026-12-11. Same day, Yato swapped them for **Six Hands Chalk** (names and section titles; a licensed file from the repo, see the draft ADR on licensed font files) and **DM Sans** (text); still two families.

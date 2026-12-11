@@ -57,6 +57,8 @@
   font-family: "Six Hands Chalk", cursive;
   font-weight: 400;
   line-height: 1;
+  /* The chalk font's own space is narrow: multi-word names would run together. */
+  word-spacing: 0.15em;
 }
 
 /*
