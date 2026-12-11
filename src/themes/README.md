@@ -83,7 +83,7 @@ Shared parts (`Countdown`, `Gallery`, `GiftCard`, `MusicPlayer`) and the app's f
 - Only the **cover photo** is `fetchPriority="high"` and not lazy; all other photos `loading="lazy" decoding="async"`.
 - The cover's names and photo render on the server: never hide them behind `opacity: 0` until JavaScript runs.
 - No new runtime dependencies, no animation libraries (CSS and the Web Animations API are enough).
-- Ornaments: inline SVG or CSS (borders, gradients), small; no large background images. Raster assets must be licensed and optimised (WebP/AVIF).
+- Ornaments: inline SVG or CSS (borders, gradients), small; no large background images. Raster assets must be licensed and optimised: **always WebP** (alpha included; the source PNG/JPEG stays out of the repo), sized for at most 2× their largest CSS size. Exceptions are files a platform requires in another format (favicons, `apple-touch-icon`, `og:image`), which are not theme assets.
 
 ### 2.6 Motion (follow `.agents/skills/motion/SKILL.md`, mode B)
 - Cover open: one sequence, 600–1200 ms, skippable, never gating content.

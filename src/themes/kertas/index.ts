@@ -1,5 +1,5 @@
 import type { ThemeDefinition } from '../types'
-import demoCouple from './assets/demo-couple.png'
+import demoCouple from './assets/demo-couple.webp'
 import { KertasTheme } from './kertas-theme'
 
 export const kertasTheme: ThemeDefinition = {
