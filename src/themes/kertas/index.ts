@@ -11,6 +11,6 @@ export const kertasTheme: ThemeDefinition = {
   Component: KertasTheme,
   // The demo shows the concept's couple illustration where customers put their own (cover photo).
   demoMedia: {
-    cover: { url: demoCouple, width: 868, height: 714, alt: 'Ilustrasi pasangan pengantin' },
+    cover: { url: demoCouple, width: 640, height: 526, alt: 'Ilustrasi pasangan pengantin' },
   },
 }

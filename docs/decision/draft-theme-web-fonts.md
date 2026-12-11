@@ -26,7 +26,7 @@ The platform self-hosts Plus Jakarta Sans and Outfit (`@fontsource-variable/*`).
 
 ## Consequences
 
-- Only the Latin subset is shipped: names with other characters (e.g. "Zoë", "Çağla") mix in fallback glyphs; acceptable for the pilot.
+- Only the Latin subset is shipped: names with characters outside Latin-1 (e.g. "ğ" in "Çağla", "Ł" in "Łucja") mix in fallback glyphs; acceptable for the pilot.
 - Every theme font is part of the CSS bundle's `@font-face` rules; browsers download a face only when text uses it, so other themes and the dashboard do not pay for it.
 - Swapping a theme's font later is a dependency change (approval) and a visual change (UAT).
 - `bun audit` and licence checks now include theme font packages.

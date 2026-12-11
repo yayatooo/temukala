@@ -237,9 +237,12 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
         leaving ? 'scale-105 opacity-0' : ''
       }`}
     >
-      {/* Width-bounded: the frame's % paddings and the 900 px art must not grow with desktops. */}
+      {/*
+        Width-bounded (also by height, for landscape phones): the frame's % paddings and the
+        900 px art must not grow with the screen.
+      */}
       <PaperFrame
-        className="mx-auto flex w-full max-w-md flex-1 flex-col"
+        className="mx-auto flex w-full max-w-[min(28rem,60svh)] flex-1 flex-col"
         contentClassName="flex flex-1 flex-col pb-[14%]"
       >
         <div className="flex flex-1 flex-col items-center gap-4 text-center">

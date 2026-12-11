@@ -116,8 +116,8 @@ Everything not fixed above: layout and order of the visual blocks (within the ru
 
 ## 4. Adding a theme — steps
 
-1. `src/themes/<id>/` with `<id>.css` (tokens + scoped rules), `<id>-theme.tsx` (component), `index.ts` (`ThemeDefinition`: `id`, `name`, `description` in Indonesian, `supportedSections`, `Component`).
-2. **`id` is permanent** (stored on invitations): lowercase, never renamed. Optional `demoMedia` (e.g. `{ cover: … }`) replaces the shared sample files on the theme's demo only, for art that belongs to the theme's concept (an illustration customers replace with their own cover photo).
+1. `src/themes/<id>/` with `<id>.css` (tokens + scoped rules), `<id>-theme.tsx` (component), `index.ts` (`ThemeDefinition`: `id`, `name`, `description` in Indonesian, `supportedSections`, `Component`, and optionally `demoMedia`, e.g. `{ cover: … }`, which replaces the shared sample files on the theme's demo only: for art that belongs to the theme's concept, such as an illustration customers replace with their own cover photo).
+2. **`id` is permanent** (stored on invitations): lowercase, never renamed.
 3. Import the CSS in `src/styles.css`.
 4. **Append** to `themeRegistry` in `src/themes/registry.ts` (append-only; never remove or reorder ids in use).
 5. Check it at `/themes/<id>` (full demo with sample content), the phone mockups on `/` and `/themes`, the editor preview (`/preview`), and a real personal link.

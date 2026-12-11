@@ -19,7 +19,7 @@ A theme for a friend's wedding (Sabil & Sarah), made a general product theme. Co
 
 ## Tasks
 - [x] Theme (CSS tokens, frame, vase, torn buttons, component), registry, styles import
-- [x] Assets optimised (paper 900 px JPEG ~76 KB; frame 900 px transparent PNG ~61 KB, from the opaque original; demo couple illustration 868×714 PNG ~283 KB, trimmed)
+- [x] Assets optimised (paper 900 px JPEG ~76 KB; frame 900 px transparent PNG ~61 KB, from the opaque original; demo couple illustration 640×526 PNG ~196 KB, trimmed and re-encoded)
 - [ ] Review (code-review, ui-audit, motion) and Yato UAT on phone + desktop
 
 ## Log
@@ -27,8 +27,9 @@ A theme for a friend's wedding (Sabil & Sarah), made a general product theme. Co
 |---|---|---|
 | 2026-12-11 | Scope, decisions, fonts (ADR draft) | — |
 | 2026-12-11 | Theme implemented | 541311a |
-| 2026-12-11 | Code review + UI/motion audit fixes: visible focus ring on ink buttons, cover fits short phones (illustration takes the space left, fixed box, names sized by screen height, padding offsets), cover width-bounded on desktop, vase shoulders in px, closing/parents not all caps, script word spacing, "Kepada Yth.", fixed paper tile, events two columns from md; demo cover shows the concept's couple illustration (`demoMedia`) | fix commit |
+| 2026-12-11 | Code review + UI/motion audit fixes: visible focus ring on ink buttons, cover fits short phones (illustration takes the space left, fixed box, names sized by screen height, padding offsets), cover width-bounded on desktop, vase shoulders in px, closing/parents not all caps, script word spacing, "Kepada Yth.", fixed paper tile, events two columns from md; demo cover shows the concept's couple illustration (`demoMedia`) | 11b1f4e |
 
 ## Follow-ups (not in this branch)
 - Uploads in browsers that cannot encode WebP from a canvas (Safari) fall back to JPEG, which turns transparent areas **black**: Sabil should upload the illustration from Chrome (desktop or Android) until `prepare-image.ts` handles transparency (e.g. keep PNG for images with alpha, or fill white). Media module change, needs its own task.
 - Assets as WebP (~40 % smaller) once a converter is available; preload the script font for the cover (contract change: theme-level font preloads) if UAT shows a visible font swap.
+| 2026-12-11 | Re-reviews approved (code + UI/motion); demo illustration 640 px (~196 KB); cover also width-capped by screen height (landscape) | follow-up commit |
