@@ -1,6 +1,6 @@
 # 13a · Pre-P13 hardening (whole-codebase review fixes)
 
-- **Status:** 🔵 In progress · branch `fix/pre-p13-hardening` (on top of `chore/theme-assets-webp`)
+- **Status:** ✅ Done · merged to main (with the WebP asset branch)
 - **Depends on:** M12, theme Sweet Sketch (12a)
 
 ## Context (Yato, 2026-12-11)
@@ -49,7 +49,8 @@ Gate green on HEAD (verify.sh) · reviewed by non-author agents · Yato UAT on p
 | 2026-12-11 | Docs: AGENTS.md auth, runbook health/headers/rate-limit bindings | 8e8930c |
 | 2026-12-11 | Rate-limit guard test hardened; mutations: 18/18 killed (incl. M12, M15, M17, M18, M20 that survived before) | eb44e0a |
 | 2026-12-11 | Review fixes (code: approve; UI: approve with fixes): redirect marker kept, /invite no-store, headers before CSRF; status pages inside layouts, fixed-width open label with aria-disabled, truncated badges, break-words, 44 px row targets, preview safe area, hero fallback | 1540b3b |
-| 2026-12-11 | Re-reviews approved (code + UI); strict gate green on 1540b3b (323 tests); waiting for Yato UAT | — |
+| 2026-12-11 | Re-reviews approved (code + UI); strict gate green on 1540b3b (323 tests) | 421c07e |
+| 2026-12-11 | Yato UAT passed; merged to main | 3538756 |
 
 ## Follow-ups (P13)
 - `getSiteUrl()` adds a server-function call to client navigations of invitation pages; fold `siteUrl` into `getPublicInvitation` if it shows up in measurements.
