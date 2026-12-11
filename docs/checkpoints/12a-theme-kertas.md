@@ -34,4 +34,5 @@ A theme for a friend's wedding (Sabil & Sarah), made a general product theme. Co
 - Assets as WebP (~40 % smaller) once a converter is available; preload the script font for the cover (contract change: theme-level font preloads) if UAT shows a visible font swap.
 | 2026-12-11 | Re-reviews approved (code + UI/motion); demo illustration 640 px (~196 KB); cover also width-capped by screen height (landscape) | cdfa4a8 |
 | 2026-12-11 | UAT feedback: countdown without cards (transparent surface/line), straight on the paper | 7fb0a87 |
-| 2026-12-11 | Yato UAT passed; merged to main, ADR draft numbered 0018 | merge commit |
+| 2026-12-11 | Yato UAT passed; merged to main, ADR draft numbered 0018 | e424636 |
+| 2026-12-11 | Customer-facing name "Sweet Sketch" (Yato); id stays `kertas` | rename commit |
