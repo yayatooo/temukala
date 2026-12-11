@@ -1,0 +1,153 @@
+/*
+ * Theme "kertas" (2026-12): hand-drawn and warm, after the "Sabil & Sarah" concept
+ * (Downloads/sabil): recycled-paper texture, a hand-drawn frame with floral corners and rings,
+ * one dark brown ink, brush-script names and hand-lettered text.
+ * Fonts (OFL, self-hosted): Mr Dafoe (names), Kalam (everything else). Assets are the concept's
+ * own files, optimised: paper texture 900 px JPEG; frame 900 px PNG, converted from the
+ * concept's opaque white PNG to transparent ink (darkness → alpha) so the paper shows through.
+ * Theme tokens are scoped to the theme container; never override the platform :root.
+ * Contrast (WCAG): on --theme-bg fg 12.4:1, muted 6.6:1, accent 10.8:1; on --theme-surface fg
+ * 13.5:1, muted 7.1:1, accent 11.7:1; on-accent on accent 10.9:1. --theme-line (~1.4:1) is
+ * decorative only: controls use --theme-muted for their edges.
+ */
+@import "@fontsource/kalam/latin-400.css";
+@import "@fontsource/kalam/latin-700.css";
+@import "@fontsource/mr-dafoe/latin-400.css";
+
+.theme-kertas {
+  --theme-bg: #f3efe7;
+  --theme-surface: #fbf8f2;
+  --theme-fg: #3b2613;
+  --theme-muted: #6b4f33;
+  --theme-accent: #4a2e14;
+  --theme-on-accent: #f6efe2;
+  --theme-line: #d6c8ae;
+  /* The frame's own ink (side lines continue the drawn corners). */
+  --kertas-ink: #6a5234;
+  background-color: var(--theme-bg);
+  background-image: url("./assets/paper.jpg");
+  /* A fixed tile: never stretched (blurry) on wide screens. */
+  background-size: 640px auto;
+  background-repeat: repeat;
+  color: var(--theme-fg);
+  font-family: "Kalam", ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+ * Shared theme parts (countdown, gift card) use the font-display utility, whose font stack
+ * Tailwind writes into the utility itself: a scoped, unlayered rule makes them hand-lettered.
+ */
+.theme-kertas .font-display {
+  font-family: "Kalam", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* The couple's names, in brush script. */
+.theme-kertas .kertas-script {
+  font-family: "Mr Dafoe", cursive;
+  font-weight: 400;
+  line-height: 1;
+  /* The brush script sets words tightly: keep multi-word names readable. */
+  word-spacing: 0.18em;
+}
+
+/*
+ * The drawn frame. One image (the whole frame); the top and bottom ornament bands are shown
+ * as backgrounds, and the side lines are drawn in CSS between them, so the frame fits any
+ * screen height without stretching the ornaments. Percentages are of the frame's width
+ * (the source image is 1240 px wide: top band ~300 px, bottom band ~250 px, lines at ~5.8 %).
+ */
+.theme-kertas .kertas-frame-top,
+.theme-kertas .kertas-frame-bottom {
+  position: absolute;
+  inset-inline: 0;
+  background-image: url("./assets/frame.png");
+  background-size: 100% auto;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+.theme-kertas .kertas-frame-top {
+  top: 0;
+  aspect-ratio: 1240 / 300;
+  background-position: top center;
+}
+.theme-kertas .kertas-frame-bottom {
+  bottom: 0;
+  aspect-ratio: 1240 / 250;
+  background-position: bottom center;
+}
+.theme-kertas .kertas-frame-sides {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 5.8%;
+  right: 6%;
+  /* Vertical margins in % are of the width: they meet the drawn bands. */
+  margin-top: 24%;
+  margin-bottom: 20%;
+  border-inline: 1.5px solid var(--kertas-ink);
+  pointer-events: none;
+}
+
+/* "Buka Undangan" and other ink buttons: a torn-paper edge. */
+.theme-kertas .kertas-torn {
+  clip-path: polygon(
+    1% 12%,
+    8% 2%,
+    22% 8%,
+    37% 0%,
+    52% 7%,
+    68% 1%,
+    84% 8%,
+    99% 2%,
+    97% 38%,
+    100% 64%,
+    97% 96%,
+    82% 91%,
+    66% 100%,
+    50% 93%,
+    34% 100%,
+    18% 92%,
+    4% 99%,
+    0% 66%,
+    3% 38%
+  );
+}
+
+/* The countdown sits straight on the paper (no cards), like ink written on the page. */
+.theme-kertas .kertas-countdown {
+  --theme-surface: transparent;
+  --theme-line: transparent;
+}
+
+/* A gift account inside a hand-cut vase (after the concept's gift page). */
+.theme-kertas .kertas-vase {
+  /*
+   * Neck and shoulders in px from the top (content starts below them at a fixed padding), the
+   * foot in px from the bottom: a taller card (long names) never pushes the shape onto text.
+   */
+  clip-path: polygon(
+    32% 0%,
+    68% 0%,
+    67% 44px,
+    84% 76px,
+    96% 50%,
+    89% calc(100% - 96px),
+    76% 100%,
+    24% 100%,
+    11% calc(100% - 96px),
+    4% 50%,
+    16% 76px,
+    33% 44px
+  );
+  /* The shared gift card reads these: light ink on the dark vase. */
+  --theme-surface: transparent;
+  --theme-line: transparent;
+  --theme-fg: #f6efe2;
+  --theme-muted: #eadfcb;
+  --theme-bg: #5a3a1d;
+  background-color: var(--theme-accent);
+  color: var(--theme-fg);
+}
+.theme-kertas .kertas-vase > div {
+  text-align: center;
+}

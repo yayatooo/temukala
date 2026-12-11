@@ -7,6 +7,7 @@
 /* Invitation theme tokens: each file scopes its variables to its own container class. */
 @import "./themes/classic/classic.css";
 @import "./themes/elegant/elegant.css";
+@import "./themes/kertas/kertas.css";
 
 @custom-variant dark (&:is(.dark *));
 

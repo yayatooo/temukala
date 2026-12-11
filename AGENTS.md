@@ -51,7 +51,7 @@ src/features/<name>/   auth, customers, invitations, content, guests, rsvp, wish
   <name>.service.ts    business rules (server-only)
   <name>.queries.ts    TanStack Query options
   components/          feature UI;  *.test.ts colocated
-src/themes/            public invitation themes + registry.ts
+src/themes/            public invitation themes + registry.ts (authoring guide: src/themes/README.md)
 src/server/            env.ts (bindings), db.ts (Drizzle), schema.ts (barrel)
 src/shared/            ui/ (shadcn), lib/, constants.ts (RESERVED_SLUGS)
 ```

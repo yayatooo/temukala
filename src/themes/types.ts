@@ -33,6 +33,12 @@ export type ThemeDefinition = {
   /** Optional sections this theme can show. Others keep their content but are hidden. */
   supportedSections: readonly OptionalSection[]
   Component: ComponentType<ThemeProps>
+  /**
+   * Sample files for this theme's demo (`/themes/<id>`, catalog mockups), keyed like the
+   * sample content's media ids (e.g. `cover`). Overrides the shared sample media; never used
+   * on a customer's invitation.
+   */
+  demoMedia?: Record<string, ResolvedMedia>
 }
 
 /**
