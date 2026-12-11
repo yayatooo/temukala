@@ -1,4 +1,4 @@
-# NNNN: Invitation themes may self-host up to two web fonts (@fontsource, per approval)
+# 0018: Invitation themes may self-host up to two web fonts (@fontsource, per approval)
 
 - **Date:** 2026-12-11
 - **Status:** Accepted (Yato, 2026-12-11)

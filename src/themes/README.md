@@ -74,7 +74,7 @@ Shared parts (`Countdown`, `Gallery`, `GiftCard`, `MusicPlayer`) and the app's f
 **Dark themes** also need, inside `.theme-<id>`: `color-scheme: dark;` (native scrollbars, autofill, number spinners). **Every theme**: focus rings use `focus-visible:ring-(--theme-fg)` with `focus-visible:ring-offset-(--theme-bg)` (Tailwind's default offset colour is white; the shared parts and app forms already do this).
 
 ### 2.4 Typography
-- At most **two font families** per theme (brand rule). Platform fonts available: Plus Jakarta Sans (`font-sans`) and Outfit (`font-display`); the system serif stack (`font-serif`) needs nothing extra. **A new web font is a new dependency: ask Yato first.** Approved theme fonts are self-hosted with `@fontsource/<family>`, Latin subset and used weights only, imported from the theme's CSS (`docs/decision/draft-theme-web-fonts.md`; see `kertas/kertas.css`).
+- At most **two font families** per theme (brand rule). Platform fonts available: Plus Jakarta Sans (`font-sans`) and Outfit (`font-display`); the system serif stack (`font-serif`) needs nothing extra. **A new web font is a new dependency: ask Yato first.** Approved theme fonts are self-hosted with `@fontsource/<family>`, Latin subset and used weights only, imported from the theme's CSS (`docs/decision/0018-theme-web-fonts.md`; see `kertas/kertas.css`).
 - Shared parts use the `font-display` utility. Tailwind inlines that font stack, so a CSS variable cannot change it: to restyle them, add a scoped, unlayered rule in the theme CSS, e.g. `.theme-elegant .font-display { font-family: var(--font-serif); }`.
 - Text must survive long Indonesian names: `break-words`, `text-balance` on headings, `text-pretty` on paragraphs.
 

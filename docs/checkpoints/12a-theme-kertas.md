@@ -1,6 +1,6 @@
 # 12a · Theme "Kertas" (first official product theme)
 
-- **Status:** 🔵 In progress · branch `feat/theme-kertas` (on top of `docs/theme-guide`)
+- **Status:** ✅ Done · merged to main (with the theme guide from `docs/theme-guide`)
 - **Depends on:** M11, theme authoring guide (`src/themes/README.md`)
 
 ## Context (Yato, 2026-12-11)
@@ -20,7 +20,7 @@ A theme for a friend's wedding (Sabil & Sarah), made a general product theme. Co
 ## Tasks
 - [x] Theme (CSS tokens, frame, vase, torn buttons, component), registry, styles import
 - [x] Assets optimised (paper 900 px JPEG ~76 KB; frame 900 px transparent PNG ~61 KB, from the opaque original; demo couple illustration 640×526 PNG ~196 KB, trimmed and re-encoded)
-- [ ] Review (code-review, ui-audit, motion) and Yato UAT on phone + desktop
+- [x] Review (code-review, ui-audit, motion) and Yato UAT on phone + desktop
 
 ## Log
 | Date | Note | Commit |
@@ -32,5 +32,6 @@ A theme for a friend's wedding (Sabil & Sarah), made a general product theme. Co
 ## Follow-ups (not in this branch)
 - Uploads in browsers that cannot encode WebP from a canvas (Safari) fall back to JPEG, which turns transparent areas **black**: Sabil should upload the illustration from Chrome (desktop or Android) until `prepare-image.ts` handles transparency (e.g. keep PNG for images with alpha, or fill white). Media module change, needs its own task.
 - Assets as WebP (~40 % smaller) once a converter is available; preload the script font for the cover (contract change: theme-level font preloads) if UAT shows a visible font swap.
-| 2026-12-11 | Re-reviews approved (code + UI/motion); demo illustration 640 px (~196 KB); cover also width-capped by screen height (landscape) | follow-up commit |
-| 2026-12-11 | UAT feedback: countdown without cards (transparent surface/line), straight on the paper | follow-up commit |
+| 2026-12-11 | Re-reviews approved (code + UI/motion); demo illustration 640 px (~196 KB); cover also width-capped by screen height (landscape) | cdfa4a8 |
+| 2026-12-11 | UAT feedback: countdown without cards (transparent surface/line), straight on the paper | 7fb0a87 |
+| 2026-12-11 | Yato UAT passed; merged to main, ADR draft numbered 0018 | merge commit |
