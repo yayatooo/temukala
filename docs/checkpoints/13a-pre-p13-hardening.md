@@ -48,7 +48,8 @@ Gate green on HEAD (verify.sh) · reviewed by non-author agents · Yato UAT on p
 | 2026-12-11 | UI: error/not-found pages, slug reason, open button before hydration, og tags, phone layout, toaster label, hero | 047feda |
 | 2026-12-11 | Docs: AGENTS.md auth, runbook health/headers/rate-limit bindings | 8e8930c |
 | 2026-12-11 | Rate-limit guard test hardened; mutations: 18/18 killed (incl. M12, M15, M17, M18, M20 that survived before) | eb44e0a |
-| 2026-12-11 | Review fixes (code: approve; UI: approve with fixes): redirect marker kept, /invite no-store, headers before CSRF; status pages inside layouts, fixed-width open label with aria-disabled, truncated badges, break-words, 44 px row targets, preview safe area, hero fallback | review-fix commit |
+| 2026-12-11 | Review fixes (code: approve; UI: approve with fixes): redirect marker kept, /invite no-store, headers before CSRF; status pages inside layouts, fixed-width open label with aria-disabled, truncated badges, break-words, 44 px row targets, preview safe area, hero fallback | 1540b3b |
+| 2026-12-11 | Re-reviews approved (code + UI); strict gate green on 1540b3b (323 tests); waiting for Yato UAT | — |
 
 ## Follow-ups (P13)
 - `getSiteUrl()` adds a server-function call to client navigations of invitation pages; fold `siteUrl` into `getPublicInvitation` if it shows up in measurements.
