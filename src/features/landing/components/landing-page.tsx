@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 import { Button } from '@/shared/ui/button'
-import { themeRegistry } from '@/themes/registry'
+import { findTheme, themeRegistry } from '@/themes/registry'
 import { FAQS, FEATURES, type FeatureIcon, HOW_IT_WORKS } from '../landing-content'
 import { PhoneMockup } from './phone-mockup'
 import { PilotContactLink, SiteFooter, SiteHeader, type Visitor } from './site-chrome'
@@ -43,7 +43,9 @@ function useMediaQuery(query: string) {
 
 /** The public landing page (M12): what Temukala is, how the pilot works, and the themes. */
 export function LandingPage({ visitor }: { visitor: Visitor }) {
-  const [heroTheme, secondTheme] = themeRegistry
+  // The official product themes (Yato, 2026-12-11); Classic stays in the catalog only.
+  const heroTheme = findTheme('kertas') ?? themeRegistry[0]
+  const secondTheme = findTheme('elegant') ?? themeRegistry[1]
   const wide = useMediaQuery('(min-width: 640px)')
   return (
     <div className="min-h-svh bg-background text-foreground">

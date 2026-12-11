@@ -7,7 +7,7 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { type listOwnWishesFn, setWishHiddenFn } from '../wishes.fn'
 import type { WishListSearch } from '../wishes.schema'
-import { WISH_ERRORS, WISH_TOGGLE_ERROR } from './wish-labels'
+import { WISH_ERRORS, WISH_SHOW_LIMIT_ERROR, WISH_TOGGLE_ERROR } from './wish-labels'
 
 export type OwnWishesData = Extract<Awaited<ReturnType<typeof listOwnWishesFn>>, { ok: true }>
 type OwnWish = OwnWishesData['wishes'][number]
@@ -89,7 +89,9 @@ function WishItem({ wish, onMoved }: { wish: OwnWish; onMoved: () => void }) {
     try {
       const result = await setWishHiddenFn({ data: { wishId: wish.id, hidden: !isHidden } })
       if (!result.ok) {
-        toast.error(WISH_ERRORS[result.code])
+        toast.error(
+          result.code === 'limit_reached' ? WISH_SHOW_LIMIT_ERROR : WISH_ERRORS[result.code],
+        )
         setPending(false)
         return
       }

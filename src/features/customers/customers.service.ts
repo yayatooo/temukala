@@ -6,7 +6,7 @@ import { and, desc, eq, or } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
 import { AUDIT_ACTIONS, type AuditActor } from '@/features/audit/audit.schema'
 import { auditInsert } from '@/features/audit/audit.service'
-import { createPasswordLink } from '@/features/auth/auth.service'
+import { createPasswordLink, revokePasswordLinks } from '@/features/auth/auth.service'
 import { account, session, user } from '@/features/auth/auth.table'
 import { ROLES } from '@/features/auth/roles'
 import { createEmptyContent } from '@/features/content/content.schema'
@@ -416,8 +416,9 @@ export async function renameCustomer(input: {
 }
 
 /**
- * Suspends (or reactivates) a customer account: no sign-in, existing sessions end, and the
- * eligibility function hides all their invitations. Same columns as Better Auth's ban.
+ * Suspends (or reactivates) a customer account: no sign-in, existing sessions end, unused
+ * invite/reset links stop working (reactivation needs a new link), and the eligibility
+ * function hides all their invitations. Same columns as Better Auth's ban.
  */
 export async function setCustomerSuspended(input: {
   customerId: string
@@ -435,6 +436,7 @@ export async function setCustomerSuspended(input: {
     await getDb().batch([
       setBanned,
       getDb().delete(session).where(eq(session.userId, customer.id)),
+      revokePasswordLinks(customer.id),
       auditInsert({ actor: input.actor, action: AUDIT_ACTIONS.customerSuspended, target }),
     ])
   } else {

@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { describe, expect, it, vi } from 'vitest'
 import { auditLog } from '@/features/audit/audit.table'
+import { findPasswordLinkEmail } from '@/features/auth/auth.service'
 import { user } from '@/features/auth/auth.table'
 import {
   createUser,
@@ -10,6 +11,7 @@ import {
   tokenFrom,
 } from '@/features/auth/auth.test-helpers'
 import { parseStoredContent } from '@/features/content/content.schema'
+import { withoutMediaReferences } from '@/features/content/content-media'
 import {
   createInvitation,
   getPublicInvitationBySlug,
@@ -21,6 +23,7 @@ import { getDb } from '@/server/db'
 import sample from '@/themes/fixtures/sample-invitation.json'
 import {
   accessEndsOnFromDate,
+  changeInvitationAccess,
   createAccessLink,
   createCustomerWithInvitation,
   getAdminOverview,
@@ -159,7 +162,7 @@ describe('managing customers', () => {
       ownerId: customer.id,
       themeId: 'classic',
       actor: { type: 'system' },
-      content: parseStoredContent(structuredClone(sample)),
+      content: withoutMediaReferences(parseStoredContent(structuredClone(sample))),
     })
     await publishInvitation({ invitationId: id, ownerId: customer.id, now: BEFORE_EVENT })
     const actor = await adminActor()
@@ -178,6 +181,49 @@ describe('managing customers', () => {
     expect(await auditActions(customer.id)).toEqual(
       expect.arrayContaining(['customer.suspended', 'customer.activated']),
     )
+  })
+
+  it('the admin ends or clears pilot access by WIB day; guests follow it; each change is audited', async () => {
+    const { user: customer } = await onboard('akses-admin@example.com')
+    const { slug, id } = await createInvitation({
+      ownerId: customer.id,
+      themeId: 'classic',
+      actor: { type: 'system' },
+      content: withoutMediaReferences(parseStoredContent(structuredClone(sample))),
+    })
+    await publishInvitation({ invitationId: id, ownerId: customer.id, now: NOW })
+    const actor = await adminActor()
+    const change = (accessEndsOn: string) =>
+      changeInvitationAccess({ invitationId: id, accessEndsOn, actor, now: NOW })
+
+    // NOW is 1 Jan 2027, 10:00 WIB. Access through 1 Jan ends at 24:00 WIB (17:00 UTC).
+    const endOfDay = new Date('2027-01-01T17:00:00.000Z')
+    await change('2027-01-01')
+    expect((await getPublicInvitationBySlug(slug, NOW)).state).toBe('available')
+    expect(await getPublicInvitationBySlug(slug, endOfDay)).toEqual({ state: 'unavailable' })
+    await expect(change('2026-12-31')).rejects.toMatchObject({ code: 'access_date_past' })
+    await change('') // no end
+    expect((await getPublicInvitationBySlug(slug, endOfDay)).state).toBe('available')
+
+    const [row] = await getDb().select().from(invitation).where(eq(invitation.id, id))
+    expect(row?.accessExpiresAt).toBeNull()
+    const changes = (await auditActions(id)).filter(
+      (action) => action === 'invitation.access_changed',
+    )
+    expect(changes).toHaveLength(2)
+  })
+
+  it('suspending a customer revokes their unused invite link, also after reactivation', async () => {
+    const created = await onboardCustomer({ email: 'link-ditangguhkan@example.com' })
+    const token = tokenFrom(created.inviteLink.url)
+    expect(await findPasswordLinkEmail(token, NOW)).toBe('link-ditangguhkan@example.com')
+    const actor = await adminActor()
+
+    await setCustomerSuspended({ customerId: created.customerId, suspended: true, actor })
+    expect(await findPasswordLinkEmail(token, NOW)).toBeNull()
+
+    await setCustomerSuspended({ customerId: created.customerId, suspended: false, actor })
+    expect(await findPasswordLinkEmail(token, NOW)).toBeNull()
   })
 
   it('gives an invite link before a password exists and a reset link after', async () => {

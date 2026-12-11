@@ -7,6 +7,10 @@ export const WISH_ERRORS: Record<WishErrorCode, string> = {
   not_found: 'Ucapan tidak ditemukan. Muat ulang halaman, lalu coba lagi.',
 }
 
+/** The customer shows a hidden wish again while the visible ones are at the cap. */
+export const WISH_SHOW_LIMIT_ERROR =
+  'Ucapan yang tampil sudah mencapai batas. Sembunyikan ucapan lain dulu, lalu coba lagi.'
+
 export const WISH_TOGGLE_ERROR = 'Perubahan belum tersimpan. Periksa koneksi, lalu coba lagi.'
 
 export const WISH_UNEXPECTED_ERROR = 'Ucapan belum terkirim. Periksa koneksi, lalu coba lagi.'

@@ -45,7 +45,11 @@ export function GuestFormDialog({
 }: GuestFormDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" onCloseAutoFocus={onCloseAutoFocus}>
+      {/* Top-anchored on phones: the keyboard covers the lower half of the screen. */}
+      <DialogContent
+        className="max-sm:top-4 max-sm:translate-y-0 sm:max-w-md"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle>{guest ? 'Ubah tamu' : 'Tambah tamu'}</DialogTitle>
           <DialogDescription>

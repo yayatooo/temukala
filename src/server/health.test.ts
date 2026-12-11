@@ -8,17 +8,15 @@ describe('checkHealth', () => {
     expect(await checkHealth(getDb(env.DB))).toEqual({ status: 'ok', db: 'ok' })
   })
 
-  it('reports an error instead of throwing when D1 fails', async () => {
+  it('reports an error without the cause (public endpoint) instead of throwing', async () => {
     const brokenD1 = {
       prepare() {
         throw new Error('D1 unavailable')
       },
     } as unknown as D1Database
 
-    expect(await checkHealth(getDb(brokenD1))).toEqual({
-      status: 'error',
-      db: 'error',
-      error: 'D1 unavailable',
-    })
+    const result = await checkHealth(getDb(brokenD1))
+    expect(result).toEqual({ status: 'error', db: 'error' })
+    expect(JSON.stringify(result)).not.toContain('D1 unavailable')
   })
 })

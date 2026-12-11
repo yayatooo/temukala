@@ -3,8 +3,8 @@
  * (Downloads/sabil): recycled-paper texture, a hand-drawn frame with floral corners and rings,
  * one dark brown ink, brush-script names and hand-lettered text.
  * Fonts (OFL, self-hosted): Mr Dafoe (names), Kalam (everything else). Assets are the concept's
- * own files, optimised: paper texture 900 px JPEG; frame 900 px PNG, converted from the
- * concept's opaque white PNG to transparent ink (darkness → alpha) so the paper shows through.
+ * own files, optimised to WebP: paper texture; frame with transparent ink (converted from the
+ * concept's opaque white PNG, darkness → alpha) so the paper shows through.
  * Theme tokens are scoped to the theme container; never override the platform :root.
  * Contrast (WCAG): on --theme-bg fg 12.4:1, muted 6.6:1, accent 10.8:1; on --theme-surface fg
  * 13.5:1, muted 7.1:1, accent 11.7:1; on-accent on accent 10.9:1. --theme-line (~1.4:1) is
@@ -25,7 +25,7 @@
   /* The frame's own ink (side lines continue the drawn corners). */
   --kertas-ink: #6a5234;
   background-color: var(--theme-bg);
-  background-image: url("./assets/paper.jpg");
+  background-image: url("./assets/paper.webp");
   /* A fixed tile: never stretched (blurry) on wide screens. */
   background-size: 640px auto;
   background-repeat: repeat;
@@ -60,7 +60,7 @@
 .theme-kertas .kertas-frame-bottom {
   position: absolute;
   inset-inline: 0;
-  background-image: url("./assets/frame.png");
+  background-image: url("./assets/frame.webp");
   background-size: 100% auto;
   background-repeat: no-repeat;
   pointer-events: none;

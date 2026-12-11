@@ -14,6 +14,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme="light"
+      // Sonner's default landmark label is English ("Notifications").
+      containerAriaLabel="Notifikasi"
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,

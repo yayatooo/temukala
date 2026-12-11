@@ -17,7 +17,13 @@ import { Countdown } from '../shared/countdown'
 import { Gallery } from '../shared/gallery'
 import { GiftCard } from '../shared/gift-card'
 import { MusicPlayer } from '../shared/music-player'
-import { mediaFor, noScriptStyle, useInvitationCover } from '../shared/use-invitation-cover'
+import { OpenInvitationLabel, openButtonStateClass } from '../shared/open-invitation-label'
+import {
+  mediaFor,
+  noScriptStyle,
+  useInvitationCover,
+  useIsHydrated,
+} from '../shared/use-invitation-cover'
 import type { ResolvedMedia, ThemeProps } from '../types'
 
 /** Without JavaScript the cover cannot open, so show the invitation directly. */
@@ -222,6 +228,8 @@ type CoverProps = {
  */
 function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProps) {
   const [first, second] = content.couple.partners
+  // Before hydration a tap does nothing: say so instead of ignoring the guest.
+  const openReady = useIsHydrated()
   const mainEvent = getMainEvent(content.events)
   return (
     <section
@@ -290,8 +298,15 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
                 className="absolute inset-0 h-full w-full object-contain object-bottom [mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
               />
             ) : null}
-            <button type="button" onClick={onOpen} className={cn(inkButtonClass, 'relative mb-1')}>
-              <span className={cn(inkFaceClass, 'h-12 px-8 text-sm')}>Buka Undangan</span>
+            <button
+              type="button"
+              onClick={onOpen}
+              aria-disabled={!openReady}
+              className={cn(inkButtonClass, 'relative mb-1', openButtonStateClass)}
+            >
+              <span className={cn(inkFaceClass, 'h-12 px-8 text-sm')}>
+                <OpenInvitationLabel ready={openReady} />
+              </span>
             </button>
           </div>
         </div>

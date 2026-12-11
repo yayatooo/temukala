@@ -15,7 +15,7 @@ import {
   setLinkExpiryFn,
   unpublishInvitationFn,
 } from '../../invitations.fn'
-import { normalizeSlug } from '../../invitations.schema'
+import { normalizeSlug, slugSchema } from '../../invitations.schema'
 import { EDITOR_ERRORS, type EditorState, UNEXPECTED_ERROR } from './editor-labels'
 
 const dateFormat = new Intl.DateTimeFormat('id-ID', {
@@ -117,6 +117,13 @@ function SlugSetting({ state }: { state: EditorState }) {
     const next = normalizeSlug(slug)
     setSlug(next)
     if (next === state.slug || saving) return
+    // Same rules as the server, checked first: the server function's validator would answer a
+    // reserved or too-short slug with a generic error instead of the reason.
+    const parsed = slugSchema.safeParse(next)
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? EDITOR_ERRORS.slug_invalid)
+      return
+    }
     setSaving(true)
     setError(null)
     try {

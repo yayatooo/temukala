@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { auditLog } from '@/features/audit/audit.table'
 import { createUser, SYSTEM } from '@/features/auth/auth.test-helpers'
 import { type InvitationContent, parseStoredContent } from '@/features/content/content.schema'
+import { withoutMediaReferences } from '@/features/content/content-media'
 import { createInvitation, publishInvitation } from '@/features/invitations/invitations.service'
 import { invitation } from '@/features/invitations/invitations.table'
 import { getDb } from '@/server/db'
@@ -275,13 +276,15 @@ describe('delete', () => {
   }
 
   it('refuses media still used by the draft or by the published snapshot', async () => {
+    const sampleWithoutMedia = () =>
+      withoutMediaReferences(parseStoredContent(structuredClone(sample)))
     const { ownerId, invitationId } = await customerWithInvitation(
       'hapus-dipakai@example.com',
-      parseStoredContent(structuredClone(sample)),
+      sampleWithoutMedia(),
     )
     const photo = await readyImage(ownerId)
     const setDraft = async (mediaId?: string) => {
-      const content = parseStoredContent(structuredClone(sample))
+      const content = sampleWithoutMedia()
       content.cover.photo = mediaId ? { mediaId } : undefined
       await getDb()
         .update(invitation)
