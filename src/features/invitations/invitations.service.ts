@@ -324,6 +324,9 @@ export async function publishInvitation(input: {
       result.error.issues.map((issue) => issue.path.join('.')),
     )
   }
+  // Checked on save too; again here because a media file can be deleted after the last save.
+  const unusable = await findUnusableMediaRefs({ invitationId: row.id, content: result.data })
+  if (unusable.length > 0) throw new InvitationError('media_invalid', unusable)
 
   await getDb().batch([
     getDb()

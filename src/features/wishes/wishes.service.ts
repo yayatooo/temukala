@@ -283,6 +283,15 @@ export async function setWishHidden(input: {
   now: Date
 }) {
   const invitationId = await getOwnInvitationId(input.ownerId)
+  if (!input.hidden && (await countVisibleWishes(invitationId)) >= WISH_LIMITS.perInvitation) {
+    // Showing a hidden wish again would pass the cap; an already visible one changes nothing.
+    const [current] = await getDb()
+      .select({ hiddenAt: wish.hiddenAt })
+      .from(wish)
+      .where(and(eq(wish.id, input.wishId), eq(wish.invitationId, invitationId)))
+      .limit(1)
+    if (current?.hiddenAt) throw new WishError('limit_reached')
+  }
   const updated = await getDb()
     .update(wish)
     .set({ hiddenAt: input.hidden ? input.now : null })

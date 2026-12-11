@@ -227,9 +227,18 @@ describe('visibility', () => {
     }
   })
 
-  it(`stops at ${WISH_LIMITS.perInvitation} wishes per invitation`, async () => {
-    const { invitationId, slug } = await liveInvitation('ucapan-batas@example.com')
-    const rows = Array.from({ length: WISH_LIMITS.perInvitation }, (_, index) => ({
+  it(`stops at ${WISH_LIMITS.perInvitation} visible wishes per invitation, on every path`, async () => {
+    const { ownerId, invitationId, slug } = await liveInvitation('ucapan-batas@example.com')
+    // A guest who already sent a wish before the invitation was full.
+    const regular = await addGuest(ownerId, 'Tamu Lama')
+    await submitWish({
+      slug,
+      guestKey: regular.guestKey,
+      name: undefined,
+      message: 'Hai',
+      now: NOW,
+    })
+    const rows = Array.from({ length: WISH_LIMITS.perInvitation - 1 }, (_, index) => ({
       id: crypto.randomUUID(),
       invitationId,
       name: `Tamu ${index}`,
@@ -243,13 +252,30 @@ describe('visibility', () => {
         .insert(wish)
         .values(rows.slice(start, start + 12))
     }
+    const newcomer = await addGuest(ownerId, 'Tamu Baru')
+    const personal = (guestKey: string, message: string) =>
+      submitWish({ slug, guestKey, name: undefined, message, now: NOW })
+
     await expect(general(slug, 'Rina', 'Hai')).rejects.toMatchObject({ code: 'limit_reached' })
+    await expect(personal(newcomer.guestKey, 'Hai')).rejects.toMatchObject({
+      code: 'limit_reached',
+    })
+    // Updating a wish that already counts adds nothing: still allowed.
+    await expect(personal(regular.guestKey, 'Selamat ya!')).resolves.toMatchObject({
+      message: 'Selamat ya!',
+    })
+
     // Hidden spam frees its place: the cap counts visible wishes only.
-    await getDb()
-      .update(wish)
-      .set({ hiddenAt: NOW })
-      .where(eq(wish.id, rows[0]?.id ?? ''))
-    await expect(general(slug, 'Rina', 'Hai')).resolves.toMatchObject({ name: 'Rina' })
+    const spamId = rows[0]?.id ?? ''
+    await setWishHidden({ ownerId, wishId: spamId, hidden: true, now: NOW })
+    const rina = await general(slug, 'Rina', 'Hai')
+    // Full again: showing the spam again would pass the cap; a visible wish is unaffected.
+    await expect(
+      setWishHidden({ ownerId, wishId: spamId, hidden: false, now: NOW }),
+    ).rejects.toMatchObject({ code: 'limit_reached' })
+    await expect(
+      setWishHidden({ ownerId, wishId: rina.id, hidden: false, now: NOW }),
+    ).resolves.toBeUndefined()
   })
 })
 
@@ -260,6 +286,7 @@ describe('isolation (AC-02)', () => {
     const wishOfA = await general(a.slug, 'Rina', 'Selamat!')
 
     expect((await listOwnWishes({ ownerId: b.ownerId })).wishes).toEqual([])
+    expect(await countOwnWishes({ ownerId: b.ownerId })).toEqual({ visible: 0, hidden: 0 })
     await expect(
       setWishHidden({ ownerId: b.ownerId, wishId: wishOfA.id, hidden: true, now: NOW }),
     ).rejects.toMatchObject({ code: 'not_found' })

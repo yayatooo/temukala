@@ -202,6 +202,11 @@ describe('theme, slug and link expiry', () => {
     await expect(changeSlug({ ownerId, slug: other.slug })).rejects.toMatchObject({
       code: 'slug_taken',
     })
+    // The slug policy applies here too: reserved words and invalid formats.
+    for (const slug of ['admin', 'privacy', 'Nama Baru', 'ab']) {
+      await expect(changeSlug({ ownerId, slug })).rejects.toMatchObject({ code: 'slug_invalid' })
+    }
+    expect((await getEditorState({ ownerId, now: NOW })).slug).toBe('nama-baru-editor')
 
     await publishInvitation({ invitationId, ownerId, now: NOW })
     await expect(changeSlug({ ownerId, slug: 'terlambat' })).rejects.toMatchObject({

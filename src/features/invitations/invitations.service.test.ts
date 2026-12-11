@@ -8,6 +8,7 @@ import {
   type InvitationContent,
   parseStoredContent,
 } from '@/features/content/content.schema'
+import { withoutMediaReferences } from '@/features/content/content-media'
 import { getDb } from '@/server/db'
 import sample from '@/themes/fixtures/sample-invitation.json'
 import {
@@ -21,7 +22,9 @@ import {
 } from './invitations.service'
 import { invitation } from './invitations.table'
 
-const sampleContent = (): InvitationContent => parseStoredContent(structuredClone(sample))
+// No media references: publish checks them, and the fixture's media ids exist in no database.
+const sampleContent = (): InvitationContent =>
+  withoutMediaReferences(parseStoredContent(structuredClone(sample)))
 // Sample events: 14 Feb 2027 (WIB). Default 7-day link expiry ends 22 Feb 00:00 WIB.
 const BEFORE_EVENT = new Date('2027-01-01T00:00:00Z')
 const LINK_END = new Date('2027-02-21T17:00:00.000Z')
@@ -188,6 +191,35 @@ describe('publish and public visibility', () => {
       ['invitation.published', owner.id],
       ['invitation.unpublished', owner.id],
     ])
+  })
+})
+
+describe('publish guards', () => {
+  it('refuses to publish once the pilot access has ended; the invitation stays a draft', async () => {
+    const { owner, id, slug } = await ownedInvitation('akses-habis@example.com')
+    await getDb()
+      .update(invitation)
+      .set({ accessExpiresAt: new Date(BEFORE_EVENT.getTime() - 1) })
+      .where(eq(invitation.id, id))
+
+    await expect(
+      publishInvitation({ invitationId: id, ownerId: owner.id, now: BEFORE_EVENT }),
+    ).rejects.toMatchObject({ code: 'access_ended' })
+    const [row] = await getDb().select().from(invitation).where(eq(invitation.id, id))
+    expect(row?.status).toBe('draft')
+    expect(await getPublicInvitationBySlug(slug, BEFORE_EVENT)).toEqual({ state: 'unavailable' })
+  })
+
+  it('refuses to publish media the invitation cannot use (deleted after the last save)', async () => {
+    // The fixture's media ids exist in no database: like files deleted since the last save.
+    const withMissingMedia = parseStoredContent(structuredClone(sample))
+    const { owner, id } = await ownedInvitation('media-hilang@example.com', withMissingMedia)
+
+    await expect(
+      publishInvitation({ invitationId: id, ownerId: owner.id, now: BEFORE_EVENT }),
+    ).rejects.toMatchObject({ code: 'media_invalid', issues: expect.arrayContaining(['cover']) })
+    const [row] = await getDb().select().from(invitation).where(eq(invitation.id, id))
+    expect(row?.status).toBe('draft')
   })
 })
 
