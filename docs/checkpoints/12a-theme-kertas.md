@@ -28,12 +28,12 @@ A theme for a friend's wedding (Sabil & Sarah), made a general product theme. Co
 | 2026-12-11 | Scope, decisions, fonts (ADR draft) | — |
 | 2026-12-11 | Theme implemented | 541311a |
 | 2026-12-11 | Code review + UI/motion audit fixes: visible focus ring on ink buttons, cover fits short phones (illustration takes the space left, fixed box, names sized by screen height, padding offsets), cover width-bounded on desktop, vase shoulders in px, closing/parents not all caps, script word spacing, "Kepada Yth.", fixed paper tile, events two columns from md; demo cover shows the concept's couple illustration (`demoMedia`) | 11b1f4e |
-
-## Follow-ups (not in this branch)
-- Uploads in browsers that cannot encode WebP from a canvas (Safari) fall back to JPEG, which turns transparent areas **black**: Sabil should upload the illustration from Chrome (desktop or Android) until `prepare-image.ts` handles transparency (e.g. keep PNG for images with alpha, or fill white). Media module change, needs its own task.
-- Preload the script font for the cover (contract change: theme-level font preloads) if UAT shows a visible font swap.
 | 2026-12-11 | Re-reviews approved (code + UI/motion); demo illustration 640 px (~196 KB); cover also width-capped by screen height (landscape) | cdfa4a8 |
 | 2026-12-11 | UAT feedback: countdown without cards (transparent surface/line), straight on the paper | 7fb0a87 |
 | 2026-12-11 | Yato UAT passed; merged to main, ADR draft numbered 0018 | e424636 |
 | 2026-12-11 | Customer-facing name "Sweet Sketch" (Yato); id stays `kertas` | 421c5ed |
-| 2026-12-11 | Theme assets as WebP (334 → 139 KB), converted with the `sharp` already installed by miniflare (no new dependency); guide: theme assets always WebP | webp commit |
+| 2026-12-11 | Theme assets as WebP (334 → 139 KB), converted with the `sharp` already installed by miniflare (no new dependency); guide: theme assets always WebP | 5e28652 |
+
+## Follow-ups (not in this branch)
+- Uploads in browsers that cannot encode WebP from a canvas (Safari) fall back to JPEG, which turns transparent areas **black**: Sabil should upload the illustration from Chrome (desktop or Android) until `prepare-image.ts` handles transparency (e.g. keep PNG for images with alpha, or fill white). Media module change, needs its own task.
+- Preload the script font for the cover (contract change: theme-level font preloads) if UAT shows a visible font swap.
