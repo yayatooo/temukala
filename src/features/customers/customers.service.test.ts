@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { describe, expect, it, vi } from 'vitest'
 import { auditLog } from '@/features/audit/audit.table'
+import { findPasswordLinkEmail } from '@/features/auth/auth.service'
 import { user } from '@/features/auth/auth.table'
 import {
   createUser,
@@ -178,6 +179,19 @@ describe('managing customers', () => {
     expect(await auditActions(customer.id)).toEqual(
       expect.arrayContaining(['customer.suspended', 'customer.activated']),
     )
+  })
+
+  it('suspending a customer revokes their unused invite link, also after reactivation', async () => {
+    const created = await onboardCustomer({ email: 'link-ditangguhkan@example.com' })
+    const token = tokenFrom(created.inviteLink.url)
+    expect(await findPasswordLinkEmail(token, NOW)).toBe('link-ditangguhkan@example.com')
+    const actor = await adminActor()
+
+    await setCustomerSuspended({ customerId: created.customerId, suspended: true, actor })
+    expect(await findPasswordLinkEmail(token, NOW)).toBeNull()
+
+    await setCustomerSuspended({ customerId: created.customerId, suspended: false, actor })
+    expect(await findPasswordLinkEmail(token, NOW)).toBeNull()
   })
 
   it('gives an invite link before a password exists and a reset link after', async () => {

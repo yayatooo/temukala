@@ -4,7 +4,10 @@ import { z } from 'zod'
 export const WISH_LIMITS = {
   nameMax: 60,
   messageMax: 500,
-  /** Wishes stored per invitation, hidden ones included (spam and quota guard). */
+  /**
+   * Visible wishes per invitation (spam and quota guard). Hidden ones do not count, so a
+   * customer can clean up spam and make room (ADR 0017).
+   */
   perInvitation: 1000,
   /** Wishes per page on the public invitation. */
   pageSize: 20,
@@ -76,7 +79,13 @@ export type SubmitWishInput = z.infer<typeof submitWishSchema>
 /** Next page of the public list: the last wish already shown. */
 export const listWishesSchema = z.object({
   slug: z.string().min(1).max(100),
-  before: z.object({ createdAt: z.number().int(), id: z.string().min(1).max(100) }).optional(),
+  before: z
+    .object({
+      // A JavaScript date's range in ms: larger values would make an invalid Date.
+      createdAt: z.number().int().min(0).max(8.64e15),
+      id: z.string().min(1).max(100),
+    })
+    .optional(),
 })
 
 export const setWishHiddenSchema = z.object({

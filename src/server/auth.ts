@@ -13,14 +13,16 @@ import * as schema from './schema'
 
 export { ROLES, type Role }
 
-// Least privilege: admins manage users and sessions but cannot impersonate; customers get
-// no admin permissions. Any other role is rejected by the admin plugin.
+// Least privilege: admins may only create, list, read and ban users and manage sessions; no
+// impersonation, role, password or profile changes (those go through our audited server
+// functions). Customers get no admin permissions. Any other role is rejected by the plugin.
+// Over HTTP, admin endpoints are not reachable at all (src/server/auth-http.ts).
 const accessRoles = {
   [ROLES.admin]: defaultAc.newRole({
     // No 'set-email': the email salts the browser-side key, so changing it silently breaks the
     // password. Add it back with a "change email + issue reset link" flow.
-    user: ['create', 'list', 'set-role', 'ban', 'delete', 'set-password', 'get', 'update'],
-    session: ['list', 'revoke', 'delete'],
+    user: ['create', 'list', 'ban', 'get'],
+    session: ['list', 'revoke'],
   }),
   [ROLES.customer]: defaultAc.newRole({ user: [], session: [] }),
 }
