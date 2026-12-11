@@ -33,7 +33,8 @@ A theme for a friend's wedding (Sabil & Sarah), made a general product theme. Co
 | 2026-12-11 | Yato UAT passed; merged to main, ADR draft numbered 0018 | e424636 |
 | 2026-12-11 | Customer-facing name "Sweet Sketch" (Yato); id stays `kertas` | 421c5ed |
 | 2026-12-11 | Theme assets as WebP (334 → 139 KB), converted with the `sharp` already installed by miniflare (no new dependency); guide: theme assets always WebP | 5e28652 |
-| 2026-12-11 | Rouge Script replaces Mr Dafoe for names and section titles (titles in title case, not caps) (Yato); review: cover name also capped by width (15vw), title leading 1.15 | fba83db · 6786cb5 · font-fix commit |
+| 2026-12-11 | Rouge Script replaces Mr Dafoe for names and section titles (titles in title case, not caps) (Yato); review: cover name also capped by width (15vw), title leading 1.15 | fba83db · 6786cb5 · 026ab9a |
+| 2026-12-11 | Guest name centred right above the cover illustration (Yato); illustration box capped at its own height (container query) so the name touches the drawing | guest-name commit |
 
 ## Follow-ups (not in this branch)
 - Uploads in browsers that cannot encode WebP from a canvas (Safari) fall back to JPEG, which turns transparent areas **black**: Sabil should upload the illustration from Chrome (desktop or Android) until `prepare-image.ts` handles transparency (e.g. keep PNG for images with alpha, or fill white). Media module change, needs its own task.

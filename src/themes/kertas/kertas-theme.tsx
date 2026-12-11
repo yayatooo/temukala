@@ -256,15 +256,6 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
         contentClassName="flex flex-1 flex-col pb-[14%]"
       >
         <div className="flex flex-1 flex-col items-center gap-4 text-center">
-          {guestName ? (
-            <p className="w-full text-left">
-              <span className="text-(--theme-muted)">Kepada Yth.</span>{' '}
-              <span className="inline-block border-b border-(--theme-muted) pb-0.5 text-lg font-bold break-words">
-                {guestName}
-              </span>
-            </p>
-          ) : null}
-
           {/* Sized by the screen height (short phones keep the button in view) and width (a long
               single name such as "Muhammad" fits on a 360 px phone). */}
           <h1 className="kertas-script w-full py-1 text-[min(4.25rem,10svh,15vw)] text-balance break-words sm:text-[min(5.5rem,11svh)]">
@@ -285,35 +276,56 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
           ) : null}
 
           {/*
-            The illustration takes only the space left (a fixed box, so nothing jumps when it
-            loads) and fades out at the bottom, where the button sits, as in the concept.
+            The guest's name sits right above the illustration (Yato). The illustration takes only
+            the space left (a fixed box, so nothing jumps when it loads), but never more than its
+            own height at full width (container query), so the name always touches the drawing;
+            extra space stays above the name. It fades out at the bottom, where the button sits.
           */}
-          <div className="relative mt-auto flex min-h-32 w-full flex-1 flex-col items-center justify-end">
-            {photo ? (
-              <img
-                src={photo.url}
-                alt={photo.alt}
-                width={photo.width || undefined}
-                height={photo.height || undefined}
-                fetchPriority="high"
-                className="absolute inset-0 h-full w-full object-contain object-bottom [mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
-              />
+          <div className="@container mt-auto flex w-full flex-1 flex-col items-center justify-end gap-3">
+            {guestName ? (
+              <p className="max-w-full space-y-0.5">
+                <span className="block text-sm text-(--theme-muted)">Kepada Yth.</span>
+                <span className="inline-block border-b border-(--theme-muted) pb-0.5 text-lg font-bold break-words">
+                  {guestName}
+                </span>
+              </p>
             ) : null}
-            <button
-              type="button"
-              onClick={onOpen}
-              aria-disabled={!openReady}
-              className={cn(inkButtonClass, 'relative mb-1', openButtonStateClass)}
+            <div
+              className="relative flex min-h-32 w-full flex-1 flex-col items-center justify-end"
+              style={{ maxHeight: `calc(100cqw * ${illustrationRatio(photo)})` }}
             >
-              <span className={cn(inkFaceClass, 'h-12 px-8 text-sm')}>
-                <OpenInvitationLabel ready={openReady} />
-              </span>
-            </button>
+              {photo ? (
+                <img
+                  src={photo.url}
+                  alt={photo.alt}
+                  width={photo.width || undefined}
+                  height={photo.height || undefined}
+                  fetchPriority="high"
+                  className="absolute inset-0 h-full w-full object-contain object-bottom [mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
+                />
+              ) : null}
+              <button
+                type="button"
+                onClick={onOpen}
+                aria-disabled={!openReady}
+                className={cn(inkButtonClass, 'relative mb-1', openButtonStateClass)}
+              >
+                <span className={cn(inkFaceClass, 'h-12 px-8 text-sm')}>
+                  <OpenInvitationLabel ready={openReady} />
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       </PaperFrame>
     </section>
   )
+}
+
+/** Height per width of the cover illustration; the concept's drawing when sizes are unknown. */
+function illustrationRatio(photo: ResolvedMedia | undefined) {
+  if (photo?.width && photo.height) return photo.height / photo.width
+  return 0.82
 }
 
 function CoupleSection({ content, media }: Pick<ThemeProps, 'content' | 'media'>) {
