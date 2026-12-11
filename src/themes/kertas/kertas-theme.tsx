@@ -258,11 +258,11 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
       >
         <div className="@container flex flex-1 flex-col items-center gap-4 text-center">
           {/* Sized from the names' measured widths against this text box (cqw) and capped by the
-              screen height, so no word breaks and short phones keep the button in view. The names
-              reach 5 % into the frame's side padding on each side (still clear of the drawn lines);
-              cover-name-fit.ts counts that width. */}
+              screen height, so no word breaks and short phones keep the button in view. The box is
+              as wide as the names and centred in the frame; it may reach 5 % into the frame's side
+              padding on each side (still clear of the drawn lines), which cover-name-fit.ts counts. */}
           <h1
-            className="kertas-script -mx-[5%] self-stretch py-1 text-left break-words"
+            className="kertas-script w-fit max-w-[110%] py-1 text-left break-words"
             style={{ fontSize: coverNameFontSize(shortName(first), shortName(second)) }}
           >
             {/*
@@ -280,7 +280,8 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
               </span>
             </span>
             <span className="sr-only"> dan </span>
-            <span className="-mt-[0.15em] block pl-[24%]">{shortName(second)}</span>
+            {/* Indent in em (not %): the box's width comes from its text. Same as SECOND_LINE_INDENT_EM. */}
+            <span className="-mt-[0.15em] block pl-[0.8em]">{shortName(second)}</span>
           </h1>
 
           {/*

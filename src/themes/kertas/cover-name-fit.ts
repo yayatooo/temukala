@@ -64,11 +64,11 @@ const UNKNOWN_EM = 0.75
 const SWASH_EM = 0.4
 /** The small "&" after the first name (0.55em glyph + margin). */
 const AMPERSAND_EM = 0.6
-/** The second name is indented by 24 % of the frame. */
-const SECOND_LINE_SHARE = 0.76
+/** The second name's indent, in em (the names' box is as wide as its text, centred). */
+export const SECOND_LINE_INDENT_EM = 0.8
 /** A space plus the extra word spacing set on `.kertas-script`. */
 const SPACE_EM = 0.45
-/** The names' box is 10 % wider than the text box (it reaches into the frame's padding). */
+/** The names' box may be up to 10 % wider than the text box (it reaches into the frame's padding). */
 const NAME_BOX_SHARE = 1.1
 /** Screen-height budget for all name lines, in svh (no cover title or date on this cover). */
 const HEIGHT_BUDGET_SVH = 34
@@ -114,11 +114,11 @@ export function coverNameFontSize(firstName: string, secondName: string) {
     wordWidthEm(lastWord) + AMPERSAND_EM,
     1,
   )
-  const secondNeed = Math.max(...words(secondName).map(wordWidthEm), 1)
-  const widthShare = Math.min(1 / firstNeed, SECOND_LINE_SHARE / secondNeed) * NAME_BOX_SHARE
+  const secondNeed = Math.max(...words(secondName).map(wordWidthEm), 1) + SECOND_LINE_INDENT_EM
+  const widthShare = NAME_BOX_SHARE / Math.max(firstNeed, secondNeed)
   // Line count at that size: the names' box holds NAME_BOX_SHARE / widthShare em per line.
   const lineEm = NAME_BOX_SHARE / widthShare
-  const lines = lineCount(firstName, lineEm) + lineCount(secondName, lineEm * SECOND_LINE_SHARE)
+  const lines = lineCount(firstName, lineEm) + lineCount(secondName, lineEm - SECOND_LINE_INDENT_EM)
   const cqw = Math.floor(widthShare * 100 * 0.97 * 10) / 10
   const svh = Math.floor((HEIGHT_BUDGET_SVH / Math.max(lines, 2) / LINE_EM) * 10) / 10
   return `min(6.5rem, ${svh}svh, ${cqw}cqw)`
