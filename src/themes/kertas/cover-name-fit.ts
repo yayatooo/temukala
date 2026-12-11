@@ -68,6 +68,10 @@ const AMPERSAND_EM = 0.6
 const SECOND_LINE_SHARE = 0.76
 /** A space plus the extra word spacing set on `.kertas-script`. */
 const SPACE_EM = 0.45
+/** The names' box is 10 % wider than the text box (it reaches into the frame's padding). */
+const NAME_BOX_SHARE = 1.1
+/** Screen-height budget for all name lines, in svh (no cover title or date on this cover). */
+const HEIGHT_BUDGET_SVH = 34
 /** Line box height per line in em (line-height 1 plus the tight overlap). */
 const LINE_EM = 1
 
@@ -111,11 +115,11 @@ export function coverNameFontSize(firstName: string, secondName: string) {
     1,
   )
   const secondNeed = Math.max(...words(secondName).map(wordWidthEm), 1)
-  const widthShare = Math.min(1 / firstNeed, SECOND_LINE_SHARE / secondNeed)
-  // Line count at that size: a line holds 1 / widthShare em.
-  const lineEm = 1 / widthShare
+  const widthShare = Math.min(1 / firstNeed, SECOND_LINE_SHARE / secondNeed) * NAME_BOX_SHARE
+  // Line count at that size: the names' box holds NAME_BOX_SHARE / widthShare em per line.
+  const lineEm = NAME_BOX_SHARE / widthShare
   const lines = lineCount(firstName, lineEm) + lineCount(secondName, lineEm * SECOND_LINE_SHARE)
   const cqw = Math.floor(widthShare * 100 * 0.97 * 10) / 10
-  const svh = Math.floor((28 / Math.max(lines, 2)) * LINE_EM * 10) / 10
+  const svh = Math.floor((HEIGHT_BUDGET_SVH / Math.max(lines, 2) / LINE_EM) * 10) / 10
   return `min(6.5rem, ${svh}svh, ${cqw}cqw)`
 }

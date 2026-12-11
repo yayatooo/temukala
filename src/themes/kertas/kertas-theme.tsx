@@ -223,15 +223,15 @@ type CoverProps = {
 }
 
 /**
- * Full-screen opening card in the drawn frame, after the concept's first page: "Kepada yth"
- * at the top, the names in brush script, the couple's illustration (the cover photo) at the
- * bottom with "Buka Undangan" over it. Names and photo render on the server (LCP).
+ * Full-screen opening card in the drawn frame, after the concept's first page: the names in
+ * chalk lettering, "Kepada Yth." and the guest right below them, the couple's illustration (the
+ * cover photo) at the bottom with "Buka Undangan" over it. Names and photo render on the server
+ * (LCP).
  */
 function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProps) {
   const [first, second] = content.couple.partners
   // Before hydration a tap does nothing: say so instead of ignoring the guest.
   const openReady = useIsHydrated()
-  const mainEvent = getMainEvent(content.events)
   return (
     <section
       data-cover
@@ -258,9 +258,11 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
       >
         <div className="@container flex flex-1 flex-col items-center gap-4 text-center">
           {/* Sized from the names' measured widths against this text box (cqw) and capped by the
-              screen height, so no word breaks and short phones keep the button in view. */}
+              screen height, so no word breaks and short phones keep the button in view. The names
+              reach 5 % into the frame's side padding on each side (still clear of the drawn lines);
+              cover-name-fit.ts counts that width. */}
           <h1
-            className="kertas-script w-full py-1 text-left break-words"
+            className="kertas-script -mx-[5%] self-stretch py-1 text-left break-words"
             style={{ fontSize: coverNameFontSize(shortName(first), shortName(second)) }}
           >
             {/*
@@ -281,28 +283,25 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
             <span className="-mt-[0.15em] block pl-[24%]">{shortName(second)}</span>
           </h1>
 
-          {content.cover.title || mainEvent ? (
-            <div className="space-y-1 text-sm tracking-[0.2em] text-(--theme-muted) uppercase">
-              {content.cover.title ? <p>{content.cover.title}</p> : null}
-              {mainEvent ? <p>{formatEventDate(mainEvent)}</p> : null}
-            </div>
+          {/*
+            No cover title or date on this theme's cover (Yato): the names take that space. The
+            date stays on the events and the countdown. The guest's name follows the couple's.
+          */}
+          {guestName ? (
+            <p className="max-w-full">
+              <span className="block text-sm text-(--theme-muted)">Kepada Yth.</span>
+              <span className="inline-block border-b border-(--theme-muted) pb-0.5 text-lg font-bold break-words">
+                {guestName}
+              </span>
+            </p>
           ) : null}
 
           {/*
-            The guest's name sits right above the illustration (Yato). The illustration takes only
-            the space left (a fixed box, so nothing jumps when it loads), but never more than its
-            own height at full width (container query), so the name always touches the drawing;
-            extra space stays above the name. It fades out at the bottom, where the button sits.
+            The illustration takes only the space left (a fixed box, so nothing jumps when it
+            loads), never more than its own height at full width (container query). It fades out
+            at the bottom, where the button sits.
           */}
-          <div className="@container mt-auto flex w-full flex-1 flex-col items-center justify-end gap-2">
-            {guestName ? (
-              <p className="max-w-full">
-                <span className="block text-sm text-(--theme-muted)">Kepada Yth.</span>
-                <span className="inline-block border-b border-(--theme-muted) pb-0.5 text-lg font-bold break-words">
-                  {guestName}
-                </span>
-              </p>
-            ) : null}
+          <div className="@container mt-auto flex w-full flex-1 flex-col items-center justify-end">
             <div
               className="relative flex min-h-24 w-full flex-1 flex-col items-center justify-end"
               style={{ maxHeight: `calc(100cqw * ${illustrationRatio(photo)})` }}

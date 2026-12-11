@@ -7,14 +7,16 @@ function parts(size: string) {
   return { svh: Number(match[1]), cqw: Number(match[2]) }
 }
 
-// The cover's text box is the 100cqw container; the second name is indented by 24 %.
+// The cover's text box is the 100cqw container; the names' box is 10 % wider (it reaches into
+// the frame's padding) and the second name is indented by 24 % of that box.
 function fits(first: string, second: string) {
   const { cqw } = parts(coverNameFontSize(first, second))
   const em = cqw / 100 // font size as a share of the text box width
   const longest = (name: string) => Math.max(...name.split(' ').map(wordWidthEm))
   const lastFirst = first.split(' ').at(-1) ?? ''
   return (
-    Math.max(longest(first), wordWidthEm(lastFirst) + 0.6) * em <= 1 && longest(second) * em <= 0.76
+    Math.max(longest(first), wordWidthEm(lastFirst) + 0.6) * em <= 1.1 &&
+    longest(second) * em <= 0.76 * 1.1
   )
 }
 
@@ -39,8 +41,12 @@ describe('cover name size (Sweet Sketch)', () => {
   it('caps by screen height more when full names wrap to several lines', () => {
     const nicknames = parts(coverNameFontSize('Sabil', 'Sarah')).svh
     const fullNames = parts(coverNameFontSize('Siti Nur Aini Rahma', 'Muhammad Rizky Pratama')).svh
-    expect(nicknames).toBe(14)
+    expect(nicknames).toBe(17)
     expect(fullNames).toBeLessThan(nicknames)
+  })
+
+  it('keeps the measured size for the concept couple (guards silent drift in the constants)', () => {
+    expect(coverNameFontSize('Sabil', 'Sarah')).toBe('min(6.5rem, 17svh, 33.9cqw)')
   })
 
   it('treats unknown characters (accents, other scripts) as wide', () => {
