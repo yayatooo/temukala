@@ -30,10 +30,14 @@ const ALL_SOURCES: Record<string, string> = import.meta.glob('/src/**/*.{ts,tsx}
 const CREATE_SERVER_FN = ['createServer', 'Fn('].join('')
 
 // Public functions that must hit their rate limiter before the business rule (ADRs 0016, 0017).
-// The limiter itself is tested in the services; this proves the public path calls it.
-const RATE_LIMITED_FUNCTIONS: Record<string, { limiter: string; action: string }> = {
-  submitRsvpFn: { limiter: 'checkRsvpRateLimit(', action: 'submitRsvp(' },
-  submitWishFn: { limiter: 'checkWishRateLimit(', action: 'submitWish(' },
+// The limiter itself is tested in the services; this proves the public path calls it: an
+// awaited statement of its own (not behind a condition) before the action.
+const RATE_LIMITED_FUNCTIONS: Record<string, { limiter: RegExp; action: string }> = {
+  submitRsvpFn: { limiter: /^\s*await checkRsvpRateLimit\(/m, action: 'submitRsvp(' },
+  submitWishFn: {
+    limiter: /^\s*const \{ bot \} = await checkWishRateLimit\(/m,
+    action: 'submitWish(',
+  },
 }
 
 type ServerFunction = { file: string; name: string; firstStatement: string; handler: string }
@@ -91,10 +95,10 @@ describe('server function access', () => {
   it.each(Object.entries(RATE_LIMITED_FUNCTIONS))(
     '%s checks its rate limit before doing anything',
     (name, { limiter, action }) => {
-      const fn = functions.find((candidate) => candidate.name === name)
-      const limiterAt = fn?.handler.indexOf(limiter) ?? -1
+      const handler = functions.find((candidate) => candidate.name === name)?.handler ?? ''
+      const limiterAt = handler.search(limiter)
       expect(limiterAt).toBeGreaterThan(-1)
-      expect(fn?.handler.indexOf(action)).toBeGreaterThan(limiterAt)
+      expect(handler.indexOf(action)).toBeGreaterThan(limiterAt)
     },
   )
 
