@@ -76,7 +76,11 @@ export function RecentGuests({ data }: { data: GuestListData }) {
                   <span className="sm:hidden">
                     <RsvpBadge answer={guest.rsvp} />
                   </span>
-                  {guest.group ? <Badge variant="muted">{guest.group}</Badge> : null}
+                  {guest.group ? (
+                    <Badge variant="muted" className="max-w-full truncate">
+                      {guest.group}
+                    </Badge>
+                  ) : null}
                 </div>
               </div>
             ),

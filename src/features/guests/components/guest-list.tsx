@@ -444,7 +444,11 @@ function GuestItem({
         <p className="font-medium break-words">{guest.name}</p>
         <div className="mt-1 flex flex-wrap gap-1.5">
           <RsvpBadge answer={guest.rsvp} />
-          {guest.group ? <Badge variant="muted">{guest.group}</Badge> : null}
+          {guest.group ? (
+            <Badge variant="muted" className="max-w-full truncate">
+              {guest.group}
+            </Badge>
+          ) : null}
         </div>
       </div>
 
@@ -481,7 +485,7 @@ function GuestItem({
           </Button>
         </div>
       ) : (
-        <div className="grid w-full grid-cols-[1fr_1fr_auto] gap-2 sm:flex sm:w-auto">
+        <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto">
           <Button
             type="button"
             variant="outline"
@@ -494,7 +498,11 @@ function GuestItem({
             }
           >
             <Copy aria-hidden="true" />
-            Salin tautan
+            {/* Short on phones: three actions share one row at 360 px. */}
+            <span className="sm:hidden">
+              Salin<span className="sr-only"> tautan</span>
+            </span>
+            <span className="max-sm:hidden">Salin tautan</span>
             {forGuest}
           </Button>
           <Button asChild size="sm">

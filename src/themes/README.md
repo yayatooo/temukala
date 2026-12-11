@@ -49,7 +49,7 @@ const { cover, audioRef, mainRef, mainInert, openInvitation, finishOpening } =
   useInvitationCover(music)                 // src/themes/shared/use-invitation-cover.ts
 ```
 
-- The cover element is `fixed inset-0 z-50` with **`data-cover`**, is scrollable (`overflow-y-auto`, short screens and in-app browsers), and contains a real `<button>` "Buka Undangan" calling `openInvitation`.
+- The cover element is `fixed inset-0 z-50` with **`data-cover`**, is scrollable (`overflow-y-auto`, short screens and in-app browsers), and contains a real `<button>` "Buka Undangan" calling `openInvitation`. Until the page has hydrated the button cannot work: render it with `aria-busy={!openReady}`, the label "Memuat…" instead of "Buka Undangan", and `aria-busy:cursor-progress aria-busy:opacity-70`, where `openReady = useIsHydrated()` (from `shared/use-invitation-cover`).
 - The theme root: `<div className="theme-<id> min-h-svh font-sans …">` (the theme CSS sets `background-color: var(--theme-bg); color: var(--theme-fg)` on `.theme-<id>`), plus `h-svh overflow-hidden` while the cover is shown; include `<noscript><style>{noScriptStyle('theme-<id>')}</style></noscript>` so the invitation is readable without JavaScript.
 - `<main ref={mainRef} tabIndex={-1} inert={mainInert}>`: unreachable behind the cover, focused after it opens.
 - The cover's exit animation must call `finishOpening` when it ends: `onTransitionEnd` on the cover's own `opacity` (as in both themes), or `onAnimationEnd` / `animation.finished` for keyframes and the Web Animations API. A second tap skips, reduced motion opens instantly, and **the hook ends the cover after 1000 ms no matter what**: keep the exit at ≤ 900 ms, or change the fallback in `shared/` for every theme (and check them all).

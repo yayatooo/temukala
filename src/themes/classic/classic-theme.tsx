@@ -15,7 +15,12 @@ import { Countdown } from '../shared/countdown'
 import { Gallery } from '../shared/gallery'
 import { GiftCard } from '../shared/gift-card'
 import { MusicPlayer } from '../shared/music-player'
-import { mediaFor, noScriptStyle, useInvitationCover } from '../shared/use-invitation-cover'
+import {
+  mediaFor,
+  noScriptStyle,
+  useInvitationCover,
+  useIsHydrated,
+} from '../shared/use-invitation-cover'
 import type { ResolvedMedia, ThemeProps } from '../types'
 
 /** Without JavaScript the cover cannot open, so show the invitation directly. */
@@ -124,7 +129,9 @@ export function ClassicTheme({ content, media, guest, slots }: ThemeProps) {
                     <p className="text-sm font-medium text-(--theme-accent)">{item.date}</p>
                   ) : null}
                   <h3 className="font-display text-lg font-semibold break-words">{item.title}</h3>
-                  <p className="text-pretty text-(--theme-muted)">{item.story}</p>
+                  <p className="text-pretty whitespace-pre-line text-(--theme-muted)">
+                    {item.story}
+                  </p>
                 </li>
               ))}
             </ol>
@@ -161,7 +168,9 @@ export function ClassicTheme({ content, media, guest, slots }: ThemeProps) {
 
         {content.closing.enabled && content.closing.message ? (
           <Section title="Terima kasih">
-            <p className="text-pretty text-(--theme-muted)">{content.closing.message}</p>
+            <p className="text-pretty whitespace-pre-line text-(--theme-muted)">
+              {content.closing.message}
+            </p>
             <Signature words={content.words} coupleNames={coupleNames} />
           </Section>
         ) : content.words?.hosts || content.words?.hostIntro ? (
@@ -193,6 +202,8 @@ type CoverProps = {
  */
 function Cover({ content, coupleNames, photo, guestName, leaving, onOpen, onLeft }: CoverProps) {
   const mainEvent = getMainEvent(content.events)
+  // Before hydration a tap does nothing: say so instead of ignoring the guest.
+  const openReady = useIsHydrated()
   return (
     <section
       data-cover
@@ -212,8 +223,8 @@ function Cover({ content, coupleNames, photo, guestName, leaving, onOpen, onLeft
         <img
           src={photo.url}
           alt={photo.alt}
-          width={photo.width}
-          height={photo.height}
+          width={photo.width || undefined}
+          height={photo.height || undefined}
           fetchPriority="high"
           className="aspect-4/5 max-h-[34svh] w-40 shrink-0 rounded-tl-[5rem] rounded-br-[5rem] object-cover sm:w-56"
         />
@@ -236,9 +247,10 @@ function Cover({ content, coupleNames, photo, guestName, leaving, onOpen, onLeft
       <button
         type="button"
         onClick={onOpen}
-        className="inline-flex h-12 shrink-0 items-center rounded-full bg-(--theme-accent) px-8 font-medium text-(--theme-on-accent) outline-none focus-visible:ring-2 focus-visible:ring-(--theme-fg) focus-visible:ring-offset-2"
+        aria-busy={!openReady}
+        className="inline-flex h-12 shrink-0 items-center rounded-full bg-(--theme-accent) px-8 font-medium text-(--theme-on-accent) outline-none focus-visible:ring-2 focus-visible:ring-(--theme-fg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-bg) aria-busy:cursor-progress aria-busy:opacity-70"
       >
-        Buka Undangan
+        {openReady ? 'Buka Undangan' : 'Memuat…'}
       </button>
     </section>
   )
@@ -270,8 +282,8 @@ function Partner({
         <img
           src={photo.url}
           alt={photo.alt}
-          width={photo.width}
-          height={photo.height}
+          width={photo.width || undefined}
+          height={photo.height || undefined}
           loading="lazy"
           decoding="async"
           className="aspect-4/5 w-40 rounded-tl-[4rem] rounded-br-[4rem] object-cover"
@@ -283,7 +295,7 @@ function Partner({
       {partner.parents ? (
         <p className="text-sm text-pretty text-(--theme-muted)">{partner.parents}</p>
       ) : null}
-      {partner.bio ? <p className="text-pretty">{partner.bio}</p> : null}
+      {partner.bio ? <p className="text-pretty whitespace-pre-line">{partner.bio}</p> : null}
     </div>
   )
 }

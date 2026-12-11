@@ -5,6 +5,7 @@ import {
   publicInvitationHead,
 } from '@/features/invitations/components/public-invitation-page'
 import { getPublicInvitation } from '@/features/invitations/invitations.fn'
+import { getSiteUrl } from '@/features/landing/landing.fn'
 import { RsvpPersonalLinkNote } from '@/features/rsvp/components/rsvp-form'
 import { WishesSection } from '@/features/wishes/components/wishes-section'
 import { listWishesFn } from '@/features/wishes/wishes.fn'
@@ -14,15 +15,20 @@ import { listWishesFn } from '@/features/wishes/wishes.fn'
 export const Route = createFileRoute('/$weddingSlug')({
   loader: async ({ params }) => {
     // Wishes come with the page; "unavailable" simply means the section is not shown.
-    const [invitation, wishes] = await Promise.all([
+    const [invitation, wishes, site] = await Promise.all([
       getPublicInvitation({ data: { slug: params.weddingSlug } }),
       listWishesFn({ data: { slug: params.weddingSlug } }),
+      getSiteUrl(),
     ])
-    return { invitation, wishes }
+    return { invitation, wishes, siteUrl: site.siteUrl }
   },
   // Expiry and suspension must apply immediately (AC-10); caching (D12) is still open.
   headers: () => ({ 'Cache-Control': 'no-store' }),
-  head: ({ loaderData }) => publicInvitationHead(loaderData?.invitation),
+  head: ({ loaderData, params }) =>
+    publicInvitationHead(
+      loaderData?.invitation,
+      loaderData ? { siteUrl: loaderData.siteUrl, slug: params.weddingSlug } : undefined,
+    ),
   component: GeneralInvitationPage,
   // A server error must not show the framework's English error page to guests.
   errorComponent: () => <InvitationStatus state="unavailable" />,

@@ -5,6 +5,7 @@ import {
   publicInvitationHead,
 } from '@/features/invitations/components/public-invitation-page'
 import { getPublicInvitation } from '@/features/invitations/invitations.fn'
+import { getSiteUrl } from '@/features/landing/landing.fn'
 import { RsvpForm, RsvpPersonalLinkNote } from '@/features/rsvp/components/rsvp-form'
 import { WishesSection } from '@/features/wishes/components/wishes-section'
 import { listWishesFn } from '@/features/wishes/wishes.fn'
@@ -14,15 +15,20 @@ import { listWishesFn } from '@/features/wishes/wishes.fn'
 // general invitation: the page never tells whether a guest exists.
 export const Route = createFileRoute('/$weddingSlug_/$guestKey')({
   loader: async ({ params }) => {
-    const [invitation, wishes] = await Promise.all([
+    const [invitation, wishes, site] = await Promise.all([
       getPublicInvitation({ data: { slug: params.weddingSlug, guestKey: params.guestKey } }),
       listWishesFn({ data: { slug: params.weddingSlug } }),
+      getSiteUrl(),
     ])
-    return { invitation, wishes }
+    return { invitation, wishes, siteUrl: site.siteUrl }
   },
   // Archiving or a new link must apply immediately; caching (D12) is still open.
   headers: () => ({ 'Cache-Control': 'no-store' }),
-  head: ({ loaderData }) => publicInvitationHead(loaderData?.invitation),
+  head: ({ loaderData, params }) =>
+    publicInvitationHead(
+      loaderData?.invitation,
+      loaderData ? { siteUrl: loaderData.siteUrl, slug: params.weddingSlug } : undefined,
+    ),
   component: PersonalInvitationPage,
   errorComponent: () => <InvitationStatus state="unavailable" />,
 })

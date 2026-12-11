@@ -31,11 +31,12 @@ function PreviewPage() {
   if (!theme) return <InvitationStatus state="unavailable" />
   return (
     <>
+      {/* A small pill above the theme's cover (z-50), never blocking taps on the invitation. */}
       <p
         role="note"
-        className="fixed inset-x-0 top-0 z-50 bg-foreground/90 px-4 py-2 text-center text-sm text-background"
+        className="pointer-events-none fixed top-2 left-1/2 z-60 w-max max-w-[calc(100%-1rem)] -translate-x-1/2 rounded-full bg-foreground/85 px-3 py-1 text-center text-xs text-background"
       >
-        Pratinjau draf. Tamu belum melihat perubahan ini sampai Anda menerbitkannya.
+        Pratinjau draf · tamu belum melihat perubahan ini
       </p>
       <theme.Component content={preview.content} media={preview.media} />
     </>

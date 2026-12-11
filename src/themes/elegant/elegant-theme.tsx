@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 // Theme "elegant" (M11): formal and elegant, for the couple or the parents. Same content
 // contract and opening behaviour as "classic"; only the presentation differs. Reads content
 // only; never fetches or mutates.
@@ -16,7 +17,12 @@ import { Countdown } from '../shared/countdown'
 import { Gallery } from '../shared/gallery'
 import { GiftCard } from '../shared/gift-card'
 import { MusicPlayer } from '../shared/music-player'
-import { mediaFor, noScriptStyle, useInvitationCover } from '../shared/use-invitation-cover'
+import {
+  mediaFor,
+  noScriptStyle,
+  useInvitationCover,
+  useIsHydrated,
+} from '../shared/use-invitation-cover'
 import type { ResolvedMedia, ThemeProps } from '../types'
 
 /** Without JavaScript the cover cannot open, so show the invitation directly. */
@@ -140,7 +146,9 @@ export function ElegantTheme({ content, media, guest, slots }: ThemeProps) {
                     </p>
                   ) : null}
                   <h3 className="font-serif text-xl break-words">{item.title}</h3>
-                  <p className="text-pretty text-(--theme-muted)">{item.story}</p>
+                  <p className="text-pretty whitespace-pre-line text-(--theme-muted)">
+                    {item.story}
+                  </p>
                 </li>
               ))}
             </ol>
@@ -182,7 +190,7 @@ export function ElegantTheme({ content, media, guest, slots }: ThemeProps) {
 
         {content.closing.enabled && content.closing.message ? (
           <Section eyebrow="Terima kasih" title="Atas Doa dan Kehadiran Anda">
-            <p className="font-serif text-lg leading-relaxed text-pretty">
+            <p className="font-serif text-lg leading-relaxed text-pretty whitespace-pre-line">
               {content.closing.message}
             </p>
             <Signature words={content.words} coupleNames={coupleNames} />
@@ -229,6 +237,8 @@ type CoverProps = {
  */
 function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProps) {
   const mainEvent = getMainEvent(content.events)
+  // Before hydration a tap does nothing: say so instead of ignoring the guest.
+  const openReady = useIsHydrated()
   const [first, second] = content.couple.partners
   const name = (partner: typeof first) => partner.nickname || partner.fullName
   return (
@@ -261,8 +271,8 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
             <img
               src={photo.url}
               alt={photo.alt}
-              width={photo.width}
-              height={photo.height}
+              width={photo.width || undefined}
+              height={photo.height || undefined}
               fetchPriority="high"
               className="aspect-3/4 max-h-[32svh] w-36 shrink-0 rounded-t-full object-cover ring-1 ring-(--theme-accent) ring-offset-4 ring-offset-(--theme-bg) sm:w-48"
             />
@@ -287,8 +297,13 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
               <p className="font-serif text-xl break-words">{guestName}</p>
             </div>
           ) : null}
-          <button type="button" onClick={onOpen} className={buttonClass}>
-            Buka Undangan
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-busy={!openReady}
+            className={cn(buttonClass, 'aria-busy:cursor-progress aria-busy:opacity-70')}
+          >
+            {openReady ? 'Buka Undangan' : 'Memuat…'}
           </button>
         </div>
       </div>
@@ -333,8 +348,8 @@ function Partner({
         <img
           src={photo.url}
           alt={photo.alt}
-          width={photo.width}
-          height={photo.height}
+          width={photo.width || undefined}
+          height={photo.height || undefined}
           loading="lazy"
           decoding="async"
           className="aspect-3/4 w-36 rounded-t-full object-cover ring-1 ring-(--theme-accent) ring-offset-4 ring-offset-(--theme-bg)"
@@ -344,7 +359,7 @@ function Partner({
       {partner.parents ? (
         <p className="text-sm text-pretty text-(--theme-muted)">{partner.parents}</p>
       ) : null}
-      {partner.bio ? <p className="text-pretty">{partner.bio}</p> : null}
+      {partner.bio ? <p className="text-pretty whitespace-pre-line">{partner.bio}</p> : null}
     </div>
   )
 }
