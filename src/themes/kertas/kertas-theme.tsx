@@ -397,7 +397,8 @@ function Section({
   return (
     <section className="space-y-6 px-3 text-center">
       <div className="space-y-2">
-        <h2 className="text-xl font-bold tracking-[0.2em] text-balance uppercase">{title}</h2>
+        {/* Script reads best in title case, never all caps. */}
+        <h2 className="kertas-script text-5xl text-balance capitalize">{title}</h2>
         <RingDivider />
         {description ? <p className="text-pretty text-(--theme-muted)">{description}</p> : null}
       </div>

@@ -16,7 +16,7 @@ The platform self-hosts Plus Jakarta Sans and Outfit (`@fontsource-variable/*`).
 - Only the **Latin subset** and the weights the theme uses are imported, **from the theme's own CSS** (e.g. `@import "@fontsource/kalam/latin-400.css"`), so the fonts belong to the theme.
 - Fonts must be **OFL** (or similarly permissive) for commercial use.
 - **Each new font package is approved by Yato** before it is added (still a dependency decision); this ADR records the rule, not a blanket approval.
-- First use: theme "kertas" with **Mr Dafoe** (couple names) and **Kalam** (text, 400/700), approved 2026-12-11.
+- First use: theme "kertas" with **Mr Dafoe** (couple names) and **Kalam** (text, 400/700), approved 2026-12-11. Same day, Yato swapped Mr Dafoe for **Rouge Script** (names and section titles); still two families.
 
 ## Alternatives Considered
 

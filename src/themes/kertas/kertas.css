@@ -2,7 +2,8 @@
  * Theme "kertas" (2026-12): hand-drawn and warm, after the "Sabil & Sarah" concept
  * (Downloads/sabil): recycled-paper texture, a hand-drawn frame with floral corners and rings,
  * one dark brown ink, brush-script names and hand-lettered text.
- * Fonts (OFL, self-hosted): Mr Dafoe (names), Kalam (everything else). Assets are the concept's
+ * Fonts (OFL, self-hosted): Rouge Script (names and section titles, Yato 2026-12-11), Kalam
+ * (everything else). Assets are the concept's
  * own files, optimised to WebP: paper texture; frame with transparent ink (converted from the
  * concept's opaque white PNG, darkness → alpha) so the paper shows through.
  * Theme tokens are scoped to the theme container; never override the platform :root.
@@ -12,7 +13,7 @@
  */
 @import "@fontsource/kalam/latin-400.css";
 @import "@fontsource/kalam/latin-700.css";
-@import "@fontsource/mr-dafoe/latin-400.css";
+@import "@fontsource/rouge-script/latin-400.css";
 
 .theme-kertas {
   --theme-bg: #f3efe7;
@@ -41,13 +42,11 @@
   font-family: "Kalam", ui-sans-serif, system-ui, sans-serif;
 }
 
-/* The couple's names, in brush script. */
+/* The couple's names and the section titles, in script. */
 .theme-kertas .kertas-script {
-  font-family: "Mr Dafoe", cursive;
+  font-family: "Rouge Script", cursive;
   font-weight: 400;
   line-height: 1;
-  /* The brush script sets words tightly: keep multi-word names readable. */
-  word-spacing: 0.18em;
 }
 
 /*
