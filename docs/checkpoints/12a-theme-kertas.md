@@ -44,7 +44,7 @@ A theme for a friend's wedding (Sabil & Sarah), made a general product theme. Co
 | 2026-12-14 | Yato UAT passed; merged to main; licensed-font ADR numbered 0019 | 7b320a0 |
 
 ## Follow-ups (not in this branch)
-- Uploads in browsers that cannot encode WebP from a canvas (Safari) fall back to JPEG, which turns transparent areas **black**: Sabil should upload the illustration from Chrome (desktop or Android) until `prepare-image.ts` handles transparency (e.g. keep PNG for images with alpha, or fill white). Media module change, needs its own task.
+- ~~Safari uploads turned transparent areas black~~: fixed in P13 (PNG for transparent images when WebP cannot be encoded).
 - **Launch blocker (P13):** subset Six Hands Chalk to Latin (275 KB now; the cover names show in a fallback until it arrives, and the swap can shift the cover). Consider a size-adjusted fallback `@font-face` too. Needs a local tool (fonttools `pyftsubset` + brotli): ask Yato before installing.
 - Preload the script font for the cover (contract change: theme-level font preloads) if UAT shows a visible font swap.
 - Licence record for Six Hands Chalk: foundry, licence name/URL, purchase reference; confirm the repo is private and the licence allows keeping the file in version control (Yato).

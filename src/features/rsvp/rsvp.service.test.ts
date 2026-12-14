@@ -19,8 +19,9 @@ import {
   unpublishInvitation,
 } from '@/features/invitations/invitations.service'
 import { getDb } from '@/server/db'
+import type { RateLimiter } from '@/server/rate-limit'
 import sample from '@/themes/fixtures/sample-invitation.json'
-import { checkRsvpRateLimit, getRsvpAnswer, type RateLimiter, submitRsvp } from './rsvp.service'
+import { checkRsvpRateLimit, getRsvpAnswer, submitRsvp } from './rsvp.service'
 import { rsvp } from './rsvp.table'
 
 // Sample events are on 14 Feb 2027.

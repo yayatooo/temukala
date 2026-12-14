@@ -18,6 +18,7 @@ import { getReferencedMediaIds } from '@/features/content/content-media'
 import { invitation } from '@/features/invitations/invitations.table'
 import { getDb } from '@/server/db'
 import { env } from '@/server/env'
+import { checkPublicReadRateLimit, type RateLimiter } from '@/server/rate-limit'
 import type { ResolvedMedia } from '@/themes/types'
 import { MEDIA_LIMITS, type RequestUploadInput } from './media.schema'
 import { type Media, media } from './media.table'
@@ -28,6 +29,7 @@ export const STALE_PENDING_MS = 15 * 60 * 1000
 const EXTENSION: Record<string, string> = {
   'image/webp': 'webp',
   'image/jpeg': 'jpg',
+  'image/png': 'png',
   'audio/mpeg': 'mp3',
 }
 
@@ -240,6 +242,10 @@ export function hasExpectedSignature(mime: string, head: Uint8Array) {
     [...text].every((char, index) => head[from + index] === char.charCodeAt(0))
   if (mime === 'image/jpeg') return head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff
   if (mime === 'image/webp') return ascii(0, 'RIFF') && ascii(8, 'WEBP')
+  if (mime === 'image/png') {
+    const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+    return png.every((byte, index) => head[index] === byte)
+  }
   if (mime === 'audio/mpeg') {
     // An ID3 tag, or an MPEG audio frame header (11 sync bits).
     const frameSync = head[0] === 0xff && ((head[1] ?? 0) & 0xe0) === 0xe0
@@ -390,7 +396,10 @@ export async function resolveInvitationMedia(input: {
 }
 
 // The part of a media URL after /api/media/; the object key is KEY_PREFIX + this.
-const PUBLIC_PATH_PATTERN = /^(images\/[0-9a-f]{32}\.(webp|jpg)|audio\/[0-9a-f]{32}\.mp3)$/
+const PUBLIC_PATH_PATTERN = /^(images\/[0-9a-f]{32}\.(webp|jpg|png)|audio\/[0-9a-f]{32}\.mp3)$/
+
+/** Keys are random and never reused, so browsers may keep a file forever (ADR 0014). */
+const BROWSER_CACHE_CONTROL = 'public, max-age=31536000, immutable'
 
 const notFound = () =>
   new Response('Tidak ditemukan', { status: 404, headers: { 'cache-control': 'no-store' } })
@@ -455,7 +464,7 @@ export async function serveMedia(request: Request, publicPath: string) {
 
   const headers = new Headers({
     'content-type': row.mime,
-    'cache-control': 'public, max-age=31536000, immutable',
+    'cache-control': BROWSER_CACHE_CONTROL,
     'x-content-type-options': 'nosniff',
     'accept-ranges': 'bytes',
     etag: object.httpEtag,
@@ -503,4 +512,44 @@ export async function findUnusableMediaRefs(input: {
   return [
     ...new Set(slots.filter((slot) => kindOf.get(slot.id) !== slot.kind).map((slot) => slot.id)),
   ]
+}
+
+/** How long an edge (data centre) keeps a media file: a deleted file is gone within a day. */
+const EDGE_CACHE_SECONDS = 24 * 60 * 60
+
+/**
+ * The public media route (D12): files come from the data centre's cache when it has them, so a
+ * popular invitation does not read D1 and R2 for every guest. Only cache misses count against
+ * the per-address read limit, since only they cost quota. Range requests (audio seeking) skip
+ * the cache.
+ */
+export async function servePublicMedia(
+  request: Request,
+  publicPath: string,
+  input: { ip: string | null; limiter: RateLimiter; cache: Cache },
+) {
+  const cacheable = request.method === 'GET' && !request.headers.has('range')
+  if (cacheable) {
+    const cached = await input.cache.match(request)
+    if (cached) {
+      // The edge copy carries the edge lifetime; browsers still get the immutable one (ADR 0014).
+      const hit = new Response(cached.body, cached)
+      hit.headers.set('cache-control', BROWSER_CACHE_CONTROL)
+      return hit
+    }
+  }
+  if (!(await checkPublicReadRateLimit({ ip: input.ip, scope: 'media', limiter: input.limiter }))) {
+    return new Response('Too Many Requests', {
+      status: 429,
+      headers: { 'retry-after': '60', 'cache-control': 'no-store' },
+    })
+  }
+  const response = await serveMedia(request, publicPath)
+  if (cacheable && response.status === 200) {
+    // The edge copy expires sooner than the browser one (which may keep it, ADR 0014).
+    const edgeCopy = new Response(response.clone().body, response)
+    edgeCopy.headers.set('cache-control', `public, max-age=${EDGE_CACHE_SECONDS}`)
+    await input.cache.put(request, edgeCopy)
+  }
+  return response
 }

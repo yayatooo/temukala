@@ -24,9 +24,9 @@ export function OneTimeLink({ label, url, expiresAt }: OneTimeLinkProps) {
     try {
       await navigator.clipboard.writeText(url)
       setCopied(true)
-      toast.success('Link berhasil disalin.')
+      toast.success('Tautan berhasil disalin.')
     } catch {
-      toast.error('Gagal menyalin. Salin link secara manual.')
+      toast.error('Gagal menyalin. Salin tautan secara manual.')
     }
   }
 

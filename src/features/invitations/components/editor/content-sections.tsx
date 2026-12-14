@@ -457,7 +457,7 @@ export const EventsSection = withForm({
                   <form.AppField name={`events[${index}].mapUrl`}>
                     {(field) => (
                       <field.TextField
-                        label="Link Google Maps (opsional)"
+                        label="Tautan Google Maps (opsional)"
                         type="url"
                         inputMode="url"
                         placeholder="https://maps.app.goo.gl/..."

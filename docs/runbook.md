@@ -128,8 +128,20 @@ The condition only matches an admin that never set a password. Audit entries are
 As admin, open **Customer → Tambah customer** (a dialog on `/admin/customers`) and fill in name, email, invitation address (slug), theme and
 optionally the last day of pilot access (WIB). Copy the activation link shown once and send it to
 the customer (e.g. WhatsApp); it works once, for 72 hours. Lost or expired? Open the customer and
-use "Buat link aktivasi" (or "Buat link atur ulang" once they have a password). The email cannot be
+use "Buat tautan aktivasi" (or "Buat tautan atur ulang" once they have a password). The email cannot be
 changed later, so check it before creating.
+
+## 3c-3. Deleting a customer's invitation data (on request, D11)
+
+During the pilot, invitation data is kept until the customer asks for it to be deleted. As
+admin, open the customer → **Hapus data undangan**, type the invitation address and confirm.
+This permanently deletes guests, RSVPs, wishes, media files (R2 too) and the content; the
+account and address stay as an empty draft. The audit log records it with counts only. To also
+end their access, suspend the account afterwards (suspending first also avoids a race with an
+upload in progress). Tell the customer honestly: media files can still be served from a
+Cloudflare data centre's cache for up to a day, and browsers that already loaded them may keep
+their copy (the URLs are random and unguessable). If R2 deletion fails, the Worker log lists the
+leftover keys (`Invitation data:`).
 
 ## 3d. Local dev accounts (manual testing)
 
@@ -195,7 +207,10 @@ bunx wrangler deploy
 Check: `curl https://<worker-url>/api/health` returns `{"status":"ok","db":"ok"}`. On a failure
 it answers 503 with `{"status":"error","db":"error"}` only; the cause is in the Worker logs.
 
-Also check the security headers (src/server/security-headers.ts):
+Also check the security headers (src/server/security-headers.ts). The full CSP is report-only for
+the pilot: open a few pages with the browser console and look for "Content-Security-Policy"
+reports before enforcing it. Keep Cloudflare Web Analytics and Rocket Loader off for the zone
+(they would need `static.cloudflareinsights.com` in the policy).
 
 ```sh
 curl -sI https://<worker-url>/ | grep -iE "content-security-policy|x-frame|nosniff|referrer|strict-transport"
@@ -204,9 +219,9 @@ curl -sI https://<worker-url>/dashboard | grep -i cache-control   # private, no-
 
 ### Rate-limit bindings
 
-`wrangler.jsonc` declares five Workers Rate Limiting bindings (ADRs 0016, 0017). They need no
+`wrangler.jsonc` declares seven Workers Rate Limiting bindings (ADRs 0016, 0017, and the public-read draft ADR, D12). They need no
 setup command; `wrangler deploy` creates them. Each `namespace_id` must be unique **within the
-Cloudflare account**: if another Worker on the account already uses 1101–1105, change them here
+Cloudflare account**: if another Worker on the account already uses 1101–1107, change them here
 (dedicated task) before the first deploy.
 
 | Binding | Key | Limit |
@@ -216,10 +231,29 @@ Cloudflare account**: if another Worker on the account already uses 1101–1105,
 | `WISH_IP_LIMITER` | IP (/64 for IPv6) | 30 / 60 s |
 | `WISH_SENDER_LIMITER` | personal link, or IP on the general link | 5 / 60 s |
 | `WISH_INVITATION_LIMITER` | invitation | 600 / 60 s |
+| `PUBLIC_PAGE_LIMITER` | IP (/64 for IPv6): opening an invitation, and separately its wish list | 300 / 60 s each |
+| `MEDIA_LIMITER` | IP (/64 for IPv6): media files, cache misses only | 1200 / 60 s |
 
 Limits are per Cloudflare location and approximate; they protect quotas, not exact counts.
-Public reads (opening an invitation, the wish list, media) are not limited yet: WAF or
-rate-limiting rules are a P13 task.
+Media files are also cached per data centre for a day (Cache API). Cloudflare WAF rules can be
+added on top later.
+
+### Errors and logs (monitoring, P13)
+
+Workers Logs is on (`observability.enabled` in `wrangler.jsonc`); there is no other monitoring
+service.
+
+- **Find errors:** Cloudflare dashboard → Workers & Pages → `temukala` → **Logs**: filter on
+  level `error`, or on the messages the app writes (`Onboarding:`, `Media:`,
+  `Invitation data:`, `health:`). Uncaught errors appear with their stack (source maps are
+  uploaded).
+- **Live:** `bunx wrangler tail --status error` while reproducing a problem.
+- **Daily check during the pilot:** `/api/health`, then the last 24 h of `error` logs.
+- **What logs contain:** the app's own messages carry ids only (no names, emails or tokens).
+  Cloudflare also records every request URL, which includes `/invite/<token>` account links
+  and guests' personal links (`/<slug>/<name>-<key>`). Only members of the Cloudflare account
+  can read logs, and they expire after the plan's retention (a few days on Free). Keep
+  account access to the people who need it.
 
 Rollback to a previous version:
 

@@ -20,7 +20,7 @@ function focusOnMount(element: HTMLElement | null) {
 }
 
 const LEAVE_WARNING =
-  'Link aktivasi tidak akan ditampilkan lagi. Pastikan sudah disalin atau dikirim. Jika terlewat, buat link baru dari halaman customer.'
+  'Tautan aktivasi tidak akan ditampilkan lagi. Pastikan sudah disalin atau dikirim. Jika terlewat, buat tautan baru dari halaman customer.'
 
 type CreateCustomerDialogProps = {
   open: boolean
@@ -96,7 +96,7 @@ export function CreateCustomerDialog({ open, onOpenChange }: CreateCustomerDialo
                 </DialogDescription>
               </DialogHeader>
               <OneTimeLink
-                label="Link aktivasi"
+                label="Tautan aktivasi"
                 url={created.inviteLink.url}
                 expiresAt={created.inviteLink.expiresAt}
               />
@@ -141,7 +141,7 @@ export function CreateCustomerDialog({ open, onOpenChange }: CreateCustomerDialo
         onOpenChange={(next) => {
           if (!next) setLeaving(null)
         }}
-        title="Tutup link aktivasi?"
+        title="Tutup tautan aktivasi?"
         description={LEAVE_WARNING}
         confirmLabel="Lanjutkan"
         // The button that opened it may be gone: focus the dialog's first field or its title.

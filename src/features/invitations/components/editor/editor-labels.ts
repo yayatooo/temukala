@@ -59,10 +59,12 @@ export const EDITOR_ERRORS: Record<EditorErrorCode, string> = {
   link_ended: 'Masa berlaku tautan sudah berakhir dan tidak bisa diubah lagi.',
   theme_unavailable: 'Tema ini tidak tersedia.',
   suspended: 'Undangan sedang ditangguhkan. Hubungi admin Temukala.',
-  access_ended: 'Masa akses pilot sudah berakhir. Hubungi admin Temukala.',
+  access_ended: 'Masa akses undangan sudah berakhir. Hubungi admin Temukala.',
   not_publishable: 'Masih ada yang perlu dilengkapi sebelum terbit.',
   draft_conflict: 'Undangan sudah diubah dari perangkat lain.',
   media_invalid: 'Ada foto atau musik yang tidak bisa dipakai. Pilih ulang dari Media.',
+  // Admin-only refusal; listed for completeness.
+  confirmation_mismatch: 'Konfirmasi tidak sesuai.',
 }
 
 export const UNEXPECTED_ERROR = 'Terjadi kesalahan. Coba lagi beberapa saat lagi.'

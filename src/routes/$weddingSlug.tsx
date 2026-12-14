@@ -43,9 +43,11 @@ function GeneralInvitationPage() {
       slots={{
         // The general link cannot answer the RSVP: only personal links can (M9).
         rsvp: <RsvpPersonalLinkNote />,
-        wishes: wishes.ok ? (
-          <WishesSection slug={weddingSlug} guest={null} initial={wishes} />
-        ) : null,
+        // Rate-limited list (D12): the form stays, the list asks to come back.
+        wishes:
+          wishes.ok || wishes.code === 'rate_limited' ? (
+            <WishesSection slug={weddingSlug} guest={null} initial={wishes.ok ? wishes : null} />
+          ) : null,
       }}
     />
   )

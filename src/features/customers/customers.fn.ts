@@ -2,12 +2,17 @@
 // admin-fn-guard.test.ts fails if one does not.
 import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeaders } from '@tanstack/react-start/server'
-import { InvitationError, setInvitationSuspended } from '@/features/invitations/invitations.service'
+import {
+  deleteInvitationData,
+  InvitationError,
+  setInvitationSuspended,
+} from '@/features/invitations/invitations.service'
 import { requireAdmin } from '@/server/auth-guard'
 import {
   createCustomerSchema,
   customerIdSchema,
   customerSearchSchema,
+  deleteInvitationDataSchema,
   renameCustomerSchema,
   setCustomerSuspendedSchema,
   setInvitationAccessSchema,
@@ -139,4 +144,14 @@ export const setInvitationAccessFn = createServerFn({ method: 'POST' })
       })
       return {}
     })
+  })
+
+/** D11: deletes an invitation's guests, RSVPs, wishes, media and content (customer's request). */
+export const deleteInvitationDataFn = createServerFn({ method: 'POST' })
+  .validator(deleteInvitationDataSchema)
+  .handler(async ({ data }) => {
+    const admin = await requireAdmin(getRequestHeaders())
+    return runAction(async () => ({
+      counts: await deleteInvitationData({ ...data, actor: { type: 'user', userId: admin.id } }),
+    }))
   })

@@ -6,13 +6,34 @@
 //   secrets in the path.
 // - HSTS: browsers ignore it over plain http (local dev), so it is safe to always send.
 // - Private pages are never stored by the browser or a shared cache.
-// A full Content-Security-Policy (scripts, R2 upload origin) is a P13 task.
+// - A full Content-Security-Policy runs in report-only mode for the pilot (P13): violations show
+//   in the browser console without blocking anything; enforce it once UAT shows none.
+//   Scripts and styles allow 'unsafe-inline' because the SSR hydration data and theme styles are
+//   inline (no nonce support yet); everything else is limited to this site, plus the R2 origin
+//   the browser uploads to with presigned URLs.
 
 // `/invite/<token>` shows the account email for a secret link.
 const PRIVATE_PATH_PREFIXES = ['/dashboard', '/admin', '/invite', '/_serverFn']
 
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "media-src 'self' blob:",
+  "connect-src 'self' https://*.r2.cloudflarestorage.com",
+  "frame-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join('; ')
+
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  // Enforced already: framing only (clickjacking). The full policy below only reports for now.
   'Content-Security-Policy': "frame-ancestors 'self'",
+  'Content-Security-Policy-Report-Only': CONTENT_SECURITY_POLICY,
   'X-Frame-Options': 'SAMEORIGIN',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',

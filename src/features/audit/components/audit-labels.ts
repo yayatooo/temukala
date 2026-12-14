@@ -3,7 +3,7 @@ import { AUDIT_ACTIONS, type AuditAction } from '../audit.schema'
 
 export const ACTION_LABELS: Record<AuditAction, string> = {
   [AUDIT_ACTIONS.firstAdminCreated]: 'Admin pertama dibuat',
-  [AUDIT_ACTIONS.passwordLinkCreated]: 'Link kata sandi dibuat',
+  [AUDIT_ACTIONS.passwordLinkCreated]: 'Tautan kata sandi dibuat',
   [AUDIT_ACTIONS.invitationCreated]: 'Undangan dibuat',
   [AUDIT_ACTIONS.invitationPublished]: 'Undangan diterbitkan',
   [AUDIT_ACTIONS.invitationUnpublished]: 'Undangan ditarik',
@@ -18,7 +18,8 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
   [AUDIT_ACTIONS.mediaDeleted]: 'Media dihapus',
   [AUDIT_ACTIONS.invitationThemeChanged]: 'Tema diganti',
   [AUDIT_ACTIONS.invitationSlugChanged]: 'Alamat undangan diubah',
-  [AUDIT_ACTIONS.invitationLinkExpiryChanged]: 'Masa berlaku link diubah',
+  [AUDIT_ACTIONS.invitationLinkExpiryChanged]: 'Masa berlaku tautan diubah',
+  [AUDIT_ACTIONS.invitationDataDeleted]: 'Data undangan dihapus',
 }
 
 export const isKnownAction = (action: string): action is AuditAction =>

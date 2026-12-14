@@ -117,6 +117,10 @@ export function LoginForm() {
           </Button>
         )}
       </form.Subscribe>
+      {/* No self-service reset in the pilot: the admin creates a reset link. */}
+      <p className="text-center text-sm text-muted-foreground">
+        Lupa kata sandi? Hubungi admin Temukala untuk mendapatkan tautan atur ulang.
+      </p>
     </form>
   )
 }

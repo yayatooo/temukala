@@ -1,4 +1,5 @@
 import { BrandLogo } from '@/shared/components/brand-logo'
+import { Button } from '@/shared/ui/button'
 
 const MESSAGES = {
   unavailable: {
@@ -8,6 +9,11 @@ const MESSAGES = {
   ended: {
     title: 'Undangan ini sudah berakhir',
     body: 'Terima kasih atas doa dan kehadiran Anda.',
+  },
+  // Too many requests from this connection (public read rate limit, D12).
+  busy: {
+    title: 'Undangan sedang ramai dibuka',
+    body: 'Silakan coba buka kembali dalam beberapa saat.',
   },
 } as const
 
@@ -22,6 +28,17 @@ export function InvitationStatus({ state }: { state: keyof typeof MESSAGES }) {
         </h1>
         <p className="leading-relaxed text-pretty text-muted-foreground">{message.body}</p>
       </div>
+      {/*
+        In-app browsers (WhatsApp) often hide their reload button. A GET form without an action
+        reloads this same address, and works before the page has hydrated (slow phones).
+      */}
+      {state === 'busy' ? (
+        <form method="get">
+          <Button type="submit" variant="outline">
+            Muat ulang
+          </Button>
+        </form>
+      ) : null}
       <BrandLogo className="h-5" />
     </main>
   )

@@ -7,12 +7,14 @@ import { describe, expect, it } from 'vitest'
 const PUBLIC_SERVER_FUNCTIONS: Record<string, string> = {
   getCurrentUser: 'returns the signed-in user or null; route guards use it',
   getPasswordLink: 'the single-use token in the link is the credential',
-  getPublicInvitation: 'guests have no account; availability is the eligibility function',
+  getPublicInvitation:
+    'guests have no account; rate-limited per address (D12), availability is the eligibility function',
   getSiteUrl: 'returns the public base URL (configuration) for marketing page metadata',
   submitRsvpFn:
     'the personal link key is the credential (ADR 0015); rate-limited, eligibility checked',
   submitWishFn: 'guests have no account; rate-limited by sender (ADR), eligibility, honeypot',
-  listWishesFn: 'visible wishes of an available invitation only; eligibility checked',
+  listWishesFn:
+    'visible wishes of an available invitation only; rate-limited per address (D12), eligibility checked',
 }
 
 const FN_FILES: Record<string, string> = import.meta.glob('/src/**/*.fn.ts', {
@@ -32,11 +34,29 @@ const CREATE_SERVER_FN = ['createServer', 'Fn('].join('')
 // Public functions that must hit their rate limiter before the business rule (ADRs 0016, 0017).
 // The limiter itself is tested in the services; this proves the public path calls it: an
 // awaited statement of its own (not behind a condition) before the action.
-const RATE_LIMITED_FUNCTIONS: Record<string, { limiter: RegExp; action: string }> = {
+const RATE_LIMITED_FUNCTIONS: Record<
+  string,
+  {
+    limiter: RegExp
+    action: string
+    /** The refusal that must sit between the limiter and the action. */
+    refusal?: RegExp
+  }
+> = {
   submitRsvpFn: { limiter: /^\s*await checkRsvpRateLimit\(/m, action: 'submitRsvp(' },
   submitWishFn: {
     limiter: /^\s*const \{ bot \} = await checkWishRateLimit\(/m,
     action: 'submitWish(',
+  },
+  getPublicInvitation: {
+    limiter: /^\s*const allowed = await checkPublicReadRateLimit\(/m,
+    refusal: /^\s*if \(!allowed\) return /m,
+    action: 'getPublicInvitationBySlug(',
+  },
+  listWishesFn: {
+    limiter: /^\s*const allowed = await checkPublicReadRateLimit\(/m,
+    refusal: /^\s*if \(!allowed\) return /m,
+    action: 'listPublicWishes(',
   },
 }
 
@@ -94,11 +114,17 @@ describe('server function access', () => {
 
   it.each(Object.entries(RATE_LIMITED_FUNCTIONS))(
     '%s checks its rate limit before doing anything',
-    (name, { limiter, action }) => {
+    (name, { limiter, action, refusal }) => {
       const handler = functions.find((candidate) => candidate.name === name)?.handler ?? ''
       const limiterAt = handler.search(limiter)
       expect(limiterAt).toBeGreaterThan(-1)
       expect(handler.indexOf(action)).toBeGreaterThan(limiterAt)
+      // A limiter whose answer is ignored protects nothing.
+      if (refusal) {
+        const refusalAt = handler.search(refusal)
+        expect(refusalAt).toBeGreaterThan(limiterAt)
+        expect(handler.indexOf(action)).toBeGreaterThan(refusalAt)
+      }
     },
   )
 

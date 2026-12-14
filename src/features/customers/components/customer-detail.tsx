@@ -3,16 +3,18 @@ import { useRouter } from '@tanstack/react-router'
 import { ExternalLink, KeyRound, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { ConfirmDialog } from '@/shared/components/confirm-dialog'
+import { ConfirmActionError, ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { FormField } from '@/shared/components/form-field'
 import { focusFirstInvalidField } from '@/shared/lib/focus-first-invalid-field'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
+import { Label } from '@/shared/ui/label'
 import { findTheme } from '@/themes/registry'
 import {
   createAccessLinkFn,
+  deleteInvitationDataFn,
   renameCustomerFn,
   setCustomerSuspendedFn,
   setInvitationAccessFn,
@@ -141,7 +143,7 @@ function AccessLinkSection({ customer }: { customer: Customer }) {
   if (link) {
     return (
       <OneTimeLink
-        label={link.purpose === 'invite' ? 'Link aktivasi' : 'Link atur ulang kata sandi'}
+        label={link.purpose === 'invite' ? 'Tautan aktivasi' : 'Tautan atur ulang kata sandi'}
         url={link.url}
         expiresAt={link.expiresAt}
       />
@@ -149,15 +151,17 @@ function AccessLinkSection({ customer }: { customer: Customer }) {
   }
   if (customer.status === 'suspended') {
     return (
-      <p className="text-sm text-muted-foreground">Aktifkan akun dulu untuk membuat link masuk.</p>
+      <p className="text-sm text-muted-foreground">
+        Aktifkan akun dulu untuk membuat tautan masuk.
+      </p>
     )
   }
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
         {invited
-          ? 'Customer belum mengatur kata sandi. Buat link aktivasi baru jika link sebelumnya hilang atau kedaluwarsa.'
-          : 'Buat link atur ulang kata sandi jika customer lupa kata sandi. Link lama otomatis tidak berlaku.'}
+          ? 'Customer belum mengatur kata sandi. Buat tautan aktivasi baru jika tautan sebelumnya hilang atau kedaluwarsa.'
+          : 'Buat tautan atur ulang kata sandi jika customer lupa kata sandi. Tautan lama otomatis tidak berlaku.'}
       </p>
       <Button type="button" variant="outline" onClick={createLink} aria-disabled={creating}>
         {creating ? (
@@ -165,7 +169,7 @@ function AccessLinkSection({ customer }: { customer: Customer }) {
         ) : (
           <KeyRound aria-hidden="true" />
         )}
-        {invited ? 'Buat link aktivasi' : 'Buat link atur ulang'}
+        {invited ? 'Buat tautan aktivasi' : 'Buat tautan atur ulang'}
       </Button>
     </div>
   )
@@ -290,7 +294,8 @@ function InvitationCard({ invitation }: { invitation: CustomerInvitation }) {
           </dd>
         </dl>
         <AccessForm invitation={invitation} />
-        <div className="border-t pt-4">
+        <div className="space-y-4 border-t pt-4">
+          <h3 className="text-sm font-medium text-destructive">Tindakan berbahaya</h3>
           <ConfirmDialog
             trigger={
               <Button
@@ -323,9 +328,67 @@ function InvitationCard({ invitation }: { invitation: CustomerInvitation }) {
               )
             }}
           />
+          <DeleteInvitationData invitation={invitation} />
         </div>
       </CardContent>
     </Card>
+  )
+}
+
+/**
+ * D11: on the customer's request, deletes guests, RSVPs, wishes, media and content. Typing the
+ * address confirms it; the server checks it again.
+ */
+function DeleteInvitationData({ invitation }: { invitation: CustomerInvitation }) {
+  const router = useRouter()
+  const [typed, setTyped] = useState('')
+  const matches = typed.trim() === invitation.slug
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-muted-foreground">
+        Atas permintaan customer: hapus semua tamu, RSVP, ucapan, media, dan isi undangan. Akun dan
+        alamat undangan tetap ada.
+      </p>
+      <ConfirmDialog
+        trigger={
+          // Outline like "Tangguhkan": solid red only on the final confirm inside the dialog.
+          <Button type="button" variant="outline" className={SUSPEND_BUTTON}>
+            Hapus data undangan
+          </Button>
+        }
+        title="Hapus semua data undangan ini?"
+        description="Tamu, RSVP, ucapan, foto, musik, dan isi undangan dihapus permanen dan tidak bisa dikembalikan. Undangan menjadi draf kosong dan tidak tampil untuk tamu. Salinan foto dan musik di cache bisa bertahan hingga 1 hari."
+        confirmLabel="Hapus permanen"
+        tone="destructive"
+        confirmDisabled={!matches}
+        onOpenChange={(open) => {
+          if (!open) setTyped('')
+        }}
+        onConfirm={async () => {
+          const result = await deleteInvitationDataFn({
+            data: { invitationId: invitation.id, confirmSlug: typed },
+          })
+          // A refusal (e.g. the typed address) is shown as its reason, not a generic error.
+          if (!result.ok) throw new ConfirmActionError(ACTION_ERRORS[result.code])
+          await router.invalidate()
+          toast.success('Data undangan berhasil dihapus.')
+        }}
+      >
+        <div className="space-y-2">
+          <Label htmlFor={`hapus-${invitation.id}`}>
+            Ketik <span className="font-mono">{invitation.slug}</span> untuk mengonfirmasi
+          </Label>
+          <Input
+            id={`hapus-${invitation.id}`}
+            value={typed}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            onChange={(event) => setTyped(event.target.value)}
+          />
+        </div>
+      </ConfirmDialog>
+    </div>
   )
 }
 

@@ -8,8 +8,8 @@ import { parseGuestKey } from '@/features/guests/guests.schema'
 import { findActiveGuestByKey } from '@/features/guests/guests.service'
 import { getPublicInvitationBySlug } from '@/features/invitations/invitations.service'
 import { invitation } from '@/features/invitations/invitations.table'
-import type { RateLimiter } from '@/features/rsvp/rsvp.service'
 import { getDb } from '@/server/db'
+import { type RateLimiter, rateLimitIpKey } from '@/server/rate-limit'
 import { findTheme } from '@/themes/registry'
 import {
   type PublicWish,
@@ -24,27 +24,6 @@ export class WishError extends Error {
   constructor(readonly code: WishErrorCode) {
     super(code)
   }
-}
-
-/**
- * The rate-limit key for a client address. IPv6 is counted per /64: one connection usually
- * holds a whole /64, so counting single addresses would let one sender rotate endlessly.
- * IPv4 (also written as IPv4-mapped IPv6) is counted per address.
- */
-export function rateLimitIpKey(ip: string | null) {
-  if (!ip) return 'ip:unknown'
-  const value = ip.trim().toLowerCase()
-  if (!value.includes(':')) return `ip:${value}`
-  // ::ffff:203.0.113.7 is an IPv4 client.
-  const lastPart = value.slice(value.lastIndexOf(':') + 1)
-  if (lastPart.includes('.')) return `ip:${lastPart}`
-  const [head = '', tail] = value.split('::')
-  const headParts = head ? head.split(':') : []
-  const tailParts = tail ? tail.split(':') : []
-  const zeros = Array<string>(Math.max(8 - headParts.length - tailParts.length, 0)).fill('0')
-  const groups = [...headParts, ...zeros, ...tailParts]
-  const prefix = groups.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, ''))
-  return `ip6:${prefix.join(':')}::/64`
 }
 
 /**

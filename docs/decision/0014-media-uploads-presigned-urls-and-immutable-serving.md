@@ -4,6 +4,7 @@
 - **Status:** Accepted (Yato, 2026-12-07)
 - **Supersedes:** None
 - **Superseded by:** None
+- **Amended:** 2026-12-14 (Yato, P13): PNG is also accepted, only for images with transparent pixels where the browser cannot encode WebP (Safari's JPEG fallback turned them black); same signature check on confirm.
 - **Related:** ADR 0009 / 0010 (media and music; not in the repo yet, reconcile when imported), ADR 0012 (Free plan CPU), PRD CUS-08, AC-02, AC-11, `docs/runbook.md` §3e
 
 ## Context

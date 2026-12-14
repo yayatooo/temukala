@@ -120,8 +120,8 @@ export function InvitationOverview({ state, now }: { state: EditorState; now: Da
           ) : null}
           <p className="text-muted-foreground">
             {state.accessExpiresAt
-              ? `Akses pilot sampai ${dateFormat.format(new Date(state.accessExpiresAt.getTime() - 1))}.`
-              : 'Akses pilot tanpa batas waktu.'}
+              ? `Akses undangan berlaku sampai ${dateFormat.format(new Date(state.accessExpiresAt.getTime() - 1))}.`
+              : 'Akses undangan tanpa batas waktu.'}
           </p>
         </CardContent>
       </Card>

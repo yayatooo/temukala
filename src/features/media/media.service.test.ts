@@ -21,6 +21,7 @@ import {
   resolveInvitationMedia,
   STALE_PENDING_MS,
   serveMedia,
+  servePublicMedia,
 } from './media.service'
 import { media } from './media.table'
 
@@ -133,7 +134,9 @@ describe('upload', () => {
   it('refuses requests outside the allowed types and sizes (before any URL is signed)', () => {
     const refused = [
       { ...image(), size: MEDIA_LIMITS.imageBytes + 1 },
-      { ...image(), mime: 'image/png' },
+      // SVG can carry scripts; GIF is not a pilot format. (PNG is allowed since P13.)
+      { ...image(), mime: 'image/svg+xml' },
+      { ...image(), mime: 'image/gif' },
       { ...image(), width: MEDIA_LIMITS.imageMaxSide + 1 },
       { kind: 'audio', mime: 'audio/mpeg', size: 1000 },
       {
@@ -162,6 +165,30 @@ describe('upload', () => {
     expect(hasExpectedSignature('audio/mpeg', fileOf([0xff, 0xfb, 0x90], 12))).toBe(true)
     expect(hasExpectedSignature('image/webp', fileOf(JPEG, 12))).toBe(false)
     expect(hasExpectedSignature('audio/mpeg', fileOf(PNG, 12))).toBe(false)
+    // PNG: only for transparent images when the browser cannot encode WebP (Safari, P13).
+    expect(hasExpectedSignature('image/png', fileOf(PNG, 12))).toBe(true)
+    expect(hasExpectedSignature('image/png', fileOf(JPEG, 12))).toBe(false)
+    // The whole 8-byte signature, not just its first byte.
+    expect(hasExpectedSignature('image/png', fileOf([0x89, 0x00, 0x4e, 0x47], 12))).toBe(false)
+  })
+
+  it('stores and serves a transparent PNG as PNG (Safari cannot encode WebP)', async () => {
+    const { ownerId } = await customerWithInvitation('png-transparan@example.com')
+    const { mediaId } = await requestUpload({
+      ownerId,
+      upload: { kind: 'image', mime: 'image/png', size: 1000, width: 800, height: 600 },
+      now: NOW,
+    })
+    const key = await uploadAs(mediaId, fileOf(PNG, 1000))
+    expect(key).toMatch(/^media\/images\/[0-9a-f]{32}\.png$/)
+    await confirmUpload({ ownerId, mediaId, now: NOW })
+
+    const served = await serveMedia(
+      new Request(`http://localhost/api/media/${pathOf(key)}`),
+      pathOf(key),
+    )
+    expect(served.status).toBe(200)
+    expect(served.headers.get('content-type')).toBe('image/png')
   })
 
   it('refuses customers without an invitation', async () => {
@@ -355,6 +382,107 @@ describe('serving /api/media/<key>', () => {
       const response = await serveMedia(new Request(`http://localhost/api/media/${path}`), path)
       expect(response.status).toBe(404)
     }
+  })
+})
+
+describe('public media route: edge cache and read limit (D12)', () => {
+  function countingLimiter(allowed: boolean) {
+    let calls = 0
+    return {
+      get calls() {
+        return calls
+      },
+      limit: async () => {
+        calls += 1
+        return { success: allowed }
+      },
+    }
+  }
+
+  async function servedImage(email: string) {
+    const { ownerId } = await customerWithInvitation(email)
+    const { mediaId, key } = await uploadImage(ownerId)
+    await confirmUpload({ ownerId, mediaId, now: NOW })
+    return pathOf(key)
+  }
+
+  it('serves repeat requests from the cache without counting them against the limit', async () => {
+    const path = await servedImage('cache-media@example.com')
+    const cache = await caches.open(`media-test-${crypto.randomUUID()}`)
+    const limiter = countingLimiter(true)
+    const request = () => new Request(`http://localhost/api/media/${path}`)
+    const input = { ip: '203.0.113.7', limiter, cache }
+
+    const first = await servePublicMedia(request(), path, input)
+    expect(first.status).toBe(200)
+    const second = await servePublicMedia(request(), path, input)
+    expect(second.status).toBe(200)
+    expect((await second.arrayBuffer()).byteLength).toBe(1000)
+    expect(limiter.calls).toBe(1)
+    // Browsers still get the immutable copy on a hit (ADR 0014).
+    expect(second.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+    // The edge copy expires within a day, so a deleted file does not linger there.
+    expect((await cache.match(request()))?.headers.get('cache-control')).toBe(
+      'public, max-age=86400',
+    )
+  })
+
+  it('answers 429 on a cache miss over the limit, and never caches range requests', async () => {
+    const path = await servedImage('cache-media-batas@example.com')
+    const cache = await caches.open(`media-test-${crypto.randomUUID()}`)
+    const refused = await servePublicMedia(
+      new Request(`http://localhost/api/media/${path}`),
+      path,
+      {
+        ip: '203.0.113.8',
+        limiter: countingLimiter(false),
+        cache,
+      },
+    )
+    expect(refused.status).toBe(429)
+    expect(refused.headers.get('cache-control')).toBe('no-store')
+
+    const ranged = new Request(`http://localhost/api/media/${path}`, {
+      headers: { range: 'bytes=0-99' },
+    })
+    const partial = await servePublicMedia(ranged, path, {
+      ip: '203.0.113.8',
+      limiter: countingLimiter(true),
+      cache,
+    })
+    expect(partial.status).toBe(206)
+    expect(await cache.match(new Request(`http://localhost/api/media/${path}`))).toBeUndefined()
+  })
+
+  it('answers a range request from the stored file even when the full file is cached', async () => {
+    const path = await servedImage('cache-media-range@example.com')
+    const cache = await caches.open(`media-test-${crypto.randomUUID()}`)
+    const limiter = countingLimiter(true)
+    const input = { ip: '203.0.113.9', limiter, cache }
+    const url = `http://localhost/api/media/${path}`
+    expect((await servePublicMedia(new Request(url), path, input)).status).toBe(200)
+
+    const ranged = await servePublicMedia(
+      new Request(url, { headers: { range: 'bytes=0-99' } }),
+      path,
+      input,
+    )
+    expect(ranged.status).toBe(206)
+    expect((await ranged.arrayBuffer()).byteLength).toBe(100)
+    expect(limiter.calls).toBe(2)
+  })
+
+  it('never caches a refusal: unknown files stay 404 without an edge copy', async () => {
+    const cache = await caches.open(`media-test-${crypto.randomUUID()}`)
+    const path = `images/${'0'.repeat(32)}.webp`
+    const request = new Request(`http://localhost/api/media/${path}`)
+    const answer = await servePublicMedia(request, path, {
+      ip: '203.0.113.10',
+      limiter: countingLimiter(true),
+      cache,
+    })
+    expect(answer.status).toBe(404)
+    expect(await cache.match(request)).toBeUndefined()
   })
 })
 

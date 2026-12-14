@@ -116,7 +116,7 @@ Everything not fixed above: layout and order of the visual blocks (within the ru
 
 ## 4. Adding a theme — steps
 
-1. `src/themes/<id>/` with `<id>.css` (tokens + scoped rules), `<id>-theme.tsx` (component), `index.ts` (`ThemeDefinition`: `id`, `name`, `description` in Indonesian, `supportedSections`, `Component`, and optionally `demoMedia`, e.g. `{ cover: … }`, which replaces the shared sample files on the theme's demo only: for art that belongs to the theme's concept, such as an illustration customers replace with their own cover photo).
+1. `src/themes/<id>/` with `<id>.css` (tokens + scoped rules), `<id>-theme.tsx` (component), `index.ts` (`ThemeDefinition`: `id`, `name`, `description` in Indonesian, `supportedSections`, `Component`, and optionally `preloadFonts` (WOFF2 URLs imported with `?url`, only for a font the cover's first text needs) and `demoMedia`, e.g. `{ cover: … }`, which replaces the shared sample files on the theme's demo only: for art that belongs to the theme's concept, such as an illustration customers replace with their own cover photo).
 2. **`id` is permanent** (stored on invitations): lowercase, never renamed.
 3. Import the CSS in `src/styles.css`.
 4. **Append** to `themeRegistry` in `src/themes/registry.ts` (append-only; never remove or reorder ids in use).

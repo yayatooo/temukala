@@ -72,7 +72,7 @@ function AdminOverview() {
           <StatCard
             label="Berakhir"
             value={overview.invitations.ended}
-            description="Masa link atau akses habis"
+            description="Masa tautan atau akses habis"
             icon={CalendarX}
           />
           <StatCard

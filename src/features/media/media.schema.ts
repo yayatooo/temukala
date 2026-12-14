@@ -15,7 +15,8 @@ export const MEDIA_LIMITS = {
   totalBytes: 100 * MB,
 } as const
 
-export const IMAGE_MIME_TYPES = ['image/webp', 'image/jpeg'] as const
+// PNG only for transparent images when the browser cannot encode WebP (Safari; P13).
+export const IMAGE_MIME_TYPES = ['image/webp', 'image/jpeg', 'image/png'] as const
 export const AUDIO_MIME_TYPES = ['audio/mpeg'] as const
 
 export type MediaKind = 'image' | 'audio'

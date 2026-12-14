@@ -6,6 +6,7 @@ import { getRsvpAnswer } from '@/features/rsvp/rsvp.service'
 import { getGuestWish } from '@/features/wishes/wishes.service'
 import { requireCustomer } from '@/server/auth-guard'
 import { env } from '@/server/env'
+import { checkPublicReadRateLimit } from '@/server/rate-limit'
 import {
   changeSlugSchema,
   changeThemeSchema,
@@ -35,6 +36,14 @@ import {
 export const getPublicInvitation = createServerFn({ method: 'GET' })
   .validator(publicSlugSchema)
   .handler(async ({ data }) => {
+    const allowed = await checkPublicReadRateLimit({
+      // Only a counting key; never stored or logged.
+      ip: getRequestHeaders().get('cf-connecting-ip'),
+      scope: 'page',
+      limiter: env.PUBLIC_PAGE_LIMITER,
+    })
+    // Says nothing about the invitation: the same answer for every slug.
+    if (!allowed) return { state: 'busy' as const }
     const result = await getPublicInvitationBySlug(data.slug, new Date())
     if (result.state !== 'available') return result
     const { invitationId, ...visible } = result
