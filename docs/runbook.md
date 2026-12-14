@@ -219,7 +219,7 @@ curl -sI https://<worker-url>/dashboard | grep -i cache-control   # private, no-
 
 ### Rate-limit bindings
 
-`wrangler.jsonc` declares seven Workers Rate Limiting bindings (ADRs 0016, 0017, and the public-read draft ADR, D12). They need no
+`wrangler.jsonc` declares seven Workers Rate Limiting bindings (ADRs 0016, 0017, 0020). They need no
 setup command; `wrangler deploy` creates them. Each `namespace_id` must be unique **within the
 Cloudflare account**: if another Worker on the account already uses 1101–1107, change them here
 (dedicated task) before the first deploy.

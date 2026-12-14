@@ -18,4 +18,4 @@ Managed with the `decision-record` skill. Drafts are `draft-<slug>.md`; the numb
 | 0017 | [Rate-limit public wishes by sender (IP on the general link)](0017-wishes-rate-limit-by-sender.md) | Accepted |
 | 0018 | [Invitation themes may self-host up to two web fonts](0018-theme-web-fonts.md) | Accepted |
 | 0019 | [Themes may also self-host a licensed font file from the repo](0019-theme-licensed-font-files.md) | Accepted |
-| draft | [Rate-limit public reads per address; cache media files at the edge](draft-public-read-rate-limit.md) | Accepted (number at merge) |
+| 0020 | [Rate-limit public reads per address; cache media files at the edge](0020-public-read-rate-limit.md) | Accepted |

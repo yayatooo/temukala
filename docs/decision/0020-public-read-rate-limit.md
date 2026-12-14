@@ -1,4 +1,4 @@
-# NNNN: Rate-limit public reads per address; cache media files at the edge
+# 0020: Rate-limit public reads per address; cache media files at the edge
 
 - **Date:** 2026-12-14
 - **Status:** Accepted (Yato, 2026-12-14: D12)

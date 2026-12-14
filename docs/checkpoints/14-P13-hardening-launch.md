@@ -1,6 +1,6 @@
 # 14 · P13 — Hardening & launch
 
-- **Status:** 🔵 In progress · branch `feat/p13-hardening` (code, P13a); operations (P13b) run by Yato with the runbook
+- **Status:** 🔵 In progress · P13a (code) ✅ merged to main 2026-12-14; P13b (operations) run by Yato with the runbook
 - **Lane:** — · **Depends on:** All modules, 13a (pre-P13 review fixes)
 
 ## Decisions (Yato, 2026-12-14)
@@ -38,7 +38,7 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 | Date | Note | Commit |
 |---|---|---|
 | 2026-12-06 | esbuild advisory via drizzle-kit accepted for now (Yato); re-check on drizzle-kit update | — |
-| 2026-12-14 | Decisions D11, D12, monitoring, legal, font subset, Safari PNG (Yato) | — |
+| 2026-12-14 | Decisions D11, D12 (ADR 0020), monitoring, legal, font subset, Safari PNG (Yato) | — |
 | 2026-12-14 | Font: Six Hands Chalk subset (Latin-1, 139 KB), `preloadFonts` on Sweet Sketch pages (invitation, demo, preview); licence origin recorded (ParaType) | 48bddd3 |
 | 2026-12-14 | Public reads: PUBLIC_PAGE_LIMITER / MEDIA_LIMITER per IP, "Sedang ramai" status, media cached per data centre (1 day); rateLimitIpKey and RateLimiter moved to src/server/rate-limit.ts; draft ADR (D12) | 657c249 |
 | 2026-12-14 | Full CSP as Content-Security-Policy-Report-Only (framing stays enforced) | f6eba61 |
@@ -49,3 +49,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 | 2026-12-14 | Review fixes (code + UI, both approve): separate read counters (page / wishes / media), immutable browser cache on hits, wishes form kept when the list is limited, "Undangan sedang ramai dibuka" + Muat ulang, danger zone in the admin card (outline triggers), honest deletion copy (cache up to 1 day), R2 leftover keys logged | 9725b7b |
 | 2026-12-14 | Test audit (26/33 mutations killed): guard checks the limiter's refusal, range-after-cache and 404-not-cached, shareMessage/publishedThemeId cleared, full PNG signature, script-src pinned, font preload test | f3cec15 |
 | 2026-12-14 | Re-reviews approve (code + UI); "Muat ulang" works before hydration (GET form); strict gate green | b320b4c |
+| 2026-12-14 | Yato UAT passed for P13a; merged to main; public-read ADR numbered 0020 | 49571b3 |
