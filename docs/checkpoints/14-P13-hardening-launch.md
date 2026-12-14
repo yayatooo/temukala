@@ -19,7 +19,7 @@
 - [x] Content-Security-Policy in report-only mode (enforce after UAT shows no violations in the console)
 - [x] D11: admin "Hapus data undangan" (audited, typed confirmation, tests incl. isolation)
 - [x] Safari: PNG for transparent images when WebP cannot be encoded (client + server checks)
-- [ ] Error logging without personal data; runbook: reading Workers Logs
+- [x] Error logging without personal data (audited: ids only); runbook: reading Workers Logs, what they contain
 - [ ] Copy polish: "pilot"/"link" in customer and admin UI, forgot-password hint, admin number format, catalog grid
 - [ ] `bun audit`; final security pass (independent review)
 ### P13b — operations (Yato, runbook)
@@ -44,3 +44,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 | 2026-12-14 | Full CSP as Content-Security-Policy-Report-Only (framing stays enforced) | f6eba61 |
 | 2026-12-14 | D11: deleteInvitationData (admin, typed address, one batch, R2 files, audit with counts); ConfirmDialog gains children + confirmDisabled; runbook §3c-3 | 32b2e1a |
 | 2026-12-14 | Safari: transparent images kept as PNG (shrunk to fit 2 MB) when WebP cannot be encoded; server allows image/png with its signature; SVG/GIF still refused; ADR 0014 amended | 299e1e7 |
+| 2026-12-14 | Monitoring: logs audited (ids only); runbook "Errors and logs" incl. request URLs with tokens/guest keys in Cloudflare's logs | logs commit |

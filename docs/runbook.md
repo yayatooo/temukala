@@ -231,6 +231,23 @@ Limits are per Cloudflare location and approximate; they protect quotas, not exa
 Media files are also cached per data centre for a day (Cache API). Cloudflare WAF rules can be
 added on top later.
 
+### Errors and logs (monitoring, P13)
+
+Workers Logs is on (`observability.enabled` in `wrangler.jsonc`); there is no other monitoring
+service.
+
+- **Find errors:** Cloudflare dashboard → Workers & Pages → `temukala` → **Logs**: filter on
+  level `error`, or on the messages the app writes (`Onboarding:`, `Media:`,
+  `Invitation data:`, `health:`). Uncaught errors appear with their stack (source maps are
+  uploaded).
+- **Live:** `bunx wrangler tail --status error` while reproducing a problem.
+- **Daily check during the pilot:** `/api/health`, then the last 24 h of `error` logs.
+- **What logs contain:** the app's own messages carry ids only (no names, emails or tokens).
+  Cloudflare also records every request URL, which includes `/invite/<token>` account links
+  and guests' personal links (`/<slug>/<name>-<key>`). Only members of the Cloudflare account
+  can read logs, and they expire after the plan's retention (a few days on Free). Keep
+  account access to the people who need it.
+
 Rollback to a previous version:
 
 ```sh
