@@ -38,7 +38,8 @@ const RATE_LIMITED_FUNCTIONS: Record<
   string,
   {
     limiter: RegExp
-    action: string /** The refusal that must sit between them. */
+    action: string
+    /** The refusal that must sit between the limiter and the action. */
     refusal?: RegExp
   }
 > = {

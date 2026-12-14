@@ -21,7 +21,7 @@
 - [x] Safari: PNG for transparent images when WebP cannot be encoded (client + server checks)
 - [x] Error logging without personal data (audited: ids only); runbook: reading Workers Logs, what they contain
 - [x] Copy polish: "tautan" instead of "link" everywhere, no "pilot" in customer UI (landing keeps the programme name), forgot-password hint, catalog grid 3 columns from lg. Admin number format skipped: pilot counts stay far below 1.000
-- [x] `bun audit` (2026-12-14): only the accepted esbuild advisory (0.18.20 via drizzle-kit, dev CLI) · [ ] final security pass (independent review)
+- [x] `bun audit` (2026-12-14): only the accepted esbuild advisory (0.18.20 via drizzle-kit, dev CLI) · [x] final security pass (independent code review, UI audit, test audit with mutations: all approve)
 ### P13b — operations (Yato, runbook)
 - [ ] Cloudflare: D1, R2 (+ CORS, API token), secrets, deploy, custom domain `temukala.craftbygrace.com`, first admin
 - [ ] D1 backup/restore verified (Time Travel restore to a test database)
@@ -47,4 +47,5 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 | 2026-12-14 | Monitoring: logs audited (ids only); runbook "Errors and logs" incl. request URLs with tokens/guest keys in Cloudflare's logs | 76b5340 |
 | 2026-12-14 | Copy and layout polish (tautan, akses undangan, forgot-password hint, 3-column catalog) | ef3846c |
 | 2026-12-14 | Review fixes (code + UI, both approve): separate read counters (page / wishes / media), immutable browser cache on hits, wishes form kept when the list is limited, "Undangan sedang ramai dibuka" + Muat ulang, danger zone in the admin card (outline triggers), honest deletion copy (cache up to 1 day), R2 leftover keys logged | 9725b7b |
-| 2026-12-14 | Test audit (26/33 mutations killed): guard checks the limiter's refusal, range-after-cache and 404-not-cached, shareMessage/publishedThemeId cleared, full PNG signature, script-src pinned, font preload test | tests commit |
+| 2026-12-14 | Test audit (26/33 mutations killed): guard checks the limiter's refusal, range-after-cache and 404-not-cached, shareMessage/publishedThemeId cleared, full PNG signature, script-src pinned, font preload test | f3cec15 |
+| 2026-12-14 | Re-reviews approve (code + UI); "Muat ulang" works before hydration (GET form); strict gate green | b320b4c |

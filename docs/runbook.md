@@ -207,7 +207,10 @@ bunx wrangler deploy
 Check: `curl https://<worker-url>/api/health` returns `{"status":"ok","db":"ok"}`. On a failure
 it answers 503 with `{"status":"error","db":"error"}` only; the cause is in the Worker logs.
 
-Also check the security headers (src/server/security-headers.ts):
+Also check the security headers (src/server/security-headers.ts). The full CSP is report-only for
+the pilot: open a few pages with the browser console and look for "Content-Security-Policy"
+reports before enforcing it. Keep Cloudflare Web Analytics and Rocket Loader off for the zone
+(they would need `static.cloudflareinsights.com` in the policy).
 
 ```sh
 curl -sI https://<worker-url>/ | grep -iE "content-security-policy|x-frame|nosniff|referrer|strict-transport"
