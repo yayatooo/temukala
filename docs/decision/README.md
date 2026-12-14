@@ -17,3 +17,4 @@ Managed with the `decision-record` skill. Drafts are `draft-<slug>.md`; the numb
 | 0016 | [Rate-limit public RSVP with the Workers Rate Limiting binding](0016-rsvp-rate-limit-workers-binding.md) | Accepted |
 | 0017 | [Rate-limit public wishes by sender (IP on the general link)](0017-wishes-rate-limit-by-sender.md) | Accepted |
 | 0018 | [Invitation themes may self-host up to two web fonts](0018-theme-web-fonts.md) | Accepted |
+| draft | [Themes may also self-host a licensed font file from the repo](draft-theme-licensed-font-files.md) | Accepted (number at merge) |

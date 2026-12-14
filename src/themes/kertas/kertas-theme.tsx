@@ -25,6 +25,7 @@ import {
   useIsHydrated,
 } from '../shared/use-invitation-cover'
 import type { ResolvedMedia, ThemeProps } from '../types'
+import { coverNameFontSize } from './cover-name-fit'
 
 /** Without JavaScript the cover cannot open, so show the invitation directly. */
 const NO_SCRIPT_STYLE = noScriptStyle('theme-kertas')
@@ -222,15 +223,15 @@ type CoverProps = {
 }
 
 /**
- * Full-screen opening card in the drawn frame, after the concept's first page: "Kepada yth"
- * at the top, the names in brush script, the couple's illustration (the cover photo) at the
- * bottom with "Buka Undangan" over it. Names and photo render on the server (LCP).
+ * Full-screen opening card in the drawn frame, after the concept's first page: the names in
+ * chalk lettering, "Kepada Yth." and the guest right below them, the couple's illustration (the
+ * cover photo) at the bottom with "Buka Undangan" over it. Names and photo render on the server
+ * (LCP).
  */
 function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProps) {
   const [first, second] = content.couple.partners
   // Before hydration a tap does nothing: say so instead of ignoring the guest.
   const openReady = useIsHydrated()
-  const mainEvent = getMainEvent(content.events)
   return (
     <section
       data-cover
@@ -255,64 +256,93 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
         className="mx-auto flex w-full max-w-[min(28rem,60svh)] flex-1 flex-col"
         contentClassName="flex flex-1 flex-col pb-[14%]"
       >
-        <div className="flex flex-1 flex-col items-center gap-4 text-center">
-          {guestName ? (
-            <p className="w-full text-left">
-              <span className="text-(--theme-muted)">Kepada Yth.</span>{' '}
-              <span className="inline-block border-b border-(--theme-muted) pb-0.5 text-lg font-bold break-words">
-                {guestName}
+        <div className="@container flex flex-1 flex-col items-center gap-4 text-center">
+          {/* Sized from the names' measured widths against this text box (cqw) and capped by the
+              screen height, so no word breaks and short phones keep the button in view. The box is
+              as wide as the names and centred in the frame; it may reach 5 % into the frame's side
+              padding on each side (still clear of the drawn lines), which cover-name-fit.ts counts. */}
+          <h1
+            className="kertas-script w-fit max-w-[110%] py-1 text-left break-words"
+            style={{ fontSize: coverNameFontSize(shortName(first), shortName(second)) }}
+          >
+            {/*
+              Like the concept's lettering: the first name on the left, a small "&" right after it
+              dropping between the lines, the second name indented below with tight leading.
+              Padding (not translate), so a long name never crosses the frame.
+            */}
+            <span className="block">
+              {shortName(first)}
+              <span
+                aria-hidden="true"
+                className="ml-[0.1em] inline-block align-[-0.45em] text-[0.55em]"
+              >
+                &amp;
               </span>
-            </p>
-          ) : null}
-
-          {/* Sized by the screen height too, so short phones keep the button in view. */}
-          <h1 className="kertas-script w-full py-1 text-[min(4.25rem,10svh)] text-balance break-words sm:text-[min(5.5rem,11svh)]">
-            {/* Offsets by padding (not translate), so a long name never crosses the frame. */}
-            <span className="block pr-[16%]">{shortName(first)}</span>
-            <span aria-hidden="true" className="block pl-[22%] text-[0.6em]">
-              &amp;
             </span>
             <span className="sr-only"> dan </span>
-            <span className="block pl-[20%]">{shortName(second)}</span>
+            {/* Indent in em (not %): the box's width comes from its text. Same as SECOND_LINE_INDENT_EM. */}
+            <span className="-mt-[0.15em] block pl-[0.8em]">{shortName(second)}</span>
           </h1>
 
-          {content.cover.title || mainEvent ? (
-            <div className="space-y-1 text-sm tracking-[0.2em] text-(--theme-muted) uppercase">
-              {content.cover.title ? <p>{content.cover.title}</p> : null}
-              {mainEvent ? <p>{formatEventDate(mainEvent)}</p> : null}
-            </div>
-          ) : null}
+          {/*
+            No cover title or date on this theme's cover (Yato): the names take that space. The
+            date stays on the events and the countdown.
+          */}
 
           {/*
-            The illustration takes only the space left (a fixed box, so nothing jumps when it
-            loads) and fades out at the bottom, where the button sits, as in the concept.
+            Below the names: the guest's name, then the illustration. The illustration takes the
+            space first (a fixed box, so nothing jumps when it loads; never more than its own height
+            at full width, container query; it fades out at the bottom, where the button sits).
+            Space it leaves on tall screens goes around the guest's name, a little more below it
+            (Yato), so the name sits in the upper part of the gap; on short screens there is none.
           */}
-          <div className="relative mt-auto flex min-h-32 w-full flex-1 flex-col items-center justify-end">
-            {photo ? (
-              <img
-                src={photo.url}
-                alt={photo.alt}
-                width={photo.width || undefined}
-                height={photo.height || undefined}
-                fetchPriority="high"
-                className="absolute inset-0 h-full w-full object-contain object-bottom [mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
-              />
+          <div className="@container flex w-full flex-1 flex-col items-center">
+            <div aria-hidden="true" className="flex-[2_1_0]" />
+            {guestName ? (
+              <p className="max-w-full">
+                <span className="block text-sm text-(--theme-muted)">Kepada Yth.</span>
+                <span className="inline-block border-b border-(--theme-muted) pb-0.5 text-lg font-bold break-words">
+                  {guestName}
+                </span>
+              </p>
             ) : null}
-            <button
-              type="button"
-              onClick={onOpen}
-              aria-disabled={!openReady}
-              className={cn(inkButtonClass, 'relative mb-1', openButtonStateClass)}
+            <div aria-hidden="true" className="min-h-4 flex-[3_1_0]" />
+            <div
+              className="relative flex min-h-24 w-full flex-[100_1_0] flex-col items-center justify-end"
+              style={{ maxHeight: `calc(100cqw * ${illustrationRatio(photo)})` }}
             >
-              <span className={cn(inkFaceClass, 'h-12 px-8 text-sm')}>
-                <OpenInvitationLabel ready={openReady} />
-              </span>
-            </button>
+              {photo ? (
+                <img
+                  src={photo.url}
+                  alt={photo.alt}
+                  width={photo.width || undefined}
+                  height={photo.height || undefined}
+                  fetchPriority="high"
+                  className="absolute inset-0 h-full w-full object-contain object-bottom [mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
+                />
+              ) : null}
+              <button
+                type="button"
+                onClick={onOpen}
+                aria-disabled={!openReady}
+                className={cn(inkButtonClass, 'relative mb-1', openButtonStateClass)}
+              >
+                <span className={cn(inkFaceClass, 'h-12 px-8 text-sm')}>
+                  <OpenInvitationLabel ready={openReady} />
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       </PaperFrame>
     </section>
   )
+}
+
+/** Height per width of the cover illustration; the concept's drawing when sizes are unknown. */
+function illustrationRatio(photo: ResolvedMedia | undefined) {
+  if (photo?.width && photo.height) return photo.height / photo.width
+  return 0.82
 }
 
 function CoupleSection({ content, media }: Pick<ThemeProps, 'content' | 'media'>) {
@@ -397,7 +427,8 @@ function Section({
   return (
     <section className="space-y-6 px-3 text-center">
       <div className="space-y-2">
-        <h2 className="text-xl font-bold tracking-[0.2em] text-balance uppercase">{title}</h2>
+        {/* Script reads best in title case, never all caps. */}
+        <h2 className="kertas-script text-5xl leading-[1.15] text-balance capitalize">{title}</h2>
         <RingDivider />
         {description ? <p className="text-pretty text-(--theme-muted)">{description}</p> : null}
       </div>
