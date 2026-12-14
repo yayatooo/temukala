@@ -10,8 +10,8 @@ import {
   publishInvitation,
   unpublishInvitation,
 } from '@/features/invitations/invitations.service'
-import type { RateLimiter } from '@/features/rsvp/rsvp.service'
 import { getDb } from '@/server/db'
+import type { RateLimiter } from '@/server/rate-limit'
 import sample from '@/themes/fixtures/sample-invitation.json'
 import { WISH_LIMITS } from './wishes.schema'
 import {
@@ -20,7 +20,6 @@ import {
   getGuestWish,
   listOwnWishes,
   listPublicWishes,
-  rateLimitIpKey,
   setWishHidden,
   submitWish,
 } from './wishes.service'
@@ -291,22 +290,6 @@ describe('isolation (AC-02)', () => {
       setWishHidden({ ownerId: b.ownerId, wishId: wishOfA.id, hidden: true, now: NOW }),
     ).rejects.toMatchObject({ code: 'not_found' })
     expect(await publicNames(a.slug)).toEqual(['Rina'])
-  })
-})
-
-describe('rate-limit address key', () => {
-  it('counts IPv4 per address and IPv6 per /64, however it is written', () => {
-    expect(rateLimitIpKey('203.0.113.7')).toBe('ip:203.0.113.7')
-    expect(rateLimitIpKey('::ffff:203.0.113.7')).toBe('ip:203.0.113.7')
-    expect(rateLimitIpKey(null)).toBe('ip:unknown')
-    const sameNetwork = [
-      '2001:db8:abcd:12::1',
-      '2001:0db8:abcd:0012:ffff:ffff:ffff:ffff',
-      '2001:DB8:ABCD:12:1:2:3:4',
-    ].map(rateLimitIpKey)
-    expect(new Set(sameNetwork)).toEqual(new Set(['ip6:2001:db8:abcd:12::/64']))
-    expect(rateLimitIpKey('2001:db8:abcd:13::1')).not.toBe(sameNetwork[0])
-    expect(rateLimitIpKey('2001:db8::1')).toBe('ip6:2001:db8:0:0::/64')
   })
 })
 

@@ -18,6 +18,7 @@ import { getReferencedMediaIds } from '@/features/content/content-media'
 import { invitation } from '@/features/invitations/invitations.table'
 import { getDb } from '@/server/db'
 import { env } from '@/server/env'
+import { checkPublicReadRateLimit, type RateLimiter } from '@/server/rate-limit'
 import type { ResolvedMedia } from '@/themes/types'
 import { MEDIA_LIMITS, type RequestUploadInput } from './media.schema'
 import { type Media, media } from './media.table'
@@ -503,4 +504,39 @@ export async function findUnusableMediaRefs(input: {
   return [
     ...new Set(slots.filter((slot) => kindOf.get(slot.id) !== slot.kind).map((slot) => slot.id)),
   ]
+}
+
+/** How long an edge (data centre) keeps a media file: a deleted file is gone within a day. */
+const EDGE_CACHE_SECONDS = 24 * 60 * 60
+
+/**
+ * The public media route (D12): files come from the data centre's cache when it has them, so a
+ * popular invitation does not read D1 and R2 for every guest. Only cache misses count against
+ * the per-address read limit, since only they cost quota. Range requests (audio seeking) skip
+ * the cache.
+ */
+export async function servePublicMedia(
+  request: Request,
+  publicPath: string,
+  input: { ip: string | null; limiter: RateLimiter; cache: Cache },
+) {
+  const cacheable = request.method === 'GET' && !request.headers.has('range')
+  if (cacheable) {
+    const cached = await input.cache.match(request)
+    if (cached) return cached
+  }
+  if (!(await checkPublicReadRateLimit({ ip: input.ip, limiter: input.limiter }))) {
+    return new Response('Too Many Requests', {
+      status: 429,
+      headers: { 'retry-after': '60', 'cache-control': 'no-store' },
+    })
+  }
+  const response = await serveMedia(request, publicPath)
+  if (cacheable && response.status === 200) {
+    // The edge copy expires sooner than the browser one (which may keep it, ADR 0014).
+    const edgeCopy = new Response(response.clone().body, response)
+    edgeCopy.headers.set('cache-control', `public, max-age=${EDGE_CACHE_SECONDS}`)
+    await input.cache.put(request, edgeCopy)
+  }
+  return response
 }

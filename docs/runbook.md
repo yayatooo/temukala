@@ -204,9 +204,9 @@ curl -sI https://<worker-url>/dashboard | grep -i cache-control   # private, no-
 
 ### Rate-limit bindings
 
-`wrangler.jsonc` declares five Workers Rate Limiting bindings (ADRs 0016, 0017). They need no
+`wrangler.jsonc` declares seven Workers Rate Limiting bindings (ADRs 0016, 0017, and the public-read draft ADR, D12). They need no
 setup command; `wrangler deploy` creates them. Each `namespace_id` must be unique **within the
-Cloudflare account**: if another Worker on the account already uses 1101–1105, change them here
+Cloudflare account**: if another Worker on the account already uses 1101–1107, change them here
 (dedicated task) before the first deploy.
 
 | Binding | Key | Limit |
@@ -216,10 +216,12 @@ Cloudflare account**: if another Worker on the account already uses 1101–1105,
 | `WISH_IP_LIMITER` | IP (/64 for IPv6) | 30 / 60 s |
 | `WISH_SENDER_LIMITER` | personal link, or IP on the general link | 5 / 60 s |
 | `WISH_INVITATION_LIMITER` | invitation | 600 / 60 s |
+| `PUBLIC_PAGE_LIMITER` | IP (/64 for IPv6): opening an invitation, its wish list | 300 / 60 s |
+| `MEDIA_LIMITER` | IP (/64 for IPv6): media files, cache misses only | 1200 / 60 s |
 
 Limits are per Cloudflare location and approximate; they protect quotas, not exact counts.
-Public reads (opening an invitation, the wish list, media) are not limited yet: WAF or
-rate-limiting rules are a P13 task.
+Media files are also cached per data centre for a day (Cache API). Cloudflare WAF rules can be
+added on top later.
 
 Rollback to a previous version:
 

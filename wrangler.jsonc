@@ -63,6 +63,18 @@
       "name": "WISH_INVITATION_LIMITER",
       "namespace_id": "1104",
       "simple": { "limit": 600, "period": 60 }
+    },
+    // Public reads (P13, D12): pages stay uncached, so one source must not drain the D1/R2
+    // quotas. Per IP (/64 for IPv6), generous: many guests share one mobile carrier address.
+    {
+      "name": "PUBLIC_PAGE_LIMITER",
+      "namespace_id": "1106",
+      "simple": { "limit": 300, "period": 60 }
+    },
+    {
+      "name": "MEDIA_LIMITER",
+      "namespace_id": "1107",
+      "simple": { "limit": 1200, "period": 60 }
     }
   ]
 }

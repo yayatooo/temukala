@@ -7,12 +7,14 @@ import { describe, expect, it } from 'vitest'
 const PUBLIC_SERVER_FUNCTIONS: Record<string, string> = {
   getCurrentUser: 'returns the signed-in user or null; route guards use it',
   getPasswordLink: 'the single-use token in the link is the credential',
-  getPublicInvitation: 'guests have no account; availability is the eligibility function',
+  getPublicInvitation:
+    'guests have no account; rate-limited per address (D12), availability is the eligibility function',
   getSiteUrl: 'returns the public base URL (configuration) for marketing page metadata',
   submitRsvpFn:
     'the personal link key is the credential (ADR 0015); rate-limited, eligibility checked',
   submitWishFn: 'guests have no account; rate-limited by sender (ADR), eligibility, honeypot',
-  listWishesFn: 'visible wishes of an available invitation only; eligibility checked',
+  listWishesFn:
+    'visible wishes of an available invitation only; rate-limited per address (D12), eligibility checked',
 }
 
 const FN_FILES: Record<string, string> = import.meta.glob('/src/**/*.fn.ts', {
@@ -37,6 +39,14 @@ const RATE_LIMITED_FUNCTIONS: Record<string, { limiter: RegExp; action: string }
   submitWishFn: {
     limiter: /^\s*const \{ bot \} = await checkWishRateLimit\(/m,
     action: 'submitWish(',
+  },
+  getPublicInvitation: {
+    limiter: /^\s*const allowed = await checkPublicReadRateLimit\(/m,
+    action: 'getPublicInvitationBySlug(',
+  },
+  listWishesFn: {
+    limiter: /^\s*const allowed = await checkPublicReadRateLimit\(/m,
+    action: 'listPublicWishes(',
   },
 }
 

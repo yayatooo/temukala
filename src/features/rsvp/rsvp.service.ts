@@ -8,6 +8,7 @@ import { parseGuestKey } from '@/features/guests/guests.schema'
 import { findActiveGuestByKey } from '@/features/guests/guests.service'
 import { getPublicInvitationBySlug } from '@/features/invitations/invitations.service'
 import { getDb } from '@/server/db'
+import type { RateLimiter } from '@/server/rate-limit'
 import { findTheme } from '@/themes/registry'
 import type { RsvpAnswer, RsvpAnswerInput, RsvpErrorCode } from './rsvp.schema'
 import { rsvp } from './rsvp.table'
@@ -17,9 +18,6 @@ export class RsvpError extends Error {
     super(code)
   }
 }
-
-/** The part of a Workers Rate Limiting binding we use (lets tests pass a fake). */
-export type RateLimiter = { limit: (options: { key: string }) => Promise<{ success: boolean }> }
 
 /**
  * Flood protection before any database work (ADR: rate-limit public RSVP). Keyed by invitation

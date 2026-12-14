@@ -4,6 +4,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeaders } from '@tanstack/react-start/server'
 import { requireCustomer } from '@/server/auth-guard'
 import { env } from '@/server/env'
+import { checkPublicReadRateLimit } from '@/server/rate-limit'
 import { listWishesSchema, setWishHiddenSchema, submitWishSchema } from './wishes.schema'
 import {
   checkWishRateLimit,
@@ -63,9 +64,17 @@ export const submitWishFn = createServerFn({ method: 'POST' })
 
 export const listWishesFn = createServerFn({ method: 'GET' })
   .validator(listWishesSchema)
-  .handler(async ({ data }) =>
-    runAction(() => listPublicWishes({ slug: data.slug, before: data.before, now: new Date() })),
-  )
+  .handler(async ({ data }) => {
+    const allowed = await checkPublicReadRateLimit({
+      // Only a counting key; never stored or logged.
+      ip: getRequestHeaders().get('cf-connecting-ip'),
+      limiter: env.PUBLIC_PAGE_LIMITER,
+    })
+    if (!allowed) return { ok: false as const, code: 'rate_limited' as const }
+    return runAction(() =>
+      listPublicWishes({ slug: data.slug, before: data.before, now: new Date() }),
+    )
+  })
 
 /** Visible / hidden counts for the dashboard. */
 export const countOwnWishesFn = createServerFn({ method: 'GET' }).handler(async () => {

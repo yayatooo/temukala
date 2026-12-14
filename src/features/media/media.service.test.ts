@@ -21,6 +21,7 @@ import {
   resolveInvitationMedia,
   STALE_PENDING_MS,
   serveMedia,
+  servePublicMedia,
 } from './media.service'
 import { media } from './media.table'
 
@@ -355,6 +356,74 @@ describe('serving /api/media/<key>', () => {
       const response = await serveMedia(new Request(`http://localhost/api/media/${path}`), path)
       expect(response.status).toBe(404)
     }
+  })
+})
+
+describe('public media route: edge cache and read limit (D12)', () => {
+  function countingLimiter(allowed: boolean) {
+    let calls = 0
+    return {
+      get calls() {
+        return calls
+      },
+      limit: async () => {
+        calls += 1
+        return { success: allowed }
+      },
+    }
+  }
+
+  async function servedImage(email: string) {
+    const { ownerId } = await customerWithInvitation(email)
+    const { mediaId, key } = await uploadImage(ownerId)
+    await confirmUpload({ ownerId, mediaId, now: NOW })
+    return pathOf(key)
+  }
+
+  it('serves repeat requests from the cache without counting them against the limit', async () => {
+    const path = await servedImage('cache-media@example.com')
+    const cache = await caches.open(`media-test-${crypto.randomUUID()}`)
+    const limiter = countingLimiter(true)
+    const request = () => new Request(`http://localhost/api/media/${path}`)
+    const input = { ip: '203.0.113.7', limiter, cache }
+
+    const first = await servePublicMedia(request(), path, input)
+    expect(first.status).toBe(200)
+    const second = await servePublicMedia(request(), path, input)
+    expect(second.status).toBe(200)
+    expect((await second.arrayBuffer()).byteLength).toBe(1000)
+    expect(limiter.calls).toBe(1)
+    // The edge copy expires within a day, so a deleted file does not linger there.
+    expect((await cache.match(request()))?.headers.get('cache-control')).toBe(
+      'public, max-age=86400',
+    )
+  })
+
+  it('answers 429 on a cache miss over the limit, and never caches range requests', async () => {
+    const path = await servedImage('cache-media-batas@example.com')
+    const cache = await caches.open(`media-test-${crypto.randomUUID()}`)
+    const refused = await servePublicMedia(
+      new Request(`http://localhost/api/media/${path}`),
+      path,
+      {
+        ip: '203.0.113.8',
+        limiter: countingLimiter(false),
+        cache,
+      },
+    )
+    expect(refused.status).toBe(429)
+    expect(refused.headers.get('cache-control')).toBe('no-store')
+
+    const ranged = new Request(`http://localhost/api/media/${path}`, {
+      headers: { range: 'bytes=0-99' },
+    })
+    const partial = await servePublicMedia(ranged, path, {
+      ip: '203.0.113.8',
+      limiter: countingLimiter(true),
+      cache,
+    })
+    expect(partial.status).toBe(206)
+    expect(await cache.match(new Request(`http://localhost/api/media/${path}`))).toBeUndefined()
   })
 })
 

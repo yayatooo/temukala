@@ -9,6 +9,11 @@ const MESSAGES = {
     title: 'Undangan ini sudah berakhir',
     body: 'Terima kasih atas doa dan kehadiran Anda.',
   },
+  // Too many requests from this connection (public read rate limit, D12).
+  busy: {
+    title: 'Sedang ramai',
+    body: 'Terlalu banyak yang membuka dari jaringan ini. Coba buka lagi sebentar lagi.',
+  },
 } as const
 
 /** Shown instead of an invitation that guests may not see. Never shows any content. */
