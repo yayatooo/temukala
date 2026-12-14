@@ -266,8 +266,8 @@ Note: rollback does not revert D1 migrations.
 
 ## 6. Custom domain `temukala.craftbygrace.com`
 
-Requires the `craftbygrace.com` zone to be on the same Cloudflare account. Add to
-`wrangler.jsonc` (dedicated task, since `wrangler.jsonc` is a hotspot):
+Requires the `craftbygrace.com` zone to be on the same Cloudflare account. Already in
+`wrangler.jsonc` (2026-12-14), with the production D1 id:
 
 ```jsonc
 "routes": [

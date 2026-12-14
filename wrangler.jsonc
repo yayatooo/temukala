@@ -1,7 +1,7 @@
 /**
  * Wrangler config for Temukala.
- * IDs below are placeholders. See docs/runbook.md for the commands that create
- * the real D1 database and R2 bucket and where to paste their IDs.
+ * Production resources (created 2026-12-14, docs/runbook.md): D1 `temukala`, R2 `temukala-media`,
+ * custom domain temukala.craftbygrace.com. The D1 id is not a secret (it needs the account).
  */
 {
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -13,11 +13,13 @@
     "enabled": true
   },
   "upload_source_maps": true,
+  // The Worker serves this domain directly (its zone must be on the same Cloudflare account).
+  "routes": [{ "pattern": "temukala.craftbygrace.com", "custom_domain": true }],
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "temukala",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "7194d344-f53d-49f5-92cb-136f07634fbd",
       "migrations_dir": "migrations"
     }
   ],
