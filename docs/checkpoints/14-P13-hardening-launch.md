@@ -16,7 +16,7 @@
 ### P13a — code (this branch)
 - [x] Six Hands Chalk subset to Latin (275 → 139 KB) + preloaded on the theme's pages (a size-adjusted fallback does not help on Android, which has no local serif to adjust)
 - [x] Per-IP rate limit on public reads (open invitation, wish list, media); edge cache for media files (draft ADR)
-- [ ] Content-Security-Policy (report-only for the pilot, enforced after UAT shows no violations)
+- [x] Content-Security-Policy in report-only mode (enforce after UAT shows no violations in the console)
 - [ ] D11: admin "Hapus data undangan" (audited, typed confirmation, tests incl. isolation)
 - [ ] Safari: PNG for transparent images when WebP cannot be encoded (client + server checks)
 - [ ] Error logging without personal data; runbook: reading Workers Logs
@@ -40,4 +40,5 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 | 2026-12-06 | esbuild advisory via drizzle-kit accepted for now (Yato); re-check on drizzle-kit update | — |
 | 2026-12-14 | Decisions D11, D12, monitoring, legal, font subset, Safari PNG (Yato) | — |
 | 2026-12-14 | Font: Six Hands Chalk subset (Latin-1, 139 KB), `preloadFonts` on Sweet Sketch pages (invitation, demo, preview); licence origin recorded (ParaType) | 48bddd3 |
-| 2026-12-14 | Public reads: PUBLIC_PAGE_LIMITER / MEDIA_LIMITER per IP, "Sedang ramai" status, media cached per data centre (1 day); rateLimitIpKey and RateLimiter moved to src/server/rate-limit.ts; draft ADR (D12) | rate commit |
+| 2026-12-14 | Public reads: PUBLIC_PAGE_LIMITER / MEDIA_LIMITER per IP, "Sedang ramai" status, media cached per data centre (1 day); rateLimitIpKey and RateLimiter moved to src/server/rate-limit.ts; draft ADR (D12) | 657c249 |
+| 2026-12-14 | Full CSP as Content-Security-Policy-Report-Only (framing stays enforced) | csp commit |

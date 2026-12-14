@@ -20,6 +20,16 @@ describe('withSecurityHeaders', () => {
     expect(response.headers.get('Content-Security-Policy')).toBe("frame-ancestors 'self'")
   })
 
+  it('reports (not yet enforces) a full policy that allows only this site and R2 uploads', () => {
+    const policy = withSecurityHeaders(new Response(''), '/').headers.get(
+      'Content-Security-Policy-Report-Only',
+    )
+    expect(policy).toContain("default-src 'self'")
+    expect(policy).toContain("connect-src 'self' https://*.r2.cloudflarestorage.com")
+    expect(policy).toContain("object-src 'none'")
+    expect(policy).toContain("frame-ancestors 'self'")
+  })
+
   it('works on responses with frozen headers (redirects)', () => {
     const redirect = Response.redirect('http://localhost:3000/login', 307)
     const response = withSecurityHeaders(redirect, '/dashboard')
