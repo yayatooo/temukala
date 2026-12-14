@@ -50,4 +50,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 | 2026-12-14 | Test audit (26/33 mutations killed): guard checks the limiter's refusal, range-after-cache and 404-not-cached, shareMessage/publishedThemeId cleared, full PNG signature, script-src pinned, font preload test | f3cec15 |
 | 2026-12-14 | Re-reviews approve (code + UI); "Muat ulang" works before hydration (GET form); strict gate green | b320b4c |
 | 2026-12-14 | Yato UAT passed for P13a; merged to main; public-read ADR numbered 0020 | 49571b3 |
-| 2026-12-14 | P13b: D1 `temukala` (APAC) and R2 `temukala-media` created by Yato; wrangler.jsonc gets the D1 id and the custom domain route | config commit |
+| 2026-12-14 | P13b: D1 `temukala` (APAC) and R2 `temukala-media` created by Yato; wrangler.jsonc gets the D1 id and the custom domain route | e040dd7 (merged) |
