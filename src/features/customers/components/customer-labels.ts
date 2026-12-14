@@ -67,6 +67,7 @@ export const ACTION_ERRORS: Record<AdminActionErrorCode, string> = {
   draft_conflict: 'Draf sudah diubah dari perangkat lain.',
   media_invalid: 'Media tidak dapat dipakai.',
   slug_locked: 'Alamat undangan tidak bisa diubah setelah terbit.',
+  confirmation_mismatch: 'Alamat yang diketik tidak sama dengan alamat undangan ini.',
 }
 
 export const UNEXPECTED_ERROR = 'Terjadi kesalahan. Coba lagi beberapa saat lagi.'

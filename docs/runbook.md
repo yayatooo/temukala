@@ -131,6 +131,14 @@ the customer (e.g. WhatsApp); it works once, for 72 hours. Lost or expired? Open
 use "Buat link aktivasi" (or "Buat link atur ulang" once they have a password). The email cannot be
 changed later, so check it before creating.
 
+## 3c-3. Deleting a customer's invitation data (on request, D11)
+
+During the pilot, invitation data is kept until the customer asks for it to be deleted. As
+admin, open the customer → **Hapus data undangan**, type the invitation address and confirm.
+This permanently deletes guests, RSVPs, wishes, media files (R2 too) and the content; the
+account and address stay as an empty draft. The audit log records it with counts only. To also
+end their access, suspend the account afterwards.
+
 ## 3d. Local dev accounts (manual testing)
 
 Local only. With `bun run dev` running (and migrations applied with `bun run db:migrate:local`):

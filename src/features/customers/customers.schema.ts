@@ -37,6 +37,12 @@ export const setInvitationSuspendedSchema = z.object({
   suspended: z.boolean(),
 })
 
+export const deleteInvitationDataSchema = z.object({
+  invitationId: z.string().min(1).max(100),
+  /** The invitation's address, typed by the admin to confirm. */
+  confirmSlug: z.string().max(100),
+})
+
 export const setInvitationAccessSchema = z.object({
   invitationId: z.string().min(1).max(100),
   accessEndsOn: accessEndsOnSchema,

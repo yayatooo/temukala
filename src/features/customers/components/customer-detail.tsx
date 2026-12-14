@@ -3,16 +3,18 @@ import { useRouter } from '@tanstack/react-router'
 import { ExternalLink, KeyRound, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { ConfirmDialog } from '@/shared/components/confirm-dialog'
+import { ConfirmActionError, ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { FormField } from '@/shared/components/form-field'
 import { focusFirstInvalidField } from '@/shared/lib/focus-first-invalid-field'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
+import { Label } from '@/shared/ui/label'
 import { findTheme } from '@/themes/registry'
 import {
   createAccessLinkFn,
+  deleteInvitationDataFn,
   renameCustomerFn,
   setCustomerSuspendedFn,
   setInvitationAccessFn,
@@ -324,8 +326,65 @@ function InvitationCard({ invitation }: { invitation: CustomerInvitation }) {
             }}
           />
         </div>
+        <DeleteInvitationData invitation={invitation} />
       </CardContent>
     </Card>
+  )
+}
+
+/**
+ * D11: on the customer's request, deletes guests, RSVPs, wishes, media and content. Typing the
+ * address confirms it; the server checks it again.
+ */
+function DeleteInvitationData({ invitation }: { invitation: CustomerInvitation }) {
+  const router = useRouter()
+  const [typed, setTyped] = useState('')
+  const matches = typed.trim() === invitation.slug
+  return (
+    <div className="space-y-2 border-t pt-4">
+      <p className="text-sm text-muted-foreground">
+        Atas permintaan customer: hapus semua tamu, RSVP, ucapan, media, dan isi undangan. Akun dan
+        alamat undangan tetap ada.
+      </p>
+      <ConfirmDialog
+        trigger={
+          <Button type="button" variant="destructive">
+            Hapus data undangan
+          </Button>
+        }
+        title="Hapus semua data undangan ini?"
+        description="Tamu, RSVP, ucapan, foto, musik, dan isi undangan dihapus permanen dan tidak bisa dikembalikan. Undangan menjadi draf kosong dan tidak tampil untuk tamu."
+        confirmLabel="Hapus permanen"
+        tone="destructive"
+        confirmDisabled={!matches}
+        onOpenChange={(open) => {
+          if (!open) setTyped('')
+        }}
+        onConfirm={async () => {
+          const result = await deleteInvitationDataFn({
+            data: { invitationId: invitation.id, confirmSlug: typed },
+          })
+          // A refusal (e.g. the typed address) is shown as its reason, not a generic error.
+          if (!result.ok) throw new ConfirmActionError(ACTION_ERRORS[result.code])
+          await router.invalidate()
+          toast.success('Data undangan berhasil dihapus.')
+        }}
+      >
+        <div className="space-y-2">
+          <Label htmlFor={`hapus-${invitation.id}`}>
+            Ketik <span className="font-mono">{invitation.slug}</span> untuk mengonfirmasi
+          </Label>
+          <Input
+            id={`hapus-${invitation.id}`}
+            value={typed}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            onChange={(event) => setTyped(event.target.value)}
+          />
+        </div>
+      </ConfirmDialog>
+    </div>
   )
 }
 

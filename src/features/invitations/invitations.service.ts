@@ -1,6 +1,6 @@
 // Invitation rules: public availability (the single eligibility function), slugs, publish.
 // Server-only. ADRs: public invitation availability; wedding slug policy.
-import { and, eq, isNull, like, or } from 'drizzle-orm'
+import { and, count, eq, isNull, like, or } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import { AUDIT_ACTIONS, type AuditActor } from '@/features/audit/audit.schema'
 import { auditInsert, recordAudit } from '@/features/audit/audit.service'
@@ -13,9 +13,14 @@ import {
   publishableContentSchema,
 } from '@/features/content/content.schema'
 import { getLinkExpiresAt, LINK_EXPIRY_DAYS } from '@/features/content/event-time'
+import { guest } from '@/features/guests/guests.table'
 import { findUnusableMediaRefs } from '@/features/media/media.service'
+import { media } from '@/features/media/media.table'
+import { rsvp } from '@/features/rsvp/rsvp.table'
+import { wish } from '@/features/wishes/wishes.table'
 import { getDb } from '@/server/db'
 import { getUniqueViolation } from '@/server/db-errors'
+import { env } from '@/server/env'
 import { findTheme } from '@/themes/registry'
 import { linkExpiryDaysSchema, normalizeSlug, SLUG_LENGTH, slugSchema } from './invitations.schema'
 import { type Invitation, invitation } from './invitations.table'
@@ -193,6 +198,8 @@ export type InvitationErrorCode =
   | 'media_invalid'
   | 'slug_locked'
   | 'link_ended'
+  /** Admin data deletion: the typed address does not match the invitation's. */
+  | 'confirmation_mismatch'
 
 export class InvitationError extends Error {
   constructor(
@@ -420,6 +427,76 @@ export async function setInvitationAccess(input: {
       metadata: { accessExpiresAt: input.expiresAt?.toISOString() ?? null },
     }),
   ])
+}
+
+/**
+ * D11 (P13): on the customer's request, the admin deletes everything guests and the customer
+ * put into the invitation: guests, RSVPs, wishes, media (rows and files) and the content. The
+ * account and the invitation's address stay, as an empty unpublished draft. One batch, audited
+ * with the counts (no personal data). `confirmSlug` must repeat the address (typed by the admin).
+ */
+export async function deleteInvitationData(input: {
+  invitationId: string
+  confirmSlug: string
+  actor: AuditActor
+}) {
+  const row = await getInvitationById(input.invitationId)
+  if (input.confirmSlug.trim() !== row.slug) throw new InvitationError('confirmation_mismatch')
+  const db = getDb()
+  const countRows = async (table: typeof guest | typeof rsvp | typeof wish) => {
+    const [result] = await db
+      .select({ total: count() })
+      .from(table)
+      .where(eq(table.invitationId, row.id))
+    return result?.total ?? 0
+  }
+  const files = await db
+    .select({ key: media.key })
+    .from(media)
+    .where(eq(media.invitationId, row.id))
+  const counts = {
+    guests: await countRows(guest),
+    rsvps: await countRows(rsvp),
+    wishes: await countRows(wish),
+    media: files.length,
+  }
+
+  // Children first: every reference is ON DELETE RESTRICT.
+  await db.batch([
+    db.delete(wish).where(eq(wish.invitationId, row.id)),
+    db.delete(rsvp).where(eq(rsvp.invitationId, row.id)),
+    db.delete(guest).where(eq(guest.invitationId, row.id)),
+    db.delete(media).where(eq(media.invitationId, row.id)),
+    db
+      .update(invitation)
+      .set({
+        status: 'draft',
+        draftContent: createEmptyContent(),
+        draftRevision: row.draftRevision + 1,
+        publishedContent: null,
+        publishedThemeId: null,
+        shareMessage: null,
+      })
+      .where(eq(invitation.id, row.id)),
+    auditInsert({
+      actor: input.actor,
+      action: AUDIT_ACTIONS.invitationDataDeleted,
+      target: { type: 'invitation', id: row.id },
+      metadata: counts,
+    }),
+  ])
+  // After the rows: a leftover file without a row is never served (serving needs the row).
+  if (files.length > 0) {
+    try {
+      await env.MEDIA.delete(files.map((file) => file.key))
+    } catch (error) {
+      console.error('Invitation data: media files could not be deleted from R2.', {
+        invitationId: row.id,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+  return counts
 }
 
 // ---------------------------------------------------------------------------------------

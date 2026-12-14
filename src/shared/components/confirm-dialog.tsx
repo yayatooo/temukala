@@ -40,6 +40,10 @@ type ConfirmDialogProps = {
   errorMessage?: string
   /** Where focus goes on close. Default: the trigger; a controlled dialog without one has none. */
   onCloseAutoFocus?: (event: Event) => void
+  /** Extra content between the description and the buttons (e.g. a typed confirmation). */
+  children?: ReactNode
+  /** Keeps the confirm button unusable (e.g. until the confirmation text matches). */
+  confirmDisabled?: boolean
 }
 
 export function ConfirmDialog({
@@ -54,6 +58,8 @@ export function ConfirmDialog({
   onConfirm,
   errorMessage = DEFAULT_ERROR_MESSAGE,
   onCloseAutoFocus,
+  children,
+  confirmDisabled = false,
 }: ConfirmDialogProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
   const [pending, setPending] = useState(false)
@@ -72,7 +78,7 @@ export function ConfirmDialog({
   }
 
   async function handleConfirm() {
-    if (pending) return
+    if (pending || confirmDisabled) return
     setPending(true)
     setFailure(null)
     try {
@@ -93,6 +99,7 @@ export function ConfirmDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
+        {children}
         {failure ? (
           <p role="alert" className="text-sm text-destructive">
             {failure}
@@ -108,7 +115,7 @@ export function ConfirmDialog({
           <Button
             variant={tone === 'destructive' ? 'destructive' : 'default'}
             onClick={handleConfirm}
-            aria-disabled={pending}
+            aria-disabled={pending || confirmDisabled}
           >
             {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
             {confirmLabel}
