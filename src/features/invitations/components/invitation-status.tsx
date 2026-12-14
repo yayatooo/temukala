@@ -28,11 +28,16 @@ export function InvitationStatus({ state }: { state: keyof typeof MESSAGES }) {
         </h1>
         <p className="leading-relaxed text-pretty text-muted-foreground">{message.body}</p>
       </div>
-      {/* In-app browsers (WhatsApp) often hide their reload button. */}
+      {/*
+        In-app browsers (WhatsApp) often hide their reload button. A GET form without an action
+        reloads this same address, and works before the page has hydrated (slow phones).
+      */}
       {state === 'busy' ? (
-        <Button variant="outline" onClick={() => window.location.reload()}>
-          Muat ulang
-        </Button>
+        <form method="get">
+          <Button type="submit" variant="outline">
+            Muat ulang
+          </Button>
+        </form>
       ) : null}
       <BrandLogo className="h-5" />
     </main>
