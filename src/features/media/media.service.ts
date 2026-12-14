@@ -29,6 +29,7 @@ export const STALE_PENDING_MS = 15 * 60 * 1000
 const EXTENSION: Record<string, string> = {
   'image/webp': 'webp',
   'image/jpeg': 'jpg',
+  'image/png': 'png',
   'audio/mpeg': 'mp3',
 }
 
@@ -241,6 +242,10 @@ export function hasExpectedSignature(mime: string, head: Uint8Array) {
     [...text].every((char, index) => head[from + index] === char.charCodeAt(0))
   if (mime === 'image/jpeg') return head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff
   if (mime === 'image/webp') return ascii(0, 'RIFF') && ascii(8, 'WEBP')
+  if (mime === 'image/png') {
+    const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+    return png.every((byte, index) => head[index] === byte)
+  }
   if (mime === 'audio/mpeg') {
     // An ID3 tag, or an MPEG audio frame header (11 sync bits).
     const frameSync = head[0] === 0xff && ((head[1] ?? 0) & 0xe0) === 0xe0
@@ -391,7 +396,7 @@ export async function resolveInvitationMedia(input: {
 }
 
 // The part of a media URL after /api/media/; the object key is KEY_PREFIX + this.
-const PUBLIC_PATH_PATTERN = /^(images\/[0-9a-f]{32}\.(webp|jpg)|audio\/[0-9a-f]{32}\.mp3)$/
+const PUBLIC_PATH_PATTERN = /^(images\/[0-9a-f]{32}\.(webp|jpg|png)|audio\/[0-9a-f]{32}\.mp3)$/
 
 const notFound = () =>
   new Response('Tidak ditemukan', { status: 404, headers: { 'cache-control': 'no-store' } })

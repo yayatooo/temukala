@@ -134,7 +134,9 @@ describe('upload', () => {
   it('refuses requests outside the allowed types and sizes (before any URL is signed)', () => {
     const refused = [
       { ...image(), size: MEDIA_LIMITS.imageBytes + 1 },
-      { ...image(), mime: 'image/png' },
+      // SVG can carry scripts; GIF is not a pilot format. (PNG is allowed since P13.)
+      { ...image(), mime: 'image/svg+xml' },
+      { ...image(), mime: 'image/gif' },
       { ...image(), width: MEDIA_LIMITS.imageMaxSide + 1 },
       { kind: 'audio', mime: 'audio/mpeg', size: 1000 },
       {
@@ -163,6 +165,28 @@ describe('upload', () => {
     expect(hasExpectedSignature('audio/mpeg', fileOf([0xff, 0xfb, 0x90], 12))).toBe(true)
     expect(hasExpectedSignature('image/webp', fileOf(JPEG, 12))).toBe(false)
     expect(hasExpectedSignature('audio/mpeg', fileOf(PNG, 12))).toBe(false)
+    // PNG: only for transparent images when the browser cannot encode WebP (Safari, P13).
+    expect(hasExpectedSignature('image/png', fileOf(PNG, 12))).toBe(true)
+    expect(hasExpectedSignature('image/png', fileOf(JPEG, 12))).toBe(false)
+  })
+
+  it('stores and serves a transparent PNG as PNG (Safari cannot encode WebP)', async () => {
+    const { ownerId } = await customerWithInvitation('png-transparan@example.com')
+    const { mediaId } = await requestUpload({
+      ownerId,
+      upload: { kind: 'image', mime: 'image/png', size: 1000, width: 800, height: 600 },
+      now: NOW,
+    })
+    const key = await uploadAs(mediaId, fileOf(PNG, 1000))
+    expect(key).toMatch(/^media\/images\/[0-9a-f]{32}\.png$/)
+    await confirmUpload({ ownerId, mediaId, now: NOW })
+
+    const served = await serveMedia(
+      new Request(`http://localhost/api/media/${pathOf(key)}`),
+      pathOf(key),
+    )
+    expect(served.status).toBe(200)
+    expect(served.headers.get('content-type')).toBe('image/png')
   })
 
   it('refuses customers without an invitation', async () => {
