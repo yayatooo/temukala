@@ -25,6 +25,10 @@ describe('withSecurityHeaders', () => {
       'Content-Security-Policy-Report-Only',
     )
     expect(policy).toContain("default-src 'self'")
+    // No other script origin (e.g. `*` or `https:`) may slip in before the policy is enforced.
+    expect(policy?.split('; ').find((part) => part.startsWith('script-src'))).toBe(
+      "script-src 'self' 'unsafe-inline'",
+    )
     expect(policy).toContain("connect-src 'self' https://*.r2.cloudflarestorage.com")
     expect(policy).toContain("object-src 'none'")
     expect(policy).toContain("frame-ancestors 'self'")

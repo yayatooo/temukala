@@ -34,7 +34,14 @@ const CREATE_SERVER_FN = ['createServer', 'Fn('].join('')
 // Public functions that must hit their rate limiter before the business rule (ADRs 0016, 0017).
 // The limiter itself is tested in the services; this proves the public path calls it: an
 // awaited statement of its own (not behind a condition) before the action.
-const RATE_LIMITED_FUNCTIONS: Record<string, { limiter: RegExp; action: string }> = {
+const RATE_LIMITED_FUNCTIONS: Record<
+  string,
+  {
+    limiter: RegExp
+    action: string /** The refusal that must sit between them. */
+    refusal?: RegExp
+  }
+> = {
   submitRsvpFn: { limiter: /^\s*await checkRsvpRateLimit\(/m, action: 'submitRsvp(' },
   submitWishFn: {
     limiter: /^\s*const \{ bot \} = await checkWishRateLimit\(/m,
@@ -42,10 +49,12 @@ const RATE_LIMITED_FUNCTIONS: Record<string, { limiter: RegExp; action: string }
   },
   getPublicInvitation: {
     limiter: /^\s*const allowed = await checkPublicReadRateLimit\(/m,
+    refusal: /^\s*if \(!allowed\) return /m,
     action: 'getPublicInvitationBySlug(',
   },
   listWishesFn: {
     limiter: /^\s*const allowed = await checkPublicReadRateLimit\(/m,
+    refusal: /^\s*if \(!allowed\) return /m,
     action: 'listPublicWishes(',
   },
 }
@@ -104,11 +113,17 @@ describe('server function access', () => {
 
   it.each(Object.entries(RATE_LIMITED_FUNCTIONS))(
     '%s checks its rate limit before doing anything',
-    (name, { limiter, action }) => {
+    (name, { limiter, action, refusal }) => {
       const handler = functions.find((candidate) => candidate.name === name)?.handler ?? ''
       const limiterAt = handler.search(limiter)
       expect(limiterAt).toBeGreaterThan(-1)
       expect(handler.indexOf(action)).toBeGreaterThan(limiterAt)
+      // A limiter whose answer is ignored protects nothing.
+      if (refusal) {
+        const refusalAt = handler.search(refusal)
+        expect(refusalAt).toBeGreaterThan(limiterAt)
+        expect(handler.indexOf(action)).toBeGreaterThan(refusalAt)
+      }
     },
   )
 

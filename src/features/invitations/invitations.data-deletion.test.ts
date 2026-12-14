@@ -38,6 +38,11 @@ async function invitationWithData(email: string) {
     content: withoutMediaReferences(parseStoredContent(structuredClone(sample))),
   })
   await publishInvitation({ invitationId: created.id, ownerId: owner.id, now: NOW })
+  // The customer's own share message is their content too.
+  await getDb()
+    .update(invitation)
+    .set({ shareMessage: 'Halo {nama}, ini undangan kami.' })
+    .where(eq(invitation.id, created.id))
   const added = await createGuest({
     ownerId: owner.id,
     guest: { name: 'Budi Santoso', group: '', maxAttendees: 2 },
@@ -110,7 +115,13 @@ describe('deleting an invitation’s data on request (D11)', () => {
     expect(await rowCounts(a.invitationId)).toEqual({ guests: 0, rsvps: 0, wishes: 0, media: 0 })
     expect(await env.MEDIA.head(a.mediaKey)).toBeNull()
     const [row] = await getDb().select().from(invitation).where(eq(invitation.id, a.invitationId))
-    expect(row).toMatchObject({ status: 'draft', publishedContent: null, slug: a.slug })
+    expect(row).toMatchObject({
+      status: 'draft',
+      publishedContent: null,
+      publishedThemeId: null,
+      shareMessage: null,
+      slug: a.slug,
+    })
     expect(row?.draftContent.couple.partners[0].fullName).toBe('')
     expect(await getPublicInvitationBySlug(a.slug, NOW)).toEqual({ state: 'unavailable' })
 

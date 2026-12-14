@@ -168,6 +168,8 @@ describe('upload', () => {
     // PNG: only for transparent images when the browser cannot encode WebP (Safari, P13).
     expect(hasExpectedSignature('image/png', fileOf(PNG, 12))).toBe(true)
     expect(hasExpectedSignature('image/png', fileOf(JPEG, 12))).toBe(false)
+    // The whole 8-byte signature, not just its first byte.
+    expect(hasExpectedSignature('image/png', fileOf([0x89, 0x00, 0x4e, 0x47], 12))).toBe(false)
   })
 
   it('stores and serves a transparent PNG as PNG (Safari cannot encode WebP)', async () => {
@@ -450,6 +452,37 @@ describe('public media route: edge cache and read limit (D12)', () => {
     })
     expect(partial.status).toBe(206)
     expect(await cache.match(new Request(`http://localhost/api/media/${path}`))).toBeUndefined()
+  })
+
+  it('answers a range request from the stored file even when the full file is cached', async () => {
+    const path = await servedImage('cache-media-range@example.com')
+    const cache = await caches.open(`media-test-${crypto.randomUUID()}`)
+    const limiter = countingLimiter(true)
+    const input = { ip: '203.0.113.9', limiter, cache }
+    const url = `http://localhost/api/media/${path}`
+    expect((await servePublicMedia(new Request(url), path, input)).status).toBe(200)
+
+    const ranged = await servePublicMedia(
+      new Request(url, { headers: { range: 'bytes=0-99' } }),
+      path,
+      input,
+    )
+    expect(ranged.status).toBe(206)
+    expect((await ranged.arrayBuffer()).byteLength).toBe(100)
+    expect(limiter.calls).toBe(2)
+  })
+
+  it('never caches a refusal: unknown files stay 404 without an edge copy', async () => {
+    const cache = await caches.open(`media-test-${crypto.randomUUID()}`)
+    const path = `images/${'0'.repeat(32)}.webp`
+    const request = new Request(`http://localhost/api/media/${path}`)
+    const answer = await servePublicMedia(request, path, {
+      ip: '203.0.113.10',
+      limiter: countingLimiter(true),
+      cache,
+    })
+    expect(answer.status).toBe(404)
+    expect(await cache.match(request)).toBeUndefined()
   })
 })
 
