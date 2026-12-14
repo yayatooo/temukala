@@ -21,7 +21,7 @@
 - [x] Safari: PNG for transparent images when WebP cannot be encoded (client + server checks)
 - [x] Error logging without personal data (audited: ids only); runbook: reading Workers Logs, what they contain
 - [x] Copy polish: "tautan" instead of "link" everywhere, no "pilot" in customer UI (landing keeps the programme name), forgot-password hint, catalog grid 3 columns from lg. Admin number format skipped: pilot counts stay far below 1.000
-- [ ] `bun audit`; final security pass (independent review)
+- [x] `bun audit` (2026-12-14): only the accepted esbuild advisory (0.18.20 via drizzle-kit, dev CLI) · [ ] final security pass (independent review)
 ### P13b — operations (Yato, runbook)
 - [ ] Cloudflare: D1, R2 (+ CORS, API token), secrets, deploy, custom domain `temukala.craftbygrace.com`, first admin
 - [ ] D1 backup/restore verified (Time Travel restore to a test database)
@@ -45,4 +45,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 | 2026-12-14 | D11: deleteInvitationData (admin, typed address, one batch, R2 files, audit with counts); ConfirmDialog gains children + confirmDisabled; runbook §3c-3 | 32b2e1a |
 | 2026-12-14 | Safari: transparent images kept as PNG (shrunk to fit 2 MB) when WebP cannot be encoded; server allows image/png with its signature; SVG/GIF still refused; ADR 0014 amended | 299e1e7 |
 | 2026-12-14 | Monitoring: logs audited (ids only); runbook "Errors and logs" incl. request URLs with tokens/guest keys in Cloudflare's logs | 76b5340 |
-| 2026-12-14 | Copy and layout polish (tautan, akses undangan, forgot-password hint, 3-column catalog) | copy commit |
+| 2026-12-14 | Copy and layout polish (tautan, akses undangan, forgot-password hint, 3-column catalog) | ef3846c |
