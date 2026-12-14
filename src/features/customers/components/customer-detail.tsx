@@ -143,7 +143,7 @@ function AccessLinkSection({ customer }: { customer: Customer }) {
   if (link) {
     return (
       <OneTimeLink
-        label={link.purpose === 'invite' ? 'Link aktivasi' : 'Link atur ulang kata sandi'}
+        label={link.purpose === 'invite' ? 'Tautan aktivasi' : 'Tautan atur ulang kata sandi'}
         url={link.url}
         expiresAt={link.expiresAt}
       />
@@ -158,8 +158,8 @@ function AccessLinkSection({ customer }: { customer: Customer }) {
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
         {invited
-          ? 'Customer belum mengatur kata sandi. Buat link aktivasi baru jika link sebelumnya hilang atau kedaluwarsa.'
-          : 'Buat link atur ulang kata sandi jika customer lupa kata sandi. Link lama otomatis tidak berlaku.'}
+          ? 'Customer belum mengatur kata sandi. Buat tautan aktivasi baru jika tautan sebelumnya hilang atau kedaluwarsa.'
+          : 'Buat tautan atur ulang kata sandi jika customer lupa kata sandi. Tautan lama otomatis tidak berlaku.'}
       </p>
       <Button type="button" variant="outline" onClick={createLink} aria-disabled={creating}>
         {creating ? (
@@ -167,7 +167,7 @@ function AccessLinkSection({ customer }: { customer: Customer }) {
         ) : (
           <KeyRound aria-hidden="true" />
         )}
-        {invited ? 'Buat link aktivasi' : 'Buat link atur ulang'}
+        {invited ? 'Buat tautan aktivasi' : 'Buat tautan atur ulang'}
       </Button>
     </div>
   )

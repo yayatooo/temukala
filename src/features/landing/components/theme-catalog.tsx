@@ -17,7 +17,7 @@ export function ThemeCatalog({ visitor }: { visitor: Visitor }) {
             untuk melihat undangan seperti yang diterima tamu.
           </p>
         </div>
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {themeRegistry.map((theme) => (
             <ThemeCard key={theme.id} theme={theme} className="bg-card" />
           ))}

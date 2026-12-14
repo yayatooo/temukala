@@ -159,7 +159,7 @@ export function LandingPage({ visitor }: { visitor: Visitor }) {
                 Ganti tema kapan saja; isi undanganmu tetap utuh.
               </p>
             </div>
-            <div className="grid gap-6 sm:grid-cols-2">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {themeRegistry.map((theme) => (
                 // No mockups here: the hero already shows them, and each one is a whole page.
                 <ThemeCard key={theme.id} theme={theme} mockup={false} className="bg-background" />

@@ -128,7 +128,7 @@ The condition only matches an admin that never set a password. Audit entries are
 As admin, open **Customer → Tambah customer** (a dialog on `/admin/customers`) and fill in name, email, invitation address (slug), theme and
 optionally the last day of pilot access (WIB). Copy the activation link shown once and send it to
 the customer (e.g. WhatsApp); it works once, for 72 hours. Lost or expired? Open the customer and
-use "Buat link aktivasi" (or "Buat link atur ulang" once they have a password). The email cannot be
+use "Buat tautan aktivasi" (or "Buat tautan atur ulang" once they have a password). The email cannot be
 changed later, so check it before creating.
 
 ## 3c-3. Deleting a customer's invitation data (on request, D11)

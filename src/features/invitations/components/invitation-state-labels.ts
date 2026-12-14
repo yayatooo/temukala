@@ -22,11 +22,11 @@ export const CUSTOMER_INVITATION_STATE: Record<
   access_ended: {
     label: 'Akses berakhir',
     tone: 'muted',
-    hint: 'Masa akses pilot sudah berakhir. Hubungi admin Temukala untuk memperpanjang.',
+    hint: 'Masa akses undangan sudah berakhir. Hubungi admin Temukala untuk memperpanjang.',
   },
   link_ended: {
     label: 'Berakhir',
     tone: 'muted',
-    hint: 'Masa berlaku link sudah lewat. Tamu melihat ucapan terima kasih.',
+    hint: 'Masa berlaku tautan sudah lewat. Tamu melihat ucapan terima kasih.',
   },
 }
