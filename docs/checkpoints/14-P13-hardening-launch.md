@@ -18,7 +18,7 @@
 - [x] Per-IP rate limit on public reads (open invitation, wish list, media); edge cache for media files (draft ADR)
 - [x] Content-Security-Policy in report-only mode (enforce after UAT shows no violations in the console)
 - [x] D11: admin "Hapus data undangan" (audited, typed confirmation, tests incl. isolation)
-- [ ] Safari: PNG for transparent images when WebP cannot be encoded (client + server checks)
+- [x] Safari: PNG for transparent images when WebP cannot be encoded (client + server checks)
 - [ ] Error logging without personal data; runbook: reading Workers Logs
 - [ ] Copy polish: "pilot"/"link" in customer and admin UI, forgot-password hint, admin number format, catalog grid
 - [ ] `bun audit`; final security pass (independent review)
@@ -42,4 +42,5 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 | 2026-12-14 | Font: Six Hands Chalk subset (Latin-1, 139 KB), `preloadFonts` on Sweet Sketch pages (invitation, demo, preview); licence origin recorded (ParaType) | 48bddd3 |
 | 2026-12-14 | Public reads: PUBLIC_PAGE_LIMITER / MEDIA_LIMITER per IP, "Sedang ramai" status, media cached per data centre (1 day); rateLimitIpKey and RateLimiter moved to src/server/rate-limit.ts; draft ADR (D12) | 657c249 |
 | 2026-12-14 | Full CSP as Content-Security-Policy-Report-Only (framing stays enforced) | f6eba61 |
-| 2026-12-14 | D11: deleteInvitationData (admin, typed address, one batch, R2 files, audit with counts); ConfirmDialog gains children + confirmDisabled; runbook §3c-3 | d11 commit |
+| 2026-12-14 | D11: deleteInvitationData (admin, typed address, one batch, R2 files, audit with counts); ConfirmDialog gains children + confirmDisabled; runbook §3c-3 | 32b2e1a |
+| 2026-12-14 | Safari: transparent images kept as PNG (shrunk to fit 2 MB) when WebP cannot be encoded; server allows image/png with its signature; SVG/GIF still refused; ADR 0014 amended | 299e1e7 |
