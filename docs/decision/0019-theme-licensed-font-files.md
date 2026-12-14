@@ -34,7 +34,12 @@ commercial web use.
 
 - The repo now holds a font binary whose licence lives outside it (Yato's confirmation): keep the
   purchase/licence record with the product owner.
-- The file is not subset: Six Hands Chalk is 275 KB (all its glyphs), against ~16 KB for a
-  Latin-subset @fontsource font. Subsetting to Latin (e.g. with fonttools `pyftsubset`, a local
-  tool, not a project dependency) should come before launch (P13): the names are the cover's
-  first text.
+- Six Hands Chalk is by **ParaType** (© 2018 ParaType Inc., designers Alexandra Korolkova and
+  Alexander Lubovenko), under the ParaType web font licence
+  (http://www.paratype.com/help/license/paratype_web.asp, from the font's own name table). That
+  licence type usually depends on the purchased plan (domains, page views): keep the purchase
+  record and check the plan covers `temukala.craftbygrace.com`.
+- P13 (2026-12-14): subset to Basic Latin + Latin-1 + common punctuation with fonttools
+  `pyftsubset` (a local tool, not a project dependency), all layout features kept:
+  275 KB → 139 KB. A textured chalk face stays heavy; the theme preloads it
+  (`ThemeDefinition.preloadFonts`) so the cover's names do not wait for the stylesheet.

@@ -3,6 +3,7 @@ import { getCurrentUser } from '@/features/auth/auth.fn'
 import { ROLES } from '@/features/auth/roles'
 import { InvitationStatus } from '@/features/invitations/components/invitation-status'
 import { getDraftPreviewFn } from '@/features/invitations/invitations.fn'
+import { themeFontPreloadLinks } from '@/themes/font-preload'
 import { findTheme } from '@/themes/registry'
 
 // The customer's own draft, rendered like the public page (full screen, new tab). The server
@@ -15,11 +16,12 @@ export const Route = createFileRoute('/preview')({
   },
   loader: () => getDraftPreviewFn(),
   headers: () => ({ 'Cache-Control': 'no-store' }),
-  head: () => ({
+  head: ({ loaderData }) => ({
     meta: [
       { name: 'robots', content: 'noindex, nofollow' },
       { title: 'Pratinjau undangan · Temukala' },
     ],
+    links: themeFontPreloadLinks(loaderData?.ok ? loaderData.themeId : undefined),
   }),
   component: PreviewPage,
 })

@@ -1,5 +1,6 @@
 import { getCoupleNames } from '@/features/content/content-display'
 import { formatEventDate, getMainEvent } from '@/features/content/event-time'
+import { themeFontPreloadLinks } from '@/themes/font-preload'
 import { findTheme } from '@/themes/registry'
 import type { ThemeProps } from '@/themes/types'
 import type { getPublicInvitation } from '../invitations.fn'
@@ -22,6 +23,7 @@ export function publicInvitationHead(
     return { meta: [...meta, { title: 'Undangan · Temukala' }] }
   }
   const title = `Undangan Pernikahan ${getCoupleNames(invitation.content)}`
+  const links = themeFontPreloadLinks(invitation.themeId)
   const mainEvent = getMainEvent(invitation.content.events)
   const description = mainEvent ? formatEventDate(mainEvent) : 'Undangan pernikahan'
   return {
@@ -45,6 +47,7 @@ export function publicInvitationHead(
           ]
         : []),
     ],
+    links,
   }
 }
 

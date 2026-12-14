@@ -14,7 +14,7 @@
 
 ## Tasks
 ### P13a — code (this branch)
-- [ ] Six Hands Chalk subset to Latin + size-adjusted fallback font (no cover jump)
+- [x] Six Hands Chalk subset to Latin (275 → 139 KB) + preloaded on the theme's pages (a size-adjusted fallback does not help on Android, which has no local serif to adjust)
 - [ ] Per-IP rate limit on public reads (open invitation, wish list, media); edge cache for media files
 - [ ] Content-Security-Policy (report-only for the pilot, enforced after UAT shows no violations)
 - [ ] D11: admin "Hapus data undangan" (audited, typed confirmation, tests incl. isolation)
@@ -39,3 +39,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 |---|---|---|
 | 2026-12-06 | esbuild advisory via drizzle-kit accepted for now (Yato); re-check on drizzle-kit update | — |
 | 2026-12-14 | Decisions D11, D12, monitoring, legal, font subset, Safari PNG (Yato) | — |
+| 2026-12-14 | Font: Six Hands Chalk subset (Latin-1, 139 KB), `preloadFonts` on Sweet Sketch pages (invitation, demo, preview); licence origin recorded (ParaType) | font commit |

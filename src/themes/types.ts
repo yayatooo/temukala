@@ -39,6 +39,11 @@ export type ThemeDefinition = {
    * on a customer's invitation.
    */
   demoMedia?: Record<string, ResolvedMedia>
+  /**
+   * Font files (WOFF2 URLs, e.g. imported with `?url`) the theme's pages preload: only a font
+   * the cover's first text needs, so it does not wait for the stylesheet to find it.
+   */
+  preloadFonts?: readonly string[]
 }
 
 /**

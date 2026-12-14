@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { ThemeDemo } from '@/features/landing/components/theme-demo'
 import { getSiteUrl } from '@/features/landing/landing.fn'
 import { marketingHead } from '@/features/landing/marketing-head'
+import { themeFontPreloadLinks } from '@/themes/font-preload'
 import { findTheme } from '@/themes/registry'
 
 // Full demo of one theme with sample content (M12). `?embed=true` is the phone mockup version.
@@ -21,7 +22,10 @@ export const Route = createFileRoute('/themes/$themeId')({
       path: `/themes/${params.themeId}`,
     })
     // Sample content: shareable (Open Graph) but kept out of search results.
-    return { meta: [...head.meta, { name: 'robots', content: 'noindex' }] }
+    return {
+      meta: [...head.meta, { name: 'robots', content: 'noindex' }],
+      links: themeFontPreloadLinks(params.themeId),
+    }
   },
   component: DemoPage,
   notFoundComponent: () => (
