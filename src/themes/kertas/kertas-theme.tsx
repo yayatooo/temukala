@@ -286,25 +286,29 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
 
           {/*
             No cover title or date on this theme's cover (Yato): the names take that space. The
-            date stays on the events and the countdown. The guest's name follows the couple's.
+            date stays on the events and the countdown.
           */}
-          {guestName ? (
-            <p className="max-w-full">
-              <span className="block text-sm text-(--theme-muted)">Kepada Yth.</span>
-              <span className="inline-block border-b border-(--theme-muted) pb-0.5 text-lg font-bold break-words">
-                {guestName}
-              </span>
-            </p>
-          ) : null}
 
           {/*
-            The illustration takes only the space left (a fixed box, so nothing jumps when it
-            loads), never more than its own height at full width (container query). It fades out
-            at the bottom, where the button sits.
+            Below the names: the guest's name, then the illustration. The illustration takes the
+            space first (a fixed box, so nothing jumps when it loads; never more than its own height
+            at full width, container query; it fades out at the bottom, where the button sits).
+            Space it leaves on tall screens goes around the guest's name, a little more below it
+            (Yato), so the name sits in the upper part of the gap; on short screens there is none.
           */}
-          <div className="@container mt-auto flex w-full flex-1 flex-col items-center justify-end">
+          <div className="@container flex w-full flex-1 flex-col items-center">
+            <div aria-hidden="true" className="flex-[2_1_0]" />
+            {guestName ? (
+              <p className="max-w-full">
+                <span className="block text-sm text-(--theme-muted)">Kepada Yth.</span>
+                <span className="inline-block border-b border-(--theme-muted) pb-0.5 text-lg font-bold break-words">
+                  {guestName}
+                </span>
+              </p>
+            ) : null}
+            <div aria-hidden="true" className="min-h-4 flex-[3_1_0]" />
             <div
-              className="relative flex min-h-24 w-full flex-1 flex-col items-center justify-end"
+              className="relative flex min-h-24 w-full flex-[100_1_0] flex-col items-center justify-end"
               style={{ maxHeight: `calc(100cqw * ${illustrationRatio(photo)})` }}
             >
               {photo ? (
