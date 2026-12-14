@@ -46,3 +46,4 @@ Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on 
 | 2026-12-14 | Safari: transparent images kept as PNG (shrunk to fit 2 MB) when WebP cannot be encoded; server allows image/png with its signature; SVG/GIF still refused; ADR 0014 amended | 299e1e7 |
 | 2026-12-14 | Monitoring: logs audited (ids only); runbook "Errors and logs" incl. request URLs with tokens/guest keys in Cloudflare's logs | 76b5340 |
 | 2026-12-14 | Copy and layout polish (tautan, akses undangan, forgot-password hint, 3-column catalog) | ef3846c |
+| 2026-12-14 | Review fixes (code + UI, both approve): separate read counters (page / wishes / media), immutable browser cache on hits, wishes form kept when the list is limited, "Undangan sedang ramai dibuka" + Muat ulang, danger zone in the admin card (outline triggers), honest deletion copy (cache up to 1 day), R2 leftover keys logged | review commit |

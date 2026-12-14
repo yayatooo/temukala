@@ -490,8 +490,10 @@ export async function deleteInvitationData(input: {
     try {
       await env.MEDIA.delete(files.map((file) => file.key))
     } catch (error) {
+      // The keys are random (not personal data) and the rows are gone: log them for clean-up.
       console.error('Invitation data: media files could not be deleted from R2.', {
         invitationId: row.id,
+        keys: files.map((file) => file.key),
         error: error instanceof Error ? error.message : String(error),
       })
     }

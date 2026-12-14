@@ -151,7 +151,9 @@ function AccessLinkSection({ customer }: { customer: Customer }) {
   }
   if (customer.status === 'suspended') {
     return (
-      <p className="text-sm text-muted-foreground">Aktifkan akun dulu untuk membuat link masuk.</p>
+      <p className="text-sm text-muted-foreground">
+        Aktifkan akun dulu untuk membuat tautan masuk.
+      </p>
     )
   }
   return (
@@ -292,7 +294,8 @@ function InvitationCard({ invitation }: { invitation: CustomerInvitation }) {
           </dd>
         </dl>
         <AccessForm invitation={invitation} />
-        <div className="border-t pt-4">
+        <div className="space-y-4 border-t pt-4">
+          <h3 className="text-sm font-medium text-destructive">Tindakan berbahaya</h3>
           <ConfirmDialog
             trigger={
               <Button
@@ -325,8 +328,8 @@ function InvitationCard({ invitation }: { invitation: CustomerInvitation }) {
               )
             }}
           />
+          <DeleteInvitationData invitation={invitation} />
         </div>
-        <DeleteInvitationData invitation={invitation} />
       </CardContent>
     </Card>
   )
@@ -341,19 +344,20 @@ function DeleteInvitationData({ invitation }: { invitation: CustomerInvitation }
   const [typed, setTyped] = useState('')
   const matches = typed.trim() === invitation.slug
   return (
-    <div className="space-y-2 border-t pt-4">
+    <div className="space-y-2">
       <p className="text-sm text-muted-foreground">
         Atas permintaan customer: hapus semua tamu, RSVP, ucapan, media, dan isi undangan. Akun dan
         alamat undangan tetap ada.
       </p>
       <ConfirmDialog
         trigger={
-          <Button type="button" variant="destructive">
+          // Outline like "Tangguhkan": solid red only on the final confirm inside the dialog.
+          <Button type="button" variant="outline" className={SUSPEND_BUTTON}>
             Hapus data undangan
           </Button>
         }
         title="Hapus semua data undangan ini?"
-        description="Tamu, RSVP, ucapan, foto, musik, dan isi undangan dihapus permanen dan tidak bisa dikembalikan. Undangan menjadi draf kosong dan tidak tampil untuk tamu."
+        description="Tamu, RSVP, ucapan, foto, musik, dan isi undangan dihapus permanen dan tidak bisa dikembalikan. Undangan menjadi draf kosong dan tidak tampil untuk tamu. Salinan foto dan musik di cache bisa bertahan hingga 1 hari."
         confirmLabel="Hapus permanen"
         tone="destructive"
         confirmDisabled={!matches}

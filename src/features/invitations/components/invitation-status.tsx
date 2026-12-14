@@ -1,4 +1,5 @@
 import { BrandLogo } from '@/shared/components/brand-logo'
+import { Button } from '@/shared/ui/button'
 
 const MESSAGES = {
   unavailable: {
@@ -11,8 +12,8 @@ const MESSAGES = {
   },
   // Too many requests from this connection (public read rate limit, D12).
   busy: {
-    title: 'Sedang ramai',
-    body: 'Terlalu banyak yang membuka dari jaringan ini. Coba buka lagi sebentar lagi.',
+    title: 'Undangan sedang ramai dibuka',
+    body: 'Silakan coba buka kembali dalam beberapa saat.',
   },
 } as const
 
@@ -27,6 +28,12 @@ export function InvitationStatus({ state }: { state: keyof typeof MESSAGES }) {
         </h1>
         <p className="leading-relaxed text-pretty text-muted-foreground">{message.body}</p>
       </div>
+      {/* In-app browsers (WhatsApp) often hide their reload button. */}
+      {state === 'busy' ? (
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Muat ulang
+        </Button>
+      ) : null}
       <BrandLogo className="h-5" />
     </main>
   )

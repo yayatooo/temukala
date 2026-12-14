@@ -31,8 +31,11 @@ type WishesSectionProps = {
   slug: string
   /** Present on a personal link: the name is theirs and fixed; their wish can be edited. */
   guest: { displayName: string; guestKey: string; message: string | null } | null
-  /** First page, loaded with the page. */
-  initial: { wishes: PublicWish[]; hasMore: boolean }
+  /**
+   * First page, loaded with the page. Null when the list could not be loaded (the public read
+   * limit, D12): the form still works, the list says to come back.
+   */
+  initial: { wishes: PublicWish[]; hasMore: boolean } | null
 }
 
 /** "Ucapan & doa": the form and the visible wishes, newest first. */
@@ -42,8 +45,8 @@ export function WishesSection({ slug, guest, initial }: WishesSectionProps) {
   const [loadError, setLoadError] = useState<string | null>(null)
   /** The first wish a "Tampilkan lebih banyak" added: focus moves there (the button may go). */
   const [firstNewId, setFirstNewId] = useState<string | null>(null)
-  const shown = [...initial.wishes, ...(more?.wishes ?? [])]
-  const hasMore = more ? more.hasMore : initial.hasMore
+  const shown = [...(initial?.wishes ?? []), ...(more?.wishes ?? [])]
+  const hasMore = more ? more.hasMore : (initial?.hasMore ?? false)
 
   async function loadMore() {
     const last = shown.at(-1)
@@ -98,6 +101,10 @@ export function WishesSection({ slug, guest, initial }: WishesSectionProps) {
             </li>
           ))}
         </ul>
+      ) : initial === null && !more ? (
+        <p className="text-center text-(--theme-muted)">
+          Ucapan belum termuat. Coba muat ulang halaman sebentar lagi.
+        </p>
       ) : (
         <p className="text-center text-(--theme-muted)">Jadilah yang pertama mengirim ucapan.</p>
       )}

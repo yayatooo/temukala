@@ -31,11 +31,16 @@ describe('public read rate limit (D12)', () => {
 
   it('counts per client address (IPv6 per /64) and answers whether the read may go on', async () => {
     const open = limiter(true)
-    expect(await checkPublicReadRateLimit({ ip: '2001:db8:abcd:12::1', limiter: open })).toBe(true)
-    expect(open.keys).toEqual(['read:ip6:2001:db8:abcd:12::/64'])
+    expect(
+      await checkPublicReadRateLimit({ ip: '2001:db8:abcd:12::1', scope: 'page', limiter: open }),
+    ).toBe(true)
+    expect(open.keys).toEqual(['read:page:ip6:2001:db8:abcd:12::/64'])
 
     const full = limiter(false)
-    expect(await checkPublicReadRateLimit({ ip: '203.0.113.7', limiter: full })).toBe(false)
-    expect(full.keys).toEqual(['read:ip:203.0.113.7'])
+    expect(
+      await checkPublicReadRateLimit({ ip: '203.0.113.7', scope: 'wishes', limiter: full }),
+    ).toBe(false)
+    // The wish list has its own counter: opening a page counts once per counter.
+    expect(full.keys).toEqual(['read:wishes:ip:203.0.113.7'])
   })
 })

@@ -417,6 +417,8 @@ describe('public media route: edge cache and read limit (D12)', () => {
     expect(second.status).toBe(200)
     expect((await second.arrayBuffer()).byteLength).toBe(1000)
     expect(limiter.calls).toBe(1)
+    // Browsers still get the immutable copy on a hit (ADR 0014).
+    expect(second.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
     // The edge copy expires within a day, so a deleted file does not linger there.
     expect((await cache.match(request()))?.headers.get('cache-control')).toBe(
       'public, max-age=86400',

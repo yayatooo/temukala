@@ -68,6 +68,7 @@ export const listWishesFn = createServerFn({ method: 'GET' })
     const allowed = await checkPublicReadRateLimit({
       // Only a counting key; never stored or logged.
       ip: getRequestHeaders().get('cf-connecting-ip'),
+      scope: 'wishes',
       limiter: env.PUBLIC_PAGE_LIMITER,
     })
     if (!allowed) return { ok: false as const, code: 'rate_limited' as const }

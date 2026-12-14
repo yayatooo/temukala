@@ -398,6 +398,9 @@ export async function resolveInvitationMedia(input: {
 // The part of a media URL after /api/media/; the object key is KEY_PREFIX + this.
 const PUBLIC_PATH_PATTERN = /^(images\/[0-9a-f]{32}\.(webp|jpg|png)|audio\/[0-9a-f]{32}\.mp3)$/
 
+/** Keys are random and never reused, so browsers may keep a file forever (ADR 0014). */
+const BROWSER_CACHE_CONTROL = 'public, max-age=31536000, immutable'
+
 const notFound = () =>
   new Response('Tidak ditemukan', { status: 404, headers: { 'cache-control': 'no-store' } })
 
@@ -461,7 +464,7 @@ export async function serveMedia(request: Request, publicPath: string) {
 
   const headers = new Headers({
     'content-type': row.mime,
-    'cache-control': 'public, max-age=31536000, immutable',
+    'cache-control': BROWSER_CACHE_CONTROL,
     'x-content-type-options': 'nosniff',
     'accept-ranges': 'bytes',
     etag: object.httpEtag,
@@ -528,9 +531,14 @@ export async function servePublicMedia(
   const cacheable = request.method === 'GET' && !request.headers.has('range')
   if (cacheable) {
     const cached = await input.cache.match(request)
-    if (cached) return cached
+    if (cached) {
+      // The edge copy carries the edge lifetime; browsers still get the immutable one (ADR 0014).
+      const hit = new Response(cached.body, cached)
+      hit.headers.set('cache-control', BROWSER_CACHE_CONTROL)
+      return hit
+    }
   }
-  if (!(await checkPublicReadRateLimit({ ip: input.ip, limiter: input.limiter }))) {
+  if (!(await checkPublicReadRateLimit({ ip: input.ip, scope: 'media', limiter: input.limiter }))) {
     return new Response('Too Many Requests', {
       status: 429,
       headers: { 'retry-after': '60', 'cache-control': 'no-store' },

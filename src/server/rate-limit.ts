@@ -31,7 +31,13 @@ export function rateLimitIpKey(ip: string | null) {
  * keeps one source from draining the D1/R2 quotas. Generous on purpose: many guests can share
  * one mobile carrier address.
  */
-export async function checkPublicReadRateLimit(input: { ip: string | null; limiter: RateLimiter }) {
-  const { success } = await input.limiter.limit({ key: `read:${rateLimitIpKey(input.ip)}` })
+export async function checkPublicReadRateLimit(input: {
+  ip: string | null
+  /** Each kind has its own budget, so one page open counts once for the page. */
+  scope: 'page' | 'wishes' | 'media'
+  limiter: RateLimiter
+}) {
+  const key = `read:${input.scope}:${rateLimitIpKey(input.ip)}`
+  const { success } = await input.limiter.limit({ key })
   return success
 }

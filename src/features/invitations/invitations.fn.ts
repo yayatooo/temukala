@@ -39,6 +39,7 @@ export const getPublicInvitation = createServerFn({ method: 'GET' })
     const allowed = await checkPublicReadRateLimit({
       // Only a counting key; never stored or logged.
       ip: getRequestHeaders().get('cf-connecting-ip'),
+      scope: 'page',
       limiter: env.PUBLIC_PAGE_LIMITER,
     })
     // Says nothing about the invitation: the same answer for every slug.

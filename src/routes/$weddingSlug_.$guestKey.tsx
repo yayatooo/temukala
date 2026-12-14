@@ -53,17 +53,23 @@ function PersonalInvitationPage() {
           <RsvpPersonalLinkNote />
         ),
         // An unknown key sends wishes like the general link (typed name).
-        wishes: wishes.ok ? (
-          <WishesSection
-            slug={weddingSlug}
-            guest={
-              guest
-                ? { displayName: guest.displayName, guestKey, message: guest.wish?.message ?? null }
-                : null
-            }
-            initial={wishes}
-          />
-        ) : null,
+        // Rate-limited list (D12): the form stays, the list asks to come back.
+        wishes:
+          wishes.ok || wishes.code === 'rate_limited' ? (
+            <WishesSection
+              slug={weddingSlug}
+              guest={
+                guest
+                  ? {
+                      displayName: guest.displayName,
+                      guestKey,
+                      message: guest.wish?.message ?? null,
+                    }
+                  : null
+              }
+              initial={wishes.ok ? wishes : null}
+            />
+          ) : null,
       }}
     />
   )

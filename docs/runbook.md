@@ -137,7 +137,11 @@ During the pilot, invitation data is kept until the customer asks for it to be d
 admin, open the customer → **Hapus data undangan**, type the invitation address and confirm.
 This permanently deletes guests, RSVPs, wishes, media files (R2 too) and the content; the
 account and address stay as an empty draft. The audit log records it with counts only. To also
-end their access, suspend the account afterwards.
+end their access, suspend the account afterwards (suspending first also avoids a race with an
+upload in progress). Tell the customer honestly: media files can still be served from a
+Cloudflare data centre's cache for up to a day, and browsers that already loaded them may keep
+their copy (the URLs are random and unguessable). If R2 deletion fails, the Worker log lists the
+leftover keys (`Invitation data:`).
 
 ## 3d. Local dev accounts (manual testing)
 
@@ -224,7 +228,7 @@ Cloudflare account**: if another Worker on the account already uses 1101–1107,
 | `WISH_IP_LIMITER` | IP (/64 for IPv6) | 30 / 60 s |
 | `WISH_SENDER_LIMITER` | personal link, or IP on the general link | 5 / 60 s |
 | `WISH_INVITATION_LIMITER` | invitation | 600 / 60 s |
-| `PUBLIC_PAGE_LIMITER` | IP (/64 for IPv6): opening an invitation, its wish list | 300 / 60 s |
+| `PUBLIC_PAGE_LIMITER` | IP (/64 for IPv6): opening an invitation, and separately its wish list | 300 / 60 s each |
 | `MEDIA_LIMITER` | IP (/64 for IPv6): media files, cache misses only | 1200 / 60 s |
 
 Limits are per Cloudflare location and approximate; they protect quotas, not exact counts.
