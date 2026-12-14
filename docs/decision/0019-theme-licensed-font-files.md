@@ -1,4 +1,4 @@
-# NNNN: Themes may also self-host a licensed font file from the repo
+# 0019: Themes may also self-host a licensed font file from the repo
 
 - **Date:** 2026-12-11
 - **Status:** Accepted (Yato, 2026-12-11)

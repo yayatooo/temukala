@@ -40,7 +40,8 @@ A theme for a friend's wedding (Sabil & Sarah), made a general product theme. Co
 | 2026-12-11 | Cover names laid out like Yato's reference (first name, small "&" dropping between the lines, second name indented); size computed from measured Six Hands Chalk letter widths against the text box (cqw), capped by screen height per line count (review P1/P2); word spacing for the chalk font; tighter guest block and smaller illustration minimum for short phones (review P2) | 2613b1c |
 | 2026-12-11 | Cover (Yato): no cover title or date (the names take that space; the date stays on the events and countdown), names larger (10 % into the frame padding, height budget 34svh), guest name right below the couple's | 5475284 |
 | 2026-12-11 | Cover names centred in the frame (Yato): the names' box is as wide as its text (w-fit, up to 110 %), second-line indent 0.8em instead of 24 % | a4118f4 |
-| 2026-12-11 | Guest name in the upper part of the gap between the names and the illustration on tall screens (Yato); short screens unchanged (the illustration takes the space first) | see git log |
+| 2026-12-11 | Guest name in the upper part of the gap between the names and the illustration on tall screens (Yato); short screens unchanged (the illustration takes the space first) | ea333dd |
+| 2026-12-14 | Yato UAT passed; merged to main; licensed-font ADR numbered 0019 | 7b320a0 |
 
 ## Follow-ups (not in this branch)
 - Uploads in browsers that cannot encode WebP from a canvas (Safari) fall back to JPEG, which turns transparent areas **black**: Sabil should upload the illustration from Chrome (desktop or Android) until `prepare-image.ts` handles transparency (e.g. keep PNG for images with alpha, or fill white). Media module change, needs its own task.
