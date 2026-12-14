@@ -26,4 +26,4 @@ Status: ⬜ Not started · 🔵 In progress · 🟡 In review · ✅ Done
 | 12a | [Tema Kertas (tema resmi pertama)](12a-theme-kertas.md) | ✅ |
 | 13 | [M12 Landing + theme catalog](13-M12-landing-theme-catalog.md) | ✅ |
 | 13a | [Pre-P13 hardening (review fixes)](13a-pre-p13-hardening.md) | ✅ |
-| 14 | [P13 Hardening & launch](14-P13-hardening-launch.md) | ⬜ |
+| 14 | [P13 Hardening & launch](14-P13-hardening-launch.md) | 🔵 |

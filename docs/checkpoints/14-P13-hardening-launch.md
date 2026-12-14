@@ -1,21 +1,41 @@
 # 14 · P13 — Hardening & launch
 
-- **Status:** ⬜ Not started
-- **Lane:** — · **Depends on:** All modules
-- **Decide before start:** D11 retention, D12 caching
+- **Status:** 🔵 In progress · branch `feat/p13-hardening` (code, P13a); operations (P13b) run by Yato with the runbook
+- **Lane:** — · **Depends on:** All modules, 13a (pre-P13 review fixes)
+
+## Decisions (Yato, 2026-12-14)
+1. **D11 retention:** keep invitation data during the pilot; on a customer's request the admin deletes it ("Hapus data undangan": guests, RSVPs, wishes, media files, content; audited). Automatic deletion is decided after the pilot.
+2. **D12 caching:** public invitation pages stay `no-store` (AC-10: ending/suspension applies at once). Quotas are protected by per-IP rate limits on public reads; immutable media files are cached at the edge.
+3. **Error monitoring:** built-in Workers Logs (observability on); no new service. Logs carry no personal data.
+4. **Legal pages:** not for the pilot (limited to people Yato invites); before opening to the public.
+5. **Six Hands Chalk:** subset to Latin with fonttools (local tool, not a project dependency; Yato approved installing it).
+6. **Safari transparency:** keep PNG when the browser cannot encode WebP and the image has transparent pixels.
+7. Brand assets: favicon set, apple-touch-icon and og-brand exist; the symbol and white logo are not used anywhere, so not needed for the pilot.
 
 ## Tasks
-- [ ] Security pass (tenant isolation on every fn), verified D1 backup/restore, error monitoring
-- [ ] Measure real sign-in CPU time on Cloudflare (Workers Logs `cpuTime`) after the first deploy; must stay under the Free plan's 10 ms (ADR 0012) — carried over from M1
-- [ ] Re-run `bun audit`. Accepted on 2026-12-06: moderate esbuild advisory (GHSA-67mh-4wv8-2f99) in esbuild 0.18.20, pulled in only by `drizzle-kit` → `@esbuild-kit/*` (dev CLI, not deployed, dev-server API unused). Re-check whenever drizzle-kit is updated.
-- [ ] LCP on mid-range Android, WCAG 2.2 AA on core flows, real-device WhatsApp preview
-- [ ] Missing brand assets in place (symbol, white logo, favicon set, apple-touch-icon, og-brand) — carried over from P1
-- [ ] Runbook deploy + rollback, custom domain, manual UAT AC-01..AC-12, pilot launch
+### P13a — code (this branch)
+- [ ] Six Hands Chalk subset to Latin + size-adjusted fallback font (no cover jump)
+- [ ] Per-IP rate limit on public reads (open invitation, wish list, media); edge cache for media files
+- [ ] Content-Security-Policy (report-only for the pilot, enforced after UAT shows no violations)
+- [ ] D11: admin "Hapus data undangan" (audited, typed confirmation, tests incl. isolation)
+- [ ] Safari: PNG for transparent images when WebP cannot be encoded (client + server checks)
+- [ ] Error logging without personal data; runbook: reading Workers Logs
+- [ ] Copy polish: "pilot"/"link" in customer and admin UI, forgot-password hint, admin number format, catalog grid
+- [ ] `bun audit`; final security pass (independent review)
+### P13b — operations (Yato, runbook)
+- [ ] Cloudflare: D1, R2 (+ CORS, API token), secrets, deploy, custom domain `temukala.craftbygrace.com`, first admin
+- [ ] D1 backup/restore verified (Time Travel restore to a test database)
+- [ ] Measure sign-in CPU time (Workers Logs `cpuTime`) under the Free plan's 10 ms (ADR 0012)
+- [ ] LCP on a mid-range Android, WCAG 2.2 AA on core flows, WhatsApp link preview on real phones
+- [ ] `PILOT_WHATSAPP_NUMBER` (landing contact) from Yato
+- [ ] Six Hands Chalk licence record (foundry, licence, purchase); repo private
+- [ ] Manual UAT AC-01..AC-12, pilot launch
 
 ## Done when
-Gate green on HEAD (verify.sh) · reviewed by a non-author agent (Codex) · Yato UAT on phone + desktop · merged to `main`. See `docs/phase-plan.md` §1.
+Gate green on HEAD (verify.sh) · reviewed by a non-author agent · Yato UAT on phone + desktop · merged to `main` · P13b done.
 
 ## Log
 | Date | Note | Commit |
 |---|---|---|
 | 2026-12-06 | esbuild advisory via drizzle-kit accepted for now (Yato); re-check on drizzle-kit update | — |
+| 2026-12-14 | Decisions D11, D12, monitoring, legal, font subset, Safari PNG (Yato) | — |
