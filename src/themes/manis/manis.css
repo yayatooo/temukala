@@ -1,0 +1,208 @@
+/*
+ * Theme "manis" (Sweet Rouge, 2026-12): a paper letter a child scribbled on. A cream page with a
+ * faint paper grain inside a solid red frame; photos pasted on with a white border; only two
+ * doodles (hearts and a wavy underline), their pen line shaking a little (SVG wobble filter);
+ * a wavy timeline; gift accounts on a zigzag-cut paper held by tape. Less decoration, each piece
+ * on purpose (Yato brief, 2026-12-18).
+ * Fonts (Yato 2026-12-18): Marck Script (OFL, @fontsource, Latin 400; section titles, names and
+ * event times) and the platform's Plus Jakarta Sans (everything else, ≥ 16 px): two families.
+ * Theme tokens are scoped to the theme container; never override the platform :root.
+ * Contrast (WCAG): on --theme-bg fg 14.8:1, muted 7.5:1, accent 8.1:1; on --theme-surface fg
+ * 15.6:1, muted 8.0:1, accent 8.5:1; on the gift/calendar paper (--manis-paper) fg 13.0:1,
+ * muted 6.6:1, accent 7.1:1; on-accent on accent 8.3:1. --theme-line (~1.4:1) is decorative
+ * only: controls use --theme-muted for their edges.
+ */
+@import "@fontsource/marck-script/latin-400.css";
+
+.theme-manis {
+  --theme-bg: #fbf3e6;
+  --theme-surface: #fffaf1;
+  --theme-fg: #3a1416;
+  --theme-muted: #6e4340;
+  --theme-accent: #8e1f1f;
+  --theme-on-accent: #fff7ea;
+  --theme-line: #ecc9bd;
+  /* A slightly darker paper for cards stuck on the page (gift, calendar, countdown). */
+  --manis-paper: #f3e4cb;
+  /* Behind the framed page on wide screens. */
+  --manis-backdrop: #f2e3ca;
+  background-color: var(--theme-bg);
+  color: var(--theme-fg);
+}
+
+@media (min-width: 40rem) {
+  .theme-manis {
+    background-color: var(--manis-backdrop);
+  }
+}
+
+/*
+ * Shared theme parts (countdown, gift card) use the font-display utility, whose font stack
+ * Tailwind writes into the utility itself: a scoped, unlayered rule keeps them in the theme's
+ * text font (two families at most).
+ */
+.theme-manis .font-display {
+  font-family: var(--font-sans);
+}
+
+/* Section titles, names and event times, in pen script. */
+.theme-manis .manis-script {
+  font-family: "Marck Script", cursive;
+  font-weight: 400;
+  color: var(--theme-accent);
+}
+
+/*
+ * The letter: a cream page in a solid red frame, with a faint paper grain (SVG noise at 5 %).
+ * A data URI cannot read a CSS variable; the grain's colour is a warm brown written out.
+ */
+.theme-manis .manis-page {
+  border: 12px solid var(--theme-accent);
+  background-color: var(--theme-bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.2 0 0 0 0 0.1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+}
+
+/* Every doodle's pen line shakes a little (the filter is rendered once by the theme). */
+.theme-manis .manis-doodle {
+  filter: url(#manis-wobble);
+}
+
+/* A photo pasted on the page: white border, thin shadow. Tilt comes from the markup. */
+.theme-manis .manis-photo {
+  border: 8px solid #fff;
+  box-shadow:
+    0 1px 2px rgb(58 20 22 / 12%),
+    0 8px 16px -8px rgb(58 20 22 / 35%);
+}
+
+/* Gallery photos pasted the same way, tilted in turn. */
+.theme-manis .manis-gallery img {
+  border: 6px solid #fff;
+  border-radius: 0;
+  box-shadow:
+    0 1px 2px rgb(58 20 22 / 12%),
+    0 8px 16px -8px rgb(58 20 22 / 35%);
+  rotate: -2deg;
+}
+.theme-manis .manis-gallery img:nth-child(even) {
+  rotate: 1.5deg;
+}
+
+/* Red ink buttons with a hand-cut, uneven edge (no outline). */
+.theme-manis .manis-button {
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+
+/* A card of the darker paper stuck on the page (shared parts read these tokens). */
+.theme-manis .manis-card {
+  --theme-surface: var(--manis-paper);
+  --theme-line: transparent;
+}
+
+/* Body text in shared parts at 16 px at least (they use text-sm / text-xs). */
+.theme-manis .manis-text-16 :is(.text-sm, .text-xs) {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+/* A gift account on paper cut with pinking shears (zigzag top and bottom), centred. */
+.theme-manis .manis-zigzag {
+  clip-path: polygon(
+    0% 8px,
+    5% 0,
+    10% 8px,
+    15% 0,
+    20% 8px,
+    25% 0,
+    30% 8px,
+    35% 0,
+    40% 8px,
+    45% 0,
+    50% 8px,
+    55% 0,
+    60% 8px,
+    65% 0,
+    70% 8px,
+    75% 0,
+    80% 8px,
+    85% 0,
+    90% 8px,
+    95% 0,
+    100% 8px,
+    100% calc(100% - 8px),
+    95% 100%,
+    90% calc(100% - 8px),
+    85% 100%,
+    80% calc(100% - 8px),
+    75% 100%,
+    70% calc(100% - 8px),
+    65% 100%,
+    60% calc(100% - 8px),
+    55% 100%,
+    50% calc(100% - 8px),
+    45% 100%,
+    40% calc(100% - 8px),
+    35% 100%,
+    30% calc(100% - 8px),
+    25% 100%,
+    20% calc(100% - 8px),
+    15% 100%,
+    10% calc(100% - 8px),
+    5% 100%,
+    0% calc(100% - 8px)
+  );
+  --theme-surface: transparent;
+  --theme-line: transparent;
+  background-color: var(--manis-paper);
+}
+.theme-manis .manis-zigzag > div {
+  text-align: center;
+}
+/* The gift card's copy button as a red ink button too. */
+.theme-manis .manis-zigzag button {
+  border-color: var(--theme-accent);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  background-color: var(--theme-accent);
+  color: var(--theme-on-accent);
+}
+
+/* A strip of tape holding the paper: see-through, a little crooked. */
+.theme-manis .manis-tape {
+  background-color: rgb(222 203 170 / 60%);
+  box-shadow: 0 1px 2px rgb(58 20 22 / 10%);
+}
+
+/*
+ * The timeline's wavy pen line. A data URI cannot read a CSS variable: its stroke is
+ * --theme-accent (#8e1f1f) written out; keep both in step.
+ */
+.theme-manis .manis-wave {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='56' viewBox='0 0 24 56'%3E%3Cpath d='M12 0c9 10 9 18 0 28s-9 18 0 28' fill='none' stroke='%238e1f1f' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: repeat-y;
+  background-size: 24px 56px;
+}
+
+/* The day of the wedding beats softly on the calendar (never with reduced motion). */
+@keyframes manis-beat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.12);
+  }
+  30% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.08);
+  }
+}
+.theme-manis .manis-beat {
+  animation: manis-beat 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-manis .manis-beat {
+    animation: none;
+  }
+}

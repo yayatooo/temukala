@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   formatEventDate,
   formatEventTime,
+  getCalendarMonth,
   getEndOfDay,
   getEventStart,
   getLastDayBefore,
@@ -27,6 +28,18 @@ describe('event time', () => {
     expect(
       formatEventDate({ date: '2027-02-14', startTime: '00:30', timeZone: 'Asia/Jayapura' }),
     ).toBe('Minggu, 14 Februari 2027')
+  })
+
+  it('lays out the event month as a calendar page starting on Minggu', () => {
+    expect(getCalendarMonth('2027-02-14')).toEqual({
+      label: 'Februari 2027',
+      day: 14,
+      daysInMonth: 28,
+      leadingBlanks: 1, // 1 February 2027 is a Monday
+    })
+    // Leap year, and a month whose 1st is a Sunday (no empty cells).
+    expect(getCalendarMonth('2028-02-29')).toMatchObject({ day: 29, daysInMonth: 29 })
+    expect(getCalendarMonth('2027-08-17')).toMatchObject({ daysInMonth: 31, leadingBlanks: 0 })
   })
 
   it('formats the time range with the zone label', () => {
