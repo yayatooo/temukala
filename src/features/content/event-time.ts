@@ -50,6 +50,28 @@ export function formatEventDate(event: Pick<InvitationEvent, 'date' | 'startTime
   }).format(getEventStart(event))
 }
 
+/**
+ * The month of a `YYYY-MM-DD` date as a wall-calendar page (weeks start on Minggu): its label
+ * (e.g. "Februari 2027"), the day to mark, how many days it has, and how many empty cells
+ * come before the 1st. Calendar arithmetic only, so no time zone is involved.
+ */
+export function getCalendarMonth(date: string) {
+  const year = Number(date.slice(0, 4))
+  const monthIndex = Number(date.slice(5, 7)) - 1
+  const firstDay = new Date(Date.UTC(year, monthIndex, 1))
+  return {
+    label: new Intl.DateTimeFormat('id-ID', {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(firstDay),
+    day: Number(date.slice(8, 10)),
+    // Day 0 of the next month is the last day of this one.
+    daysInMonth: new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate(),
+    leadingBlanks: firstDay.getUTCDay(),
+  }
+}
+
 /** e.g. "08.00 – 10.00 WIB" or "19.00 WIB – selesai". */
 export function formatEventTime(
   event: Pick<InvitationEvent, 'startTime' | 'endTime' | 'timeZone'>,

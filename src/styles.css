@@ -8,6 +8,7 @@
 @import "./themes/classic/classic.css";
 @import "./themes/elegant/elegant.css";
 @import "./themes/kertas/kertas.css";
+@import "./themes/manis/manis.css";
 
 @custom-variant dark (&:is(.dark *));
 

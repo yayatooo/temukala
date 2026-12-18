@@ -15,6 +15,12 @@ describe('theme font preload links', () => {
     expect(links[0]?.href).toMatch(/six-hands-chalk.*\.woff2/)
   })
 
+  it('preloads the Sweet Rouge script for the cover names', () => {
+    const links = themeFontPreloadLinks('manis')
+    expect(links).toHaveLength(1)
+    expect(links[0]?.href).toMatch(/marck-script-latin-400.*\.woff2/)
+  })
+
   it('adds nothing for themes without fonts to preload or unknown themes', () => {
     expect(themeFontPreloadLinks('classic')).toEqual([])
     expect(themeFontPreloadLinks('tidak-ada')).toEqual([])
