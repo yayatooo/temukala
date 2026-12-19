@@ -93,6 +93,19 @@ bunx wrangler secret put ADMIN_SETUP_TOKEN    # random, >= 32 chars; only for th
 `PASSWORD_PEPPER` is part of every stored password hash: losing or changing it means every
 user needs a new reset link. Store a copy in a password manager.
 
+**Every production setting is a secret, never a dashboard "Variable".** `wrangler deploy` (also
+the one Workers Builds runs on every push to `main`) makes the Worker match `wrangler.jsonc`, and
+`wrangler.jsonc` has no `vars`: plain-text variables added in the dashboard are **deleted** by the
+next deploy. Secrets are kept. This took production down on 2026-12-18 (section 5, "CI deploys").
+Check the names after any change (values are never shown):
+
+```sh
+bunx wrangler secret list
+# BETTER_AUTH_SECRET, BETTER_AUTH_URL, PASSWORD_PEPPER,
+# R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME
+# (+ ADMIN_SETUP_TOKEN only until the first admin exists)
+```
+
 ## 3c. First admin (once)
 
 After deploying with `ADMIN_SETUP_TOKEN` set:
@@ -216,6 +229,52 @@ reports before enforcing it. Keep Cloudflare Web Analytics and Rocket Loader off
 curl -sI https://<worker-url>/ | grep -iE "content-security-policy|x-frame|nosniff|referrer|strict-transport"
 curl -sI https://<worker-url>/dashboard | grep -i cache-control   # private, no-store
 ```
+
+### CI deploys (Workers Builds)
+
+Cloudflare Workers Builds is connected to the repo (dashboard → Workers → temukala → Settings →
+Build):
+
+- **Production** (branch `main`): build `bun run build`; deploy applies D1 migrations
+  (`wrangler d1 migrations apply DB --remote`) then `wrangler deploy`. **Every push or merge to
+  `main` deploys to production.**
+- **Preview branches: off.** Their default command `wrangler preview` needs a `previews` block in
+  `wrangler.jsonc` with preview-only D1, R2 and rate-limit resources, which we do not have.
+  Changing the "Previews Base" command did not apply to a branch that had already been built (it
+  seems to be copied per branch). Turning previews on is a dedicated config task with its own
+  resources; never point previews at production data by accident.
+
+Before merging to `main`: `bunx wrangler secret list` shows every name in section 3b. After the
+deploy, check the public pages, sign-in and health:
+
+```sh
+for p in / /themes /login /api/health /api/auth/get-session; do
+  printf '%s %s\n' "$(curl -s -o /dev/null -w '%{http_code}' "https://temukala.craftbygrace.com$p")" "$p"
+done
+```
+
+**If a deploy breaks production**, roll back first, then fix:
+
+```sh
+bunx wrangler deployments list            # find the last good version id
+bunx wrangler rollback <version-id> -y    # back to it at 100 %, no build needed
+```
+
+A rollback keeps that version's own settings. To add missing secrets without deploying, create a
+version, check it, then deploy it:
+
+```sh
+bunx wrangler versions secret bulk secrets.json   # {"NAME": "value"}; delete the file afterwards
+bunx wrangler versions view <new-version-id>      # every name from section 3b listed
+bunx wrangler versions deploy <new-version-id>@100% -y
+```
+
+**2026-12-18 incident:** the first CI deploy after production setup (merge of PR #2) deleted
+`BETTER_AUTH_URL`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_BUCKET_NAME` (and `ADMIN_SETUP_TOKEN`),
+which had been added as dashboard variables. Marketing pages returned 500 (`getSiteUrl` read an
+undefined `BETTER_AUTH_URL`); uploads would have failed. Rolled back to the previous version, then
+on 2026-12-19 the four values were added as secrets (versions secret bulk) and `main` redeployed.
+`ADMIN_SETUP_TOKEN` was not restored (an admin exists).
 
 ### Rate-limit bindings
 
