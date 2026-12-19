@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { coverNameFontSize, SECOND_LINE_INDENT_EM, wordWidthEm } from './cover-name-fit'
 
 function parts(size: string) {
-  const match = /^min\(6\.5rem, ([\d.]+)svh, ([\d.]+)cqw\)$/.exec(size)
+  const match = /^min\(8rem, ([\d.]+)svh, ([\d.]+)cqw\)$/.exec(size)
   if (!match) throw new Error(`unexpected size: ${size}`)
   return { svh: Number(match[1]), cqw: Number(match[2]) }
 }
@@ -15,7 +15,7 @@ function fits(first: string, second: string) {
   const longest = (name: string) => Math.max(...name.split(' ').map(wordWidthEm))
   const lastFirst = first.split(' ').at(-1) ?? ''
   return (
-    Math.max(longest(first), wordWidthEm(lastFirst) + 0.6) * em <= 1.1 &&
+    Math.max(longest(first), wordWidthEm(lastFirst) + 0.7) * em <= 1.1 &&
     (longest(second) + SECOND_LINE_INDENT_EM) * em <= 1.1
   )
 }
@@ -41,12 +41,12 @@ describe('cover name size (Sweet Sketch)', () => {
   it('caps by screen height more when full names wrap to several lines', () => {
     const nicknames = parts(coverNameFontSize('Sabil', 'Sarah')).svh
     const fullNames = parts(coverNameFontSize('Siti Nur Aini Rahma', 'Muhammad Rizky Pratama')).svh
-    expect(nicknames).toBe(17)
+    expect(nicknames).toBe(21)
     expect(fullNames).toBeLessThan(nicknames)
   })
 
   it('keeps the measured size for the concept couple (guards silent drift in the constants)', () => {
-    expect(coverNameFontSize('Sabil', 'Sarah')).toBe('min(6.5rem, 17svh, 33.4cqw)')
+    expect(coverNameFontSize('Sabil', 'Sarah')).toBe('min(8rem, 21svh, 33.4cqw)')
   })
 
   it('treats unknown characters (accents, other scripts) as wide', () => {
