@@ -64,7 +64,6 @@ export function KertasTheme({ content, media, guest, slots }: ThemeProps) {
       {cover !== 'gone' ? (
         <Cover
           content={content}
-          photo={mediaFor(media, content.cover.photo?.mediaId)}
           guestName={guest?.displayName}
           leaving={cover === 'leaving'}
           onOpen={openInvitation}
@@ -216,7 +215,6 @@ function PaperFrame({
 
 type CoverProps = {
   content: InvitationContent
-  photo: ResolvedMedia | undefined
   guestName: string | undefined
   leaving: boolean
   onOpen: () => void
@@ -224,12 +222,12 @@ type CoverProps = {
 }
 
 /**
- * Full-screen opening card in the drawn frame, after the concept's first page: the names in
- * chalk lettering, "Kepada Yth." and the guest right below them, the couple's illustration (the
- * cover photo) at the bottom with "Buka Undangan" over it. Names and photo render on the server
- * (LCP).
+ * Full-screen opening card in the drawn frame, after the couple's reference (2026-12-19): the
+ * names large in chalk lettering in the middle, "Kepada Yth. Bpk/Ibu:" with the guest and
+ * "Buka Undangan" at the bottom. No illustration: the cover photo is not shown on this cover.
+ * The names render on the server (LCP).
  */
-function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProps) {
+function Cover({ content, guestName, leaving, onOpen, onLeft }: CoverProps) {
   const [first, second] = content.couple.partners
   // Before hydration a tap does nothing: say so instead of ignoring the guest.
   const openReady = useIsHydrated()
@@ -257,7 +255,9 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
         className="mx-auto flex w-full max-w-[min(28rem,60svh)] flex-1 flex-col"
         contentClassName="flex flex-1 flex-col pb-[14%]"
       >
-        <div className="@container flex flex-1 flex-col items-center gap-4 text-center">
+        <div className="@container flex flex-1 flex-col items-center text-center">
+          {/* Equal space above and below the names centres them in what the guest block leaves. */}
+          <div aria-hidden="true" className="flex-[1_1_0]" />
           {/* Sized from the names' measured widths against this text box (cqw) and capped by the
               screen height, so no word breaks and short phones keep the button in view. The box is
               as wide as the names and centred in the frame; it may reach 5 % into the frame's side
@@ -267,7 +267,7 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
             style={{ fontSize: coverNameFontSize(shortName(first), shortName(second)) }}
           >
             {/*
-              Like the concept's lettering: the first name on the left, a small "&" right after it
+              Like the reference's lettering: the first name on the left, a small "&" right after it
               dropping between the lines, the second name indented below with tight leading.
               Padding (not translate), so a long name never crosses the frame.
             */}
@@ -275,7 +275,7 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
               {shortName(first)}
               <span
                 aria-hidden="true"
-                className="ml-[0.1em] inline-block align-[-0.45em] text-[0.55em]"
+                className="ml-[0.1em] inline-block align-[-0.5em] text-[0.65em]"
               >
                 &amp;
               </span>
@@ -289,61 +289,31 @@ function Cover({ content, photo, guestName, leaving, onOpen, onLeft }: CoverProp
             No cover title or date on this theme's cover (Yato): the names take that space. The
             date stays on the events and the countdown.
           */}
+          <div aria-hidden="true" className="min-h-8 flex-[1_1_0]" />
 
-          {/*
-            Below the names: the guest's name, then the illustration. The illustration takes the
-            space first (a fixed box, so nothing jumps when it loads; never more than its own height
-            at full width, container query; it fades out at the bottom, where the button sits).
-            Space it leaves on tall screens goes around the guest's name, a little more below it
-            (Yato), so the name sits in the upper part of the gap; on short screens there is none.
-          */}
-          <div className="@container flex w-full flex-1 flex-col items-center">
-            <div aria-hidden="true" className="flex-[2_1_0]" />
-            {guestName ? (
-              <p className="max-w-full">
-                <span className="block text-sm text-(--theme-muted)">Kepada Yth.</span>
-                <span className="inline-block border-b border-(--theme-muted) pb-0.5 text-lg font-bold break-words">
-                  {guestName}
-                </span>
-              </p>
-            ) : null}
-            <div aria-hidden="true" className="min-h-4 flex-[3_1_0]" />
-            <div
-              className="relative flex min-h-24 w-full flex-[100_1_0] flex-col items-center justify-end"
-              style={{ maxHeight: `calc(100cqw * ${illustrationRatio(photo)})` }}
-            >
-              {photo ? (
-                <img
-                  src={photo.url}
-                  alt={photo.alt}
-                  width={photo.width || undefined}
-                  height={photo.height || undefined}
-                  fetchPriority="high"
-                  className="absolute inset-0 h-full w-full object-contain object-bottom [mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
-                />
-              ) : null}
-              <button
-                type="button"
-                onClick={onOpen}
-                aria-disabled={!openReady}
-                className={cn(inkButtonClass, 'relative mb-1', openButtonStateClass)}
-              >
-                <span className={cn(inkFaceClass, 'h-12 px-8 text-sm')}>
-                  <OpenInvitationLabel ready={openReady} />
-                </span>
-              </button>
-            </div>
-          </div>
+          {guestName ? (
+            <p className="w-full">
+              <span className="block text-sm text-(--theme-muted)">Kepada Yth. Bpk/Ibu:</span>
+              {/* The line runs wider than a short name, like a line on a printed card. */}
+              <span className="mx-auto mt-1 block w-fit max-w-full min-w-[75%] border-b border-(--theme-muted) px-2 pb-0.5 text-lg font-bold break-words">
+                {guestName}
+              </span>
+            </p>
+          ) : null}
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-disabled={!openReady}
+            className={cn(inkButtonClass, 'mt-6 mb-1', openButtonStateClass)}
+          >
+            <span className={cn(inkFaceClass, 'h-12 px-8 text-sm')}>
+              <OpenInvitationLabel ready={openReady} />
+            </span>
+          </button>
         </div>
       </PaperFrame>
     </section>
   )
-}
-
-/** Height per width of the cover illustration; the concept's drawing when sizes are unknown. */
-function illustrationRatio(photo: ResolvedMedia | undefined) {
-  if (photo?.width && photo.height) return photo.height / photo.width
-  return 0.82
 }
 
 function CoupleSection({ content, media }: Pick<ThemeProps, 'content' | 'media'>) {
