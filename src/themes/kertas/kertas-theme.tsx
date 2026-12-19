@@ -147,6 +147,11 @@ export function KertasTheme({ content, media, guest, slots }: ThemeProps) {
           </Section>
         ) : null}
 
+        {/* RSVP before the gifts (Yato, 2026-12-19): the guest answers first. */}
+        {content.rsvp.enabled && slots?.rsvp ? (
+          <Section title="Konfirmasi kehadiran">{slots.rsvp}</Section>
+        ) : null}
+
         {showGifts ? (
           <Section
             title="Hadiah pernikahan"
@@ -161,10 +166,6 @@ export function KertasTheme({ content, media, guest, slots }: ThemeProps) {
               ))}
             </ul>
           </Section>
-        ) : null}
-
-        {content.rsvp.enabled && slots?.rsvp ? (
-          <Section title="Konfirmasi kehadiran">{slots.rsvp}</Section>
         ) : null}
 
         {content.rsvp.enabled && content.rsvp.showWishes && slots?.wishes ? (
