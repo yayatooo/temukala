@@ -262,8 +262,11 @@ function Cover({ content, guestName, leaving, onOpen, onLeft }: CoverProps) {
               screen height, so no word breaks and short phones keep the button in view. The box is
               as wide as the names and centred in the frame; it may reach 5 % into the frame's side
               padding on each side (still clear of the drawn lines), which cover-name-fit.ts counts. */}
+          {/* pr: the brush swash of the last letter reaches ~0.3em past the box; counting it
+              centres the ink, not the letter advances (the names looked right of centre). The
+              fit already reserves SWASH_EM for it. */}
           <h1
-            className="kertas-script w-fit max-w-[110%] py-1 text-left break-words"
+            className="kertas-script w-fit max-w-[110%] py-1 pr-[0.3em] text-left break-words"
             style={{ fontSize: coverNameFontSize(shortName(first), shortName(second)) }}
           >
             {/*
