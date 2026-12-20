@@ -223,7 +223,7 @@ type CoverProps = {
 
 /**
  * Full-screen opening card in the drawn frame, after the couple's reference (2026-12-19): the
- * names large in chalk lettering in the middle, "Kepada Yth. Bpk/Ibu:" with the guest and
+ * names large in chalk lettering in the middle, "Yth. Bapak/Ibu/Saudara/i" with the guest and
  * "Buka Undangan" at the bottom. No illustration: the cover photo is not shown on this cover.
  * The names render on the server (LCP).
  */
@@ -296,7 +296,7 @@ function Cover({ content, guestName, leaving, onOpen, onLeft }: CoverProps) {
 
           {guestName ? (
             <p className="w-full">
-              <span className="block text-sm text-(--theme-muted)">Kepada Yth. Bpk/Ibu:</span>
+              <span className="block text-sm text-(--theme-muted)">Yth. Bapak/Ibu/Saudara/i</span>
               {/* The line runs wider than a short name, like a line on a printed card. */}
               <span className="mx-auto mt-1 block w-fit max-w-full min-w-[75%] border-b border-(--theme-muted) px-2 pb-0.5 text-lg font-bold break-words">
                 {guestName}
