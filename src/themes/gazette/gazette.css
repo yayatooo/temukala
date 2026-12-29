@@ -1,0 +1,46 @@
+/*
+ * Theme "gazette": ink on newsprint, column rules, no colour.
+ * System serif and the platform sans only: no web font dependency.
+ * Contrast (WCAG): on --theme-bg fg 16.0:1, muted 6.8:1, accent 14.6:1; on --theme-surface fg 17.5:1,
+ * muted 7.5:1, accent 15.9:1; on-accent on accent 15.9:1. --theme-line (2.2:1) is decorative only:
+ * controls use --theme-muted for their edges.
+ */
+.theme-gazette {
+  --theme-bg: #f3f0e8;
+  --theme-surface: #fbfaf6;
+  --theme-fg: #161514;
+  --theme-muted: #55524c;
+  --theme-accent: #1f1e1c;
+  --theme-on-accent: #fbfaf6;
+  --theme-line: #a8a398;
+  background-color: var(--theme-bg);
+  color: var(--theme-fg);
+}
+
+/* Shared parts use font-display; Tailwind inlines that stack, so restyle it here. */
+.theme-gazette .font-display {
+  font-family: var(--font-serif);
+}
+
+/* Press photo look for the cover and couple; the gallery keeps the couple's colours. */
+.theme-gazette .gazette-photo {
+  filter: grayscale(1) contrast(1.05);
+}
+
+.theme-gazette .gazette-lead::first-letter {
+  float: left;
+  padding-right: 0.5rem;
+  font-size: 3.4em;
+  font-weight: 900;
+  line-height: 0.9;
+}
+
+/* Square corners in the shared parts, like printed boxes. */
+.theme-gazette [role="timer"] > div,
+.theme-gazette main img {
+  border-radius: 0;
+}
+
+.theme-gazette main .rounded-2xl {
+  border-radius: 0;
+}

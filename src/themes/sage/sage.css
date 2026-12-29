@@ -1,0 +1,23 @@
+/*
+ * Theme "sage": soft sage and deep leaf green, arch shapes.
+ * System serif and the platform sans only: no web font dependency.
+ * Contrast (WCAG): on --theme-bg fg 10.3:1, muted 5.4:1, accent 5.8:1; on --theme-surface fg 11.5:1,
+ * muted 6.1:1, accent 6.4:1; on-accent on accent 6.4:1. --theme-line (1.7:1) is decorative only:
+ * controls use --theme-muted for their edges.
+ */
+.theme-sage {
+  --theme-bg: #e8ede2;
+  --theme-surface: #f7f8f2;
+  --theme-fg: #243a2c;
+  --theme-muted: #4f6355;
+  --theme-accent: #3f6248;
+  --theme-on-accent: #f7f8f2;
+  --theme-line: #a9bb9f;
+  background-color: var(--theme-bg);
+  color: var(--theme-fg);
+}
+
+/* Shared parts use font-display; Tailwind inlines that stack, so restyle it here. */
+.theme-sage .font-display {
+  font-family: var(--font-serif);
+}

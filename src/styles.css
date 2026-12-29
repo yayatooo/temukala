@@ -9,6 +9,9 @@
 @import "./themes/elegant/elegant.css";
 @import "./themes/kertas/kertas.css";
 @import "./themes/manis/manis.css";
+@import "./themes/sogan/sogan.css";
+@import "./themes/sage/sage.css";
+@import "./themes/gazette/gazette.css";
 
 @custom-variant dark (&:is(.dark *));
 
