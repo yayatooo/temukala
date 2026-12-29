@@ -1,6 +1,6 @@
 # 12c · Themes "Royal Sogan", "Sage Garden", "Daily Vows" (`sogan`, `sage`, `gazette`)
 
-- **Status:** 🟡 In review · branch `feat/themes-sogan-sage-gazette`
+- **Status:** ✅ Done · merged to main and live (PR #8)
 - **Depends on:** theme authoring guide (`src/themes/README.md`)
 
 ## Context (Yato, 2026-12-29)
@@ -20,11 +20,12 @@ Three more themes for the catalog, tried locally by Yato before release. Improve
 - [x] Themes (CSS tokens, components), registry, styles import
 - [x] Independent review (Otto): passed after two rounds of fixes
 - [x] Yato tried the local version and accepted it for now ("untuk sekarang oke"); device, browser and how far they scrolled: not recorded
-- [ ] Release and checks in production
+- [x] Release and checks in production
 
-Not tested before release: real phones, Safari, WhatsApp in-app browser, real couple photos, a real personal guest link, the real RSVP form and wishes, editor preview, admin screens, the copy-account button, loading speed, the OS reduced-motion setting, a browser with JavaScript off.
+Not tested before release: real phones, Safari, WhatsApp in-app browser, real couple photos, a real personal guest link, the real RSVP form and wishes, editor preview, admin screens, the copy-account button (checked on the demo after release, see Log), loading speed, the OS reduced-motion setting, a browser with JavaScript off.
 
 ## Log
 | Date | Note | Commit |
 |---|---|---|
 | 2026-12-29 | Three themes implemented; review fixes: long names no longer clipped on the Daily Vows cover, title line spacing restored; accepted by Yato for release | — |
+| 2026-12-29 | Merged (PR #8) and live. Checked in production: health, public pages, security headers, catalog; the three demos at desktop width (cover opens, all sections, countdown, photos, music) and at 360×640 with emulated reduced motion (cover opens at once, copy-account button, no sideways scroll) | f6aa03d |
