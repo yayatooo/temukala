@@ -1,0 +1,39 @@
+/*
+ * Theme "sogan": modern Javanese; sogan browns of batik on ivory.
+ * System serif and the platform sans only: no web font dependency.
+ * Contrast (WCAG): on --theme-bg fg 12.2:1, muted 6.5:1, accent 6.9:1; on --theme-surface fg 13.5:1,
+ * muted 7.1:1, accent 7.7:1; on-accent on accent 7.5:1. --theme-line (1.9:1) is decorative only:
+ * controls use --theme-muted for their edges.
+ */
+.theme-sogan {
+  --theme-bg: #f4e9d5;
+  --theme-surface: #fbf5e9;
+  --theme-fg: #3a2313;
+  --theme-muted: #6b4c33;
+  --theme-accent: #7a3e14;
+  --theme-on-accent: #fbf3e4;
+  --theme-line: #c9a66b;
+  background-color: var(--theme-bg);
+  color: var(--theme-fg);
+}
+
+/* Shared parts use font-display; Tailwind inlines that stack, so restyle it here. */
+.theme-sogan .font-display {
+  font-family: var(--font-serif);
+}
+
+/* The pointed gunungan silhouette as a photo frame. */
+.theme-sogan .sogan-gate {
+  border-radius: 50% 50% 8px 8px / 42% 42% 8px 8px;
+  border: 3px solid var(--theme-accent);
+  padding: 4px;
+}
+
+.theme-sogan [role="timer"] > div,
+.theme-sogan main img {
+  border-radius: 4px;
+}
+
+.theme-sogan main img.sogan-gate {
+  border-radius: 50% 50% 8px 8px / 42% 42% 8px 8px;
+}
