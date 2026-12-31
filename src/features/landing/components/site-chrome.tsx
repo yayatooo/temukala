@@ -56,7 +56,7 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-border/60">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-10 text-sm text-muted-foreground sm:flex-row sm:items-center sm:px-6">
-        <BrandLogo className="h-5" />
+        <BrandLogo className="h-5 self-start sm:self-auto" />
         <p className="sm:ml-4">Setiap temu, punya cerita.</p>
         <nav aria-label="Tautan bawah" className="flex gap-4 sm:ml-auto">
           <Link

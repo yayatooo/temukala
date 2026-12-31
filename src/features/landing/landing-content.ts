@@ -33,17 +33,19 @@ export const HOW_IT_WORKS = [
   },
 ] as const
 
-export const FEATURES = [
+/** The core of the product, shown together with the sample message. */
+export const SHARING_FEATURES = [
   {
-    icon: 'link',
     title: 'Tautan personal',
     body: 'Setiap tamu menerima tautan dengan namanya di sampul undangan.',
   },
   {
-    icon: 'share',
     title: 'Bagikan dengan mudah',
     body: 'Pesan siap kirim lewat WhatsApp, Instagram, atau aplikasi lain.',
   },
+] as const
+
+export const FEATURES = [
   {
     icon: 'rsvp',
     title: 'Konfirmasi kehadiran',
