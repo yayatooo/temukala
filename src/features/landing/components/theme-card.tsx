@@ -5,16 +5,14 @@ import type { ThemeDefinition } from '@/themes/types'
 import { PhoneMockup } from './phone-mockup'
 
 /**
- * One theme: name, description and a link to the full demo, optionally with a live mockup.
+ * One theme: a live mockup, name, description and a link to the full demo.
  * The whole card is clickable (the link's area covers it), so tapping the phone opens the demo.
  */
 export function ThemeCard({
   theme,
-  mockup = true,
   className,
 }: {
   theme: Pick<ThemeDefinition, 'id' | 'name' | 'description'>
-  mockup?: boolean
   className?: string
 }) {
   return (
@@ -24,9 +22,7 @@ export function ThemeCard({
         className,
       )}
     >
-      {mockup ? (
-        <PhoneMockup themeId={theme.id} label={`Contoh undangan tema ${theme.name}`} />
-      ) : null}
+      <PhoneMockup themeId={theme.id} label={`Contoh undangan tema ${theme.name}`} />
       <div className="space-y-1">
         <h3 className="font-display text-xl font-semibold">{theme.name}</h3>
         <p className="text-sm text-pretty text-muted-foreground">{theme.description}</p>

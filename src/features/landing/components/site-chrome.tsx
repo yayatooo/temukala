@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { cn } from 'cn'
 import { MessageCircle } from 'lucide-react'
 import { BrandLogo } from '@/shared/components/brand-logo'
 import { Button } from '@/shared/ui/button'
@@ -13,7 +14,7 @@ export function SiteHeader({ visitor }: { visitor: Visitor }) {
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
         <Link
           to="/"
-          className="min-w-0 shrink rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-w-0 shrink rounded-md outline-none max-sm:flex max-sm:min-h-11 max-sm:items-center focus-visible:ring-2 focus-visible:ring-ring"
         >
           <BrandLogo className="h-5 sm:h-6" />
         </Link>
@@ -52,22 +53,27 @@ export function PilotContactLink({ className }: { className?: string }) {
   )
 }
 
-export function SiteFooter() {
+export function SiteFooter({ className }: { className?: string }) {
   return (
     <footer className="border-t border-border/60">
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-10 text-sm text-muted-foreground sm:flex-row sm:items-center sm:px-6">
-        <BrandLogo className="h-5" />
+      <div
+        className={cn(
+          'mx-auto flex max-w-6xl flex-col gap-4 px-4 py-10 text-sm text-muted-foreground sm:flex-row sm:items-center sm:px-6',
+          className,
+        )}
+      >
+        <BrandLogo className="h-5 self-start sm:self-auto" />
         <p className="sm:ml-4">Setiap temu, punya cerita.</p>
         <nav aria-label="Tautan bawah" className="flex gap-4 sm:ml-auto">
           <Link
             to="/themes"
-            className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center underline-offset-4 max-sm:min-w-11 hover:underline"
           >
             Tema
           </Link>
           <Link
             to="/login"
-            className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center underline-offset-4 max-sm:min-w-11 hover:underline"
           >
             Masuk
           </Link>
