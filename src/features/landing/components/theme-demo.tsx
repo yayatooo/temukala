@@ -1,12 +1,33 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { parseStoredContent } from '@/features/content/content.schema'
 import sampleInvitation from '@/themes/fixtures/sample-invitation.json'
 import sampleMedia from '@/themes/fixtures/sample-media.json'
 import type { ThemeDefinition } from '@/themes/types'
+import { DEMO_READY_MESSAGE, GENERAL_GUEST, readDemoGuestName } from '../demo-guest'
 
 // Parsing the fixture also proves it still matches the content contract.
 const content = parseStoredContent(sampleInvitation)
+
+/** The guest on the cover: the name typed on the page that frames this demo, if any. */
+function useDemoGuestName(embed: boolean) {
+  const [guestName, setGuestName] = useState(GENERAL_GUEST)
+
+  // Syncs with the page that frames this demo: it sends the name as a browser message.
+  useEffect(() => {
+    if (!embed || window.parent === window) return
+    function onMessage(event: MessageEvent) {
+      const name = readDemoGuestName(event, { origin: window.origin, parent: window.parent })
+      if (name !== null) setGuestName(name)
+    }
+    window.addEventListener('message', onMessage)
+    window.parent.postMessage(DEMO_READY_MESSAGE, window.origin)
+    return () => window.removeEventListener('message', onMessage)
+  }, [embed])
+
+  return guestName
+}
 
 /**
  * A theme with sample content, as a guest would see it on a personal link. RSVP and wishes
@@ -14,12 +35,14 @@ const content = parseStoredContent(sampleInvitation)
  * phone mockups on the landing page and catalog.
  */
 export function ThemeDemo({ theme, embed }: { theme: ThemeDefinition; embed: boolean }) {
+  const guestName = useDemoGuestName(embed)
   return (
-    <>
+    // A visitor's name can be one very long word: let it wrap on every theme's cover.
+    <div className="contents [&_[data-cover]_p]:wrap-anywhere">
       <theme.Component
         content={content}
         media={{ ...sampleMedia, ...theme.demoMedia }}
-        guest={{ displayName: 'Bapak/Ibu/Saudara/i' }}
+        guest={{ displayName: guestName }}
         slots={{
           rsvp: (
             <DemoNote>
@@ -42,7 +65,7 @@ export function ThemeDemo({ theme, embed }: { theme: ThemeDefinition; embed: boo
           <span className="sr-only sm:not-sr-only">Katalog tema</span>
         </Link>
       )}
-    </>
+    </div>
   )
 }
 

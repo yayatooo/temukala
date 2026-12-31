@@ -21,54 +21,36 @@ export const SITE_DESCRIPTION =
 export const HOW_IT_WORKS = [
   {
     title: 'Akunmu disiapkan',
-    body: 'Selama pilot, akun disiapkan oleh tim Temukala. Kamu tinggal mengatur kata sandi dari tautan aktivasi.',
+    body: 'Tim Temukala menyiapkannya selama pilot.',
   },
   {
     title: 'Isi undangan & pilih tema',
-    body: 'Lengkapi nama, acara, foto, dan kata-kata dengan bahasamu sendiri, lalu lihat pratinjaunya.',
+    body: 'Lihat pratinjaunya sebelum dibagikan.',
   },
   {
     title: 'Bagikan ke tamu',
-    body: 'Kirim tautan personal lewat WhatsApp atau Instagram, lalu pantau kehadiran dan ucapan dari dashboard.',
-  },
-] as const
-
-/** The core of the product, shown together with the sample message. */
-export const SHARING_FEATURES = [
-  {
-    title: 'Tautan personal',
-    body: 'Setiap tamu menerima tautan dengan namanya di sampul undangan.',
-  },
-  {
-    title: 'Bagikan dengan mudah',
-    body: 'Pesan siap kirim lewat WhatsApp, Instagram, atau aplikasi lain.',
+    body: 'Pantau kehadiran dan ucapan dari dashboard.',
   },
 ] as const
 
 export const FEATURES = [
   {
-    icon: 'rsvp',
     title: 'Konfirmasi kehadiran',
-    body: 'Tamu menjawab tanpa akun, lengkap dengan jumlah orang yang hadir.',
+    body: 'Tamu menjawab tanpa akun.',
   },
   {
-    icon: 'wishes',
     title: 'Ucapan & doa',
-    body: 'Ucapan tamu tampil di undangan, dan kamu bisa menyembunyikan yang tidak diinginkan.',
+    body: 'Sembunyikan yang tidak kamu inginkan.',
   },
   {
-    icon: 'gallery',
     title: 'Musik & galeri',
-    body: 'Lagu latar dan foto-foto terbaik kalian, ringan dibuka di ponsel.',
+    body: 'Lagu latar dan foto terbaik kalian.',
   },
   {
-    icon: 'words',
     title: 'Kata-katamu sendiri',
-    body: 'Template salam pembuka untuk mempelai atau orang tua, tinggal disesuaikan.',
+    body: 'Template salam yang bisa kamu ubah.',
   },
 ] as const
-
-export type FeatureIcon = (typeof FEATURES)[number]['icon']
 
 export const FAQS = [
   {
